@@ -32,6 +32,17 @@ export const PRINCIPLES = [
   {
     id: 'stance', title: 'Open or semi-open stance from the beginning', icon: '🦶',
     text: 'From the first lesson we teach the open or semi-open stance. We avoid teaching the closed stance, except for a ball that comes off the glass or a short ball. The player can wait in an open stance as long as he does not want to step into the shot to move forward: the open stance gives more stability and makes the shot unreadable for the opponent, while a closed stance shows where the ball is going and makes the lob much harder. Off the glass, beginners and amateurs turn sideways (closed); at advanced levels the player can sometimes open the stance off the glass to hide the shot. The stance also depends on the player’s dominant eye — check it in the first lessons.',
+    test: {
+      title: 'First-lesson check: the dominant eye (Miles test)',
+      steps: [
+        'Arms straight out in front, hands together, making a small triangle between the thumbs and fingers.',
+        'With both eyes open, look through the triangle at something far away — a ball on the far side of the court, or the logo on the glass.',
+        'Close the left eye. If the object stays in the triangle, the right eye is dominant.',
+        'Open it and close the right eye. If the object stays in the triangle now, the left eye is dominant.',
+        'Do it twice. If the result is not clear, the player has no strong dominant eye.',
+      ],
+      note: 'Write it down with the hitting hand. When the dominant eye is on the other side from the hitting hand, the player often feels more comfortable with a more open stance on the forehand, because he can keep both eyes on the ball — use it as a guide, not a rule (tennis research is mixed and there are no padel studies yet).',
+    },
   },
   {
     id: 'contact', title: 'Contact point: the sweet spot', icon: '⚪', tag: ['fundamental', ['contact']],

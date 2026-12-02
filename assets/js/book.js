@@ -104,7 +104,7 @@ function render() {
       listItems[`p-${p.id}`] = items;
       tips = list(items, `p-${p.id}`);
     }
-    return `<section class="bk-sec"><h3>${p.icon} ${esc(p.title)}</h3><p class="bk-text">${esc(p.text)}</p>${tips}</section>`;
+    return `<section class="bk-sec"><h3>${p.icon} ${esc(p.title)}</h3><p class="bk-text">${esc(p.text)}</p>${p.test ? `<div class="bk-test"><b>🧪 ${esc(p.test.title)}</b><ol>${p.test.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p>${esc(p.test.note)}</p></div>` : ''}${tips}</section>`;
   }).join('') });
   // 2 · levels
   chapters.push({ id: 'levels', title: '2 · The 10 levels', note: 'From D- to A — amateur to high competition. Each level is its own step so players feel progress fast.', html: LEVELS.map((L) => {
