@@ -6,6 +6,7 @@ import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
 import { listFolder } from '../lib/google.mjs';
 import { externalKey } from '../lib/players.mjs';
 import { analyzeVideo, draftToReport, markFrames, PART, shotPhases, verifyMoment } from '../lib/video-ai.mjs';
+import { analyserGuide } from '../lib/learn.mjs';
 import { cutMoments, cutParts, cutShot, grabFrames } from '../lib/clips.mjs';
 import { markedFrameHtml, renderJpegs } from '../lib/pdf-render.mjs';
 import { drive } from '../lib/google.mjs';
@@ -122,9 +123,9 @@ export default async (req) => {
       if (ms && k * PART > ms / 1000 + 30) throw new Error(`The video’s timing looks broken (part ${k + 1} starts after the real end at ${Math.round(ms / 60000)} min), so the AI’s times would be wrong. Your report wasn’t changed — tell Claude which video this is.`);
       return onPart(k, buf);
     }, { short });
-    const guide = (await readJSON('learn/candidates', [])).filter((c) => c.status === 'approved');
-    const guideNotes = await readJSON('learn/notes', {});
-    const { draft, model, moments, setting, parts, duration } = await analyzeVideo(cut, r, { history, glasswall, guide, guideNotes, watch, fps: short ? 5 : undefined },
+    // Navid's approved material: merged points strongest first, his notes, approved level goals, his principles
+    const { guide, guideNotes, goals, method } = await analyserGuide();
+    const { draft, model, moments, setting, parts, duration } = await analyzeVideo(cut, r, { history, glasswall, guide, guideNotes, goals, method, watch, fps: short ? 5 : undefined },
       (done) => setAi({ step: done === total ? 'Writing the draft from the moments…' : `Watched part ${done} of ${total}…` }));
     await updateJSON(key, (x) => {
       const filled = draftToReport(x, draft);
