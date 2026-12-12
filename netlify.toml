@@ -92,6 +92,12 @@
   to = "/worksheet.html"
   status = 200
 
+# Launch checklist (1 Jan 2027): goals for levels 3-6 + Navid's notes on the 6 key shots (admin)
+[[redirects]]
+  from = "/admin/launch"
+  to = "/launch.html"
+  status = 200
+
 # Coaching guide: approve what the AI learned from coaching videos (admin)
 [[redirects]]
   from = "/admin/learn"

@@ -3,6 +3,7 @@
 // his coaching guide, which the video analyser reads on every report.
 import { AREAS, SHOTS, levelsText } from '../../shared/report.js';
 import { ask } from './video-ai.mjs';
+import { readJSON } from './store.mjs';
 
 export const CANDIDATES = 'learn/candidates'; // [{ id, source, time, area, shot, kind, mistake, fix, why, status }]
 export const SOURCES = 'learn/sources'; // [{ videoId, title, channel, status, at, error, found }]
@@ -170,4 +171,21 @@ Also list the level goals the video states or clearly implies (what a player mus
     generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2, mediaResolution: 'MEDIA_RESOLUTION_LOW' }, // what's said matters most; low res fits long videos
   }, undefined, false, 600000);
   return { ...json, model };
+}
+
+// What the video analyser should read for a student report (launch, stage 1): only what Navid approved.
+// guide = approved merged points (strongest first: said in most videos) + approved tips not in a point,
+// in the shape ai-run/video-ai already use ({ area, shot, mistake, why, fix }); guideNotes = his notes per
+// technique; goals = approved level goals; method = NAVID_METHOD (stance, net earned, transition area).
+export async function analyserGuide() {
+  const [cands, points, guideNotes, goals] = await Promise.all([readJSON(CANDIDATES, []), readJSON(POINTS, []), readJSON(NOTES, {}), readJSON(GOALS, [])]);
+  const vids = new Map();
+  for (const c of cands) if (c.point) { if (!vids.has(c.point)) vids.set(c.point, new Set()); vids.get(c.point).add(c.source); }
+  const where = (tech) => (tech.startsWith('area:') ? { area: tech.slice(5), shot: 'general' } : { area: SHOTS.find((x) => x.id === tech)?.area ?? 'tactics', shot: tech });
+  const fromPoints = points.filter((p) => p.status === 'approved' && vids.has(p.id) && !p.tech.startsWith('fit:'))
+    .sort((a, b) => vids.get(b.id).size - vids.get(a.id).size)
+    .map((p) => ({ ...where(p.tech), mistake: p.mistake ?? '', why: p.why ?? '', fix: p.fix ?? '', levels: p.levels ?? [] }));
+  const loose = cands.filter((c) => c.status === 'approved' && !c.point && !String(c.shot ?? '').startsWith('fit:'))
+    .map((c) => ({ area: c.area, shot: c.shot, mistake: c.mistake ?? '', why: c.why ?? '', fix: c.fix ?? '', levels: c.levels ?? [] }));
+  return { guide: [...fromPoints, ...loose], guideNotes, goals: goals.filter((g) => g.status === 'approved'), method: NAVID_METHOD };
 }
