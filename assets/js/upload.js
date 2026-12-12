@@ -76,6 +76,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
   const err = $('[data-upload-error]');
   err.hidden = true;
   if (!files.length) { err.textContent = t('up.err.nofile'); err.hidden = false; return; }
+  if (!f.consentAI) { err.textContent = t('up.err.consent'); err.hidden = false; return; }
 
   setBusy(true);
   const bar = $('[data-progress]');
@@ -96,6 +97,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
     const { uploadId, ref } = await api('/api/uploads/start', {
       firstName: f.firstName, lastName: f.lastName, phone: f.phone, plan: f.plan,
       paymentRef: f.paymentRef, notes: f.notes, company: f.company,
+      consentAI: Boolean(f.consentAI), consentPromo: Boolean(f.consentPromo),
     });
     for (const file of files) {
       const { url } = await api('/api/uploads/session', { uploadId, name: file.name, size: file.size, type: file.type || 'video/mp4' });

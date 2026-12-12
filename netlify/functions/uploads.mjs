@@ -54,6 +54,7 @@ export default async (req) => {
     if (!firstName || !lastName) return json({ error: 'Please enter your first and last name.', code: 'name' }, 400);
     if (!/^\+\d{8,15}$/.test(phone)) return json({ error: 'Please enter your WhatsApp number with country code.', code: 'phone' }, 400);
     if (!PLANS[b.plan]) return json({ error: 'Please choose your analysis.', code: 'plan' }, 400);
+    if (b.consentAI !== true) return json({ error: 'Please agree to the AI first draft (see the Privacy Policy) to upload.', code: 'consent' }, 400);
     let folderId, ref;
     try {
       ref = await nextUploadRef();
@@ -66,6 +67,7 @@ export default async (req) => {
       id: ref, uploadId: randomBytes(18).toString('hex'), ref, folderId,
       firstName, lastName, phone, plan: b.plan, planName: PLANS[b.plan],
       paymentRef: clean(b.paymentRef, 80), notes: clean(b.notes, 400),
+      consentAI: true, consentPromo: b.consentPromo === true, consentAt: new Date().toISOString(),
       files: [], status: 'started', createdAt: new Date().toISOString(),
     };
     await updateJSON(KEY, (list) => { list.push(u); }, []);
@@ -104,6 +106,7 @@ export default async (req) => {
       u.paymentRef ? `Ziina payment: ${u.paymentRef}` : 'Ziina payment: (not given)',
       `Files: ${files.length} · ${gb(total)}`,
       u.notes ? `📝 ${u.notes}` : '',
+      u.consentPromo ? '📣 OK to use in posts (made unrecognisable)' : '🔒 Not for posts',
       '',
       `Open folder: ${folderUrl(u.folderId)}`,
     ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');

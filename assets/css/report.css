@@ -257,3 +257,9 @@ a.rp__time:hover { background: var(--accent); color: #fff; }
   .rp__bd-row figure { flex: 0 0 78%; scroll-snap-align: start; }
 }
 @media print { .rp__bd-row figure { break-inside: avoid; } }
+
+.rp__coach-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+.rp__coach-table th, .rp__coach-table td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--line-soft); }
+.rp__coach-table th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+.rp__share { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+@media (max-width: 640px) { .rp__coach-table thead { display: none; } .rp__coach-table tr { display: grid; grid-template-columns: 28px 1fr; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line-soft); } .rp__coach-table td { border: 0; padding: 0; } .rp__coach-table td:nth-child(n+3) { grid-column: 2; } }

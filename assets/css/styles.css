@@ -637,3 +637,7 @@ body::before { opacity: .12; }
 .form__fine a { color: var(--accent); }
 .va-upload-cta { margin-top: 26px; align-items: center; gap: 22px; }
 .va-examples { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-top: 26px; }
+
+.consent { display: flex; gap: 10px; align-items: flex-start; grid-column: 1 / -1; font-size: 14px; line-height: 1.45; cursor: pointer; }
+.consent input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+.consent a { color: var(--accent); }

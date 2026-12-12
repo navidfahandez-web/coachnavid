@@ -73,6 +73,38 @@ function breakdown(r, item) {
   </div>`;
 }
 
+// Stage 1: the report goes to the student's own coach — priorities at a glance + easy sharing
+function coachBox(r, L) {
+  const list = r.items.filter((i) => i.title);
+  if (!list.length) return '';
+  return `
+    <section class="rp__sec rp__coach">
+      <h2 class="rp__h">${L.coach}</h2>
+      <p class="note">${L.coachIntro}</p>
+      <table class="rp__coach-table">
+        <thead><tr><th>#</th><th>${L.moment}</th><th>${L.mistake}</th><th>${L.cue}</th><th>${L.drill}</th></tr></thead>
+        <tbody>${list.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.time)}</td><td>${esc(i.title)}</td><td>${esc((i.fix ?? '').split(/\n/)[0])}</td><td>${esc(i.drillName)}</td></tr>`).join('')}</tbody>
+      </table>
+      <div class="rp__share rp__noprint">
+        <a class="btn btn--lime" data-coach-wa target="_blank" rel="noopener">${L.send}</a>
+        <button class="btn btn--ghost" type="button" data-coach-share hidden>${L.share}</button>
+        <button class="btn btn--ghost" type="button" data-coach-copy>${L.copy}</button>
+      </div>
+    </section>`;
+}
+
+function wireCoach(r, L) {
+  const url = location.origin + location.pathname;
+  const list = r.items.filter((i) => i.title).map((i, n) => `${n + 1}) ${i.title}${i.drillName ? ` — ${i.drillName}` : ''}`).join('; ');
+  const msg = L.coachMsg.replace('{url}', url).replace('{list}', list);
+  const wa = $('[data-coach-wa]');
+  if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  const sh = $('[data-coach-share]');
+  if (sh && navigator.share) { sh.hidden = false; sh.onclick = () => navigator.share({ title: document.title, text: msg, url }).catch(() => {}); }
+  const cp = $('[data-coach-copy]');
+  if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(url); cp.textContent = L.copied; } catch { prompt('Link', url); } };
+}
+
 function render(r) {
   const L = REPORT_LABELS[r.lang] ?? REPORT_LABELS.en;
   document.documentElement.lang = r.lang;
@@ -112,6 +144,7 @@ function render(r) {
     ${items(r, L)}
     ${media}
     ${weeks}
+    ${coachBox(r, L)}
     ${r.closing ? `<section class="rp__sec rp__closing"><h2 class="rp__h">${L.closing}</h2>${para(r.closing)}<p class="rp__sign">— Coach Navid</p></section>` : ''}
     ${r.playerToken ? `<div class="rp__progress rp__noprint"><p>📈 ${L.progress}</p><a class="btn btn--lime" href="/player/${esc(r.playerToken)}">${L.progressCta}</a></div>` : ''}
     <div class="rp__cta rp__noprint">
@@ -119,6 +152,7 @@ function render(r) {
       <a class="btn btn--ghost" href="/#book">${L.book}</a>
     </div>
     ${history}`;
+  wireCoach(r, L);
   pdfUrl = r.pdfFileId ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(r.pdfFileId)}` : null;
   document.querySelectorAll('[data-pdf]').forEach((b) => { b.hidden = false; b.textContent = b.closest('nav') ? 'PDF' : L.pdf; });
 }

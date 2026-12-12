@@ -146,6 +146,9 @@ export const REPORT_LABELS = {
     video: 'Your video', closing: 'Final word', pdf: 'Download PDF', history: 'Your earlier reports',
     book: 'Book a lesson with Navid', draft: 'Draft preview — the student can’t see this yet.',
     progress: 'Track your progress across all your reports', progressCta: 'See your progress →',
+    coach: 'For your coach', coachIntro: 'Working with a coach? Send them this report — here are your priorities at a glance.',
+    moment: 'Moment', mistake: 'What to fix', cue: 'The cue', send: 'Send to my coach on WhatsApp', share: 'Share report', copy: 'Copy link', copied: 'Link copied ✓',
+    coachMsg: 'Hi coach! Here is my padel video analysis by Coach Navid (Padel Beast): {url}\nMy priorities: {list}',
   },
   lt: {
     report: 'Video analizė', for: '', by: 'treneris Navid Fahandezh · Padel Beast techninis direktorius',
@@ -155,6 +158,9 @@ export const REPORT_LABELS = {
     video: 'Jūsų video', closing: 'Paskutinis žodis', pdf: 'Atsisiųsti PDF', history: 'Ankstesnės ataskaitos',
     book: 'Užsisakyti treniruotę su Navid', draft: 'Juodraštis — mokinys jo dar nemato.',
     progress: 'Stebėkite savo pažangą per visas ataskaitas', progressCta: 'Mano pažanga →',
+    coach: 'Jūsų treneriui', coachIntro: 'Treniruojatės su treneriu? Nusiųskite jam šią ataskaitą – čia jūsų prioritetai trumpai.',
+    moment: 'Momentas', mistake: 'Ką taisyti', cue: 'Patarimas', send: 'Nusiųsti treneriui per WhatsApp', share: 'Dalintis ataskaita', copy: 'Kopijuoti nuorodą', copied: 'Nuoroda nukopijuota ✓',
+    coachMsg: 'Sveiki, treneri! Štai mano padelio video analizė, kurią parengė treneris Navid (Padel Beast): {url}\nMano prioritetai: {list}',
   },
 };
 
