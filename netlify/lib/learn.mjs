@@ -8,7 +8,7 @@ import { readJSON } from './store.mjs';
 export const CANDIDATES = 'learn/candidates'; // [{ id, source, time, area, shot, kind, mistake, fix, why, status }]
 export const SOURCES = 'learn/sources'; // [{ videoId, title, channel, status, at, error, found }]
 export const QUEUE = 'learn/queue'; // [{ videoId, title, channel }] waiting to be watched (a few every 10 minutes)
-export const GOALS = 'learn/goals'; // [{ id, level, area, goal, source, status }] what a player must master to reach a level
+export const GOALS = 'learn/goals'; // [{ id, level, area, goal, source, status }] what a player must be able to do to complete a level
 export const PROS = 'pros/clips'; // [{ id, source, player, shot, time, end, side, view, quality, phases{…} }] pro reference shots
 export const PRO_PLAYERS = ['Galán', 'Tapia', 'Chingotto', 'Coello', 'Lebrón', 'Augsburger', 'Di Nenno', 'Stupa', 'Navarro', 'Yanguas', 'Garrido', 'Sanyo', 'Bela', 'Paquito', 'Ruiz', 'González', 'Josemaría', 'Sánchez', 'Triay', 'Brea', 'Ortega', 'other'];
 export const NOTES = 'learn/notes'; // { [technique]: Navid's own notes for that technique }
@@ -16,7 +16,7 @@ export const NOTES = 'learn/notes'; // { [technique]: Navid's own notes for that
 // The original tips stay in CANDIDATES with c.point = the point id (members); approving a point approves its members.
 export const POINTS = 'learn/points'; // [{ id, tech, fix, mistake, why, status, at }]
 export const SETTINGS = 'learn/settings'; // { videosPaused } — Navid 2026-11-20: enough videos, build the method (queue kept, not watched)
-export const SHOT_LEVELS = 'learn/shot-levels'; // { [shot]: { from, mastered } } — Navid's scale: when a shot first appears / is mastered
+export const SHOT_LEVELS = 'learn/shot-levels'; // { [shot]: { from, note } } — Navid's scale: when a shot first appears (no shot is ever mastered; an old `mastered` field is ignored)
 
 // Gemini said the account has no money left (prepaid credits / billing / quota): not the video's fault
 export const isBillingError = (msg) => /prepayment|credits are depleted|billing|quota|RESOURCE_EXHAUSTED/i.test(String(msg ?? ''));
@@ -39,7 +39,7 @@ export async function startVideo(origin, v) {
   });
 }
 
-export const NAVID_METHOD = `Coach Navid's method: there is NO "no man's land" — that zone is the TRANSITION AREA and it is taught at every level. A player may stand on the line in the transition area as long as the ball he played before allows it; being closer puts the opponent under pressure to find space and play a good ball, otherwise the player on the line punishes him with a transition shot. Never write "no man's land" and never advise simply to avoid that zone — judge whether the previous ball allowed the player to be there. STANCE: Navid teaches the open or semi-open stance from the beginning (stability, and the shot cannot be read; a closed stance shows the direction and makes the lob harder); the player steps in only to transition forward. Off the glass beginners and amateurs turn sideways (closed); advanced players may open the stance off the glass to hide the shot. Never advise a closed or neutral stance as the default before the glass. THE NET IS EARNED: at level 1 the player stays behind the line (the serve is played like a normal forehand, no need to go to the net); going to the net starts once the player wins more points than he loses there.`;
+export const NAVID_METHOD = `Coach Navid's method: there is NO "no man's land" — that zone is the TRANSITION AREA and it is taught at every level. A player may stand on the line in the transition area as long as the ball he played before allows it; being closer puts the opponent under pressure to find space and play a good ball, otherwise the player on the line punishes him with a transition shot. Never write "no man's land" and never advise simply to avoid that zone — judge whether the previous ball allowed the player to be there. STANCE: Navid teaches the open or semi-open stance from the beginning (stability, and the shot cannot be read; a closed stance shows the direction and makes the lob harder); the player steps in only to transition forward. Off the glass beginners and amateurs turn sideways (closed); advanced players may open the stance off the glass to hide the shot. Never advise a closed or neutral stance as the default before the glass. THE NET IS EARNED: at level 1 the player stays behind the line (the serve is played like a normal forehand, no need to go to the net); going to the net starts once the player wins more points than he loses there. EVERY SHOT KEEPS IMPROVING: no shot is mastered at any amateur level (D- to A); each level adds quality, spin or speed, and accuracy. Never write that a shot is mastered or finished — say what improves next.`;
 
 export const youtubeId = (url) => (String(url).match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) ?? [])[1] ?? null;
 

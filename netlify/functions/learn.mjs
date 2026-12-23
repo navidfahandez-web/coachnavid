@@ -73,11 +73,11 @@ export default async (req) => {
     return json({ ok: true, settings });
   }
 
-  if (pathname.endsWith('/shot-levels')) { // Navid: when each shot first appears / is mastered (1-10)
+  if (pathname.endsWith('/shot-levels')) { // Navid: when each shot first appears (1-10); no shot is ever mastered, all keep improving
     const shotLevels = await updateJSON(SHOT_LEVELS, (m) => {
       for (const [k, v] of Object.entries(b.levels ?? {})) {
-        const from = Math.round(Number(v?.from)); const mastered = Math.round(Number(v?.mastered));
-        if (from >= 1 && from <= 10 && mastered >= from && mastered <= 10) m[String(k).slice(0, 40)] = { from, mastered, ...(v.note ? { note: String(v.note).slice(0, 300) } : {}) };
+        const from = Math.round(Number(v?.from));
+        if (from >= 1 && from <= 10) m[String(k).slice(0, 40)] = { from, ...(v.note ? { note: String(v.note).slice(0, 300) } : {}) };
         else if (v === null) delete m[k];
       }
       return m;

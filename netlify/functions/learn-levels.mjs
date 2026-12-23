@@ -1,6 +1,6 @@
 // Background: (1) tag every coaching-guide point that has no levels yet with the levels (1-10) it is
 // for — a mistake can belong to several levels; (2) then write the goals of each level from those
-// points (what a player must master to reach it), as pending goals for Navid to approve.
+// points (what a player must be able to do to complete it), as pending goals for Navid to approve.
 // Text only (no video), so it is cheap. Started from /api/admin/learn/levels.
 import { isAdmin } from '../lib/auth.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
@@ -24,10 +24,10 @@ export default async (req) => {
   if (Array.isArray(retag) && retag.length) { // clear these tags first so they are done again with the newest rules
     await updateJSON(CANDIDATES, (list) => { for (const c of list) for (const f of retag) if (['transition', 'time_tag', 'fundamental'].includes(f)) delete c[f]; }, [], 12);
   }
-  // Navid's own scale per shot (when it first appears / is mastered) guides every level decision
+  // Navid's own scale per shot (when it first appears; no shot is ever mastered, all keep improving) guides every level decision
   const shotLevels = await readJSON(SHOT_LEVELS, {});
   const LV = (n) => `${n} ${LEVELS.find((x) => x.n === n)?.label ?? ''}`;
-  const shotRules = Object.entries(shotLevels).map(([id, v]) => `- ${SHOTS.find((x) => x.id === id)?.en ?? id}: first appears at level ${LV(v.from)}, mastered at ${LV(v.mastered)}${v.note ? ` (${v.note})` : ''}`).join('\n');
+  const shotRules = Object.entries(shotLevels).map(([id, v]) => `- ${SHOTS.find((x) => x.id === id)?.en ?? id}: first appears at level ${LV(v.from)}, then keeps improving at every level${v.note ? ` (${v.note})` : ''}`).join('\n');
   // relevel: Navid changed his scale. Nothing is cleared up front (credits may be empty): each AI-levelled,
   // unreviewed tip is sorted again when its turn comes, then the unreviewed level goals are rewritten once.
   if (relevel) await updateJSON(SETTINGS, (x) => { x.relevelAt = new Date().toISOString(); }, {}, 12);
@@ -301,7 +301,7 @@ ${todo.map((c, i) => `${i}. ${line(c)}`).join('\n')}` }] }],
 ${levelsText()}
 
 ${shotRules ? `Coach Navid's scale per shot:\n${shotRules}\n` : ''}Below are coaching points (from pro coaching videos) for players at level ${L.n} ${L.label}.
-Write the GOALS of this level: 8-15 concrete skills a player must master to complete level ${L.n} ${L.label} and move up to the next level — measurable where possible ("keeps 8 out of 10 bandejas deep, away from the net"). Cover technique, positioning, tactics/decisions and the physical side. Short, in Navid's words style: direct, simple.
+Write the GOALS of this level: 8-15 concrete skills a player must show to complete level ${L.n} ${L.label} and move up to the next level — measurable where possible ("keeps 8 out of 10 bandejas deep, away from the net"). Cover technique, positioning, tactics/decisions and the physical side. No shot is ever "mastered" at any amateur level: never write that; say what gets better at this level (quality, spin or speed, accuracy). Short, in Navid's words style: direct, simple.
 ${NAVID_METHOD}
 
 ${pts.map((c) => `- ${line(c)}`).join('\n')}` }] }],

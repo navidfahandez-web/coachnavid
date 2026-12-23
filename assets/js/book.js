@@ -75,7 +75,7 @@ function render() {
   const C = units();
   const SL = data.shotLevels ?? {};
   const lvName = (n) => `${n} ${LEVELS.find((x) => x.n === n)?.label ?? ''}`;
-  const range = (id) => (SL[id] ? `appears ${lvName(SL[id].from)} · mastered ${lvName(SL[id].mastered)}` : '');
+  const range = (id) => (SL[id] ? `starts at ${lvName(SL[id].from)} · keeps improving at every level after` : '');
   const tech = C.filter((c) => c.type !== 'fitness');
   const fit = C.filter((c) => c.type === 'fitness');
   const ok = (arr) => arr.filter((c) => c.status === 'approved').length;
@@ -109,9 +109,9 @@ function render() {
   // 2 · levels
   chapters.push({ id: 'levels', title: '2 · The 10 levels', note: 'From D- to A — amateur to high competition. Each level is its own step so players feel progress fast.', html: LEVELS.map((L) => {
     const gs = data.goals.filter((g) => g.level === L.n && (g.status === 'approved' || (drafts && g.status === 'pending')));
-    const sh = (k) => SHOTS.filter((x) => SL[x.id]?.[k] === L.n).map((x) => x.en).join(', ');
-    const starts = sh('from'); const masters = sh('mastered');
-    return `<section class="bk-sec"><h3>Level ${L.n} · ${esc(L.label)}</h3><p class="bk-text">${esc(L.desc)}</p>${starts || masters ? `<p class="bk-text">${starts ? `🌱 <b>Starts:</b> ${esc(starts)}<br>` : ''}${masters ? `🏆 <b>Mastered:</b> ${esc(masters)}` : ''}</p>` : ''}${gs.length ? `<ul class="bk-list">${gs.map((g) => `<li class="${g.status === 'approved' ? '' : 'is-draft'}"><div><b>${esc(g.goal)}</b><small>${esc(AREAS.find((a) => a.id === g.area)?.en ?? g.area)}</small></div></li>`).join('')}</ul>` : `<p class="bk-empty">${drafts ? 'No goals yet.' : 'No approved goals yet.'}</p>`}</section>`;
+    const sh = (test) => SHOTS.filter((x) => SL[x.id] && test(SL[x.id].from)).map((x) => x.en).join(', ');
+    const starts = sh((from) => from === L.n); const grows = sh((from) => from < L.n); // Navid: no shot is ever mastered, all keep improving
+    return `<section class="bk-sec"><h3>Level ${L.n} · ${esc(L.label)}</h3><p class="bk-text">${esc(L.desc)}</p>${starts || grows ? `<p class="bk-text">${starts ? `🌱 <b>New at this level:</b> ${esc(starts)}<br>` : ''}${grows ? `📈 <b>Keep improving:</b> ${esc(grows)}` : ''}</p>` : ''}${gs.length ? `<ul class="bk-list">${gs.map((g) => `<li class="${g.status === 'approved' ? '' : 'is-draft'}"><div><b>${esc(g.goal)}</b><small>${esc(AREAS.find((a) => a.id === g.area)?.en ?? g.area)}</small></div></li>`).join('')}</ul>` : `<p class="bk-empty">${drafts ? 'No goals yet.' : 'No approved goals yet.'}</p>`}</section>`;
   }).join('') });
   // 3 · techniques, by area
   let n = 3;
