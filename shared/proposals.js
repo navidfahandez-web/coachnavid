@@ -16,14 +16,16 @@ export const LEVEL_DESCS = {
 // [area, goal]
 export const LEVEL_GOALS = {
   3: [
-    ['ground', 'Lobs high and deep, before and after the glass: 6 out of 10 land in the last 3 metres.'],
+    ['ground', 'Lobs high and deep, before and after the glass: 6 out of 10 land behind the service line.'],
     ['ground', 'Uses small adjustment steps to keep the right distance from the glass, and plays slow and high when more time is needed.'],
     ['ground', 'Plays a simple slow chiquita to the feet from an easy ball.'],
     ['ground', 'Lobs the return to earn time, and uses the glass on deep serves.'],
     ['volley', 'Volleys firm and deep with a short preparation, and does a split step before the opponent hits.'],
     ['overhead', 'Starts the slice bandeja and changes of direction, and keeps the ball deep.'],
     ['overhead', 'Uses the gancho when there is little time, and the flat smash only on easy, short balls: control before power.'],
-    ['transition', 'Moves up together with the partner behind a good lob, and does not stop because of the line: it is the transition area.'],
+    ['transition', 'Moves up together with the partner behind a good lob, through the transition area, and stops there only when the next ball forces it.'],
+    ['ground', 'Serves deeper with a high first-serve percentage, and follows it to the net only when ready.'],
+    ['tactics', 'Decides before hitting: with little time, plays high and slow to earn time; with an easy ball, plays to take time away from the opponents.'],
   ],
   4: [
     ['ground', 'Plays 7 out of 10 lobs deep enough to push the opponents away from the net.'],
