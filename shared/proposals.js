@@ -50,6 +50,7 @@ export const LEVEL_GOALS = {
     ['tactics', 'Chooses between lob and chiquita by looking at where the opponents are.'],
     ['overhead', 'Starts the rulo and the winter smash on the right ball: first keeps the ball in play, and with the winter smash looks for a fast rebound, not a high one.'],
     ['ground', 'Chooses the return (lob, middle or feet) by looking at where the server is.'],
+    ['volley', 'Starts the drop volley with a soft hand, only on an easy ball, close to the net and with the opponents deep.'],
   ],
   6: [
     ['ground', 'Lobs over the chosen player: cross, middle or down the line, 7 out of 10.'],
@@ -109,7 +110,7 @@ export const LEVEL_GOALS = {
 export const SHOT_NOTES = {
   bandeja: 'First the decision: the bandeja is to keep the net, not to win the point. Then the technique: turn sideways, clean contact, ball in play. Beginners play it flat; from D+ add slice and changes of direction, and send it deep. Then choose the corner, the side glass or the feet, and add speed later. It never stops improving. If the lob is too good, let it go and play after the glass.',
   vibora: 'Starts at C+, once the bandeja is consistent: it grows out of the same preparation. First on comfortable lobs, at medium speed, learning the side spin. Then more spin, so the ball stays low off the side glass, and choose corner, middle or body. Speed comes last. If the player is late or out of balance, a bandeja, a gancho or letting it go to the glass is the better decision.',
-  volley: 'Short preparation, contact in front with the sweet spot, split step before the opponent hits. Beginners block, first from the back of the court; the net is earned when the player wins more points there than he loses. Then depth, then direction (middle, feet, corner, side glass) with some slice to keep it low. Speed only on high balls. Playing closer removes time.',
+  volley: 'Short preparation, contact in front with the sweet spot, split step before the opponent hits. Beginners block, first from the back of the court; the net is earned when the player wins more points there than they lose. Then depth, then direction (middle, feet, corner, side glass) with some slice to keep it low. Speed only on high balls. Playing closer removes time.',
   lob: 'The lob is about time. A high lob earns time to recover the position or reach the net; a fast lob, or one down the line, removes time from the opponent’s overhead. An open or semi-open stance helps to lift the ball and hides it; a closed stance makes the lob much harder. After a good lob, the pair moves forward together.',
   exit: 'Off the glass, turn sideways early and use small adjustment steps to keep the right distance. Let the ball come: slow and high when time is needed. Then choose lob or low ball, and the direction. Counter-attack only the short balls. Beginners and amateurs stay sideways; advanced players can sometimes open the stance to hide the shot.',
   serve: 'At the beginning it is played like a normal forehand: ball in play, and going to the net after it is not mandatory. From D+, serve deeper with many first serves in, and follow it when ready. Then choose glass, body or T and arrive at the net in balance. Slice or more pace later, so the ball stays low off the glass, without losing the first serve.',
