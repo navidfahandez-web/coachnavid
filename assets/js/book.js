@@ -3,6 +3,7 @@
 // Every tip links to the exact moment of the coaching video it came from.
 import { AREAS, LEVELS, SHOTS } from '../../shared/report.js';
 import { FITNESS_PROGRAM, PRINCIPLES } from '../../shared/method.js';
+import { LADDERS } from '../../shared/ladders.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -15,6 +16,13 @@ const lvLabel = (ls) => {
   if (!v.length) return '';
   const l = (n) => LEVELS.find((x) => x.n === n)?.label ?? n;
   return v.length === 1 ? l(v[0]) : `${l(v[0])}–${l(v.at(-1))}`;
+};
+// what gets better in this shot, level by level (drafts only with "Show drafts")
+const lvN = (n) => `${n} ${LEVELS.find((x) => x.n === n)?.label ?? ''}`;
+const ladder = (id) => {
+  const L = LADDERS.find((x) => x.shots.includes(id) && (x.status === 'approved' || drafts));
+  if (!L) return '';
+  return `<div class="bk-ladder${L.status === 'approved' ? '' : ' is-draft'}"><b>📈 What gets better, level by level${L.status === 'approved' ? '' : ' (draft)'}</b><dl>${L.steps.map(([a, b, what, how]) => `<dt>${a === b ? lvN(a) : `${lvN(a)} – ${lvN(b)}`}</dt><dd><b>${esc(what)}:</b> ${esc(how)}</dd>`).join('')}</dl></div>`;
 };
 let data = null;
 // Merged points ("said in N videos") with all their video moments; tips not merged yet stay on their own
@@ -90,6 +98,7 @@ function render() {
     bar('Technique points reviewed', reviewed(tech), tech.length),
     bar('Fitness exercises reviewed', reviewed(fit), fit.length),
     bar('Shots placed on your scale', shotIds.filter((id) => SL[id]).length, shotIds.length),
+    bar('Shot progressions approved', LADDERS.filter((x) => x.status === 'approved').length, LADDERS.length),
     bar('Coaching videos watched', watched, watched + data.queued),
   ].join('');
 
@@ -122,8 +131,8 @@ function render() {
       const items = tech.filter((c) => c.shot === S.id && shown(c));
       listItems[`s-${S.id}`] = items;
       const mine = (data.notes[S.id] ?? '').trim();
-      if (!mine && !items.length && !drafts) return '';
-      return `<section class="bk-sec"><h3>${esc(S.en)}<small>${ok(tech.filter((c) => c.shot === S.id))} approved</small></h3>${range(S.id) ? `<p class="bk-range">${esc(range(S.id))}${SL[S.id].note ? ` — ${esc(SL[S.id].note)}` : ''}</p>` : ''}${mine ? `<div class="bk-mine">${esc(mine)}</div>` : ''}${list(items, `s-${S.id}`)}</section>`;
+      if (!mine && !items.length && !drafts && !ladder(S.id)) return '';
+      return `<section class="bk-sec"><h3>${esc(S.en)}<small>${ok(tech.filter((c) => c.shot === S.id))} approved</small></h3>${range(S.id) ? `<p class="bk-range">${esc(range(S.id))}${SL[S.id].note ? ` — ${esc(SL[S.id].note)}` : ''}</p>` : ''}${mine ? `<div class="bk-mine">${esc(mine)}</div>` : ''}${ladder(S.id)}${list(items, `s-${S.id}`)}</section>`;
     }).join('') + (() => { // points about the area in general (no single shot)
       const items = tech.filter((c) => c.area === A.id && (!c.shot || c.shot === 'general') && shown(c));
       return items.length ? `<section class="bk-sec"><h3>${esc(A.en)} — in general</h3>${list(items, `g-${A.id}`)}</section>` : '';

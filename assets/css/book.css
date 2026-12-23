@@ -33,3 +33,9 @@
 .bk-test ol { margin: 8px 0; padding-left: 22px; }
 .bk-test li { margin: 4px 0; }
 .bk-test p { margin: 6px 0 0; font-size: 14px; opacity: .85; }
+.bk-ladder { margin: 8px 0 12px; }
+.bk-ladder.is-draft { opacity: .7; }
+.bk-ladder dl { display: grid; grid-template-columns: 120px 1fr; margin: 6px 0 0; }
+.bk-ladder dt, .bk-ladder dd { margin: 0; padding: 7px 0; border-top: 1px solid var(--line-soft); }
+.bk-ladder dt { font-size: 13px; color: #ff5b1f; font-weight: 700; }
+@media (max-width: 600px) { .bk-ladder dl { grid-template-columns: 84px 1fr; } }
