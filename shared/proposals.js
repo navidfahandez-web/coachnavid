@@ -48,6 +48,8 @@ export const LEVEL_GOALS = {
     ['overhead', 'Chooses the corner, the side glass or the feet with the bandeja, and keeps the net.'],
     ['transition', 'Follows the chiquita into the transition area and is ready for the next ball.'],
     ['tactics', 'Chooses between lob and chiquita by looking at where the opponents are.'],
+    ['overhead', 'Starts the rulo and the winter smash on the right ball: first keeps the ball in play, and with the winter smash looks for a fast rebound, not a high one.'],
+    ['ground', 'Chooses the return (lob, middle or feet) by looking at where the server is.'],
   ],
   6: [
     ['ground', 'Lobs over the chosen player: cross, middle or down the line, 7 out of 10.'],
