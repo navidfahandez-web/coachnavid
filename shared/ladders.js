@@ -10,7 +10,7 @@ export const LADDERS = [
     [7, 8, 'Speed', 'More pace and a lower bounce, also when moving back.'],
     [9, 10, 'Under pressure', 'Same preparation for every option, so the opponent can’t read it.'],
   ] },
-  { shots: ['fh_before', 'bh_before'], status: 'draft', steps: [
+  { shots: ['fh_before', 'bh_before'], status: 'approved', steps: [
     [1, 2, 'Consistency', 'Open or semi-open stance, sweet-spot contact, normal rallies. A longer preparation is fine if the timing is good.'],
     [3, 4, 'Quality', 'Shorter preparation, turns the shoulders early, controls the height and keeps the ball deep or low.'],
     [5, 6, 'Accuracy', 'Chooses middle, feet or line, and steps in when he wants to transition forward.'],
@@ -24,7 +24,7 @@ export const LADDERS = [
     [7, 8, 'Speed', 'Handles faster and lower balls off the glass and starts to counter-attack the short ones.'],
     [9, 10, 'Under pressure', 'Defends the hardest balls with quality; can sometimes open the stance to hide the shot.'],
   ] },
-  { shots: ['side_wall'], status: 'draft', steps: [
+  { shots: ['side_wall'], status: 'approved', steps: [
     [2, 2, 'Consistency', 'Learns to read the side glass on slow balls: gives himself space and puts the ball back in play.'],
     [3, 4, 'Quality', 'Turns with the ball on side-to-back exits and recovers with a high lob.'],
     [5, 6, 'Accuracy', 'Reads both double-wall exits (side–back and back–side) and chooses where to play.'],
@@ -77,12 +77,12 @@ export const LADDERS = [
     [7, 8, 'Accuracy and speed', 'More power, and chooses the target: middle, body or glass.'],
     [9, 10, 'Under pressure', 'Finishes when it is there, hides the direction, and never gives an easy ball off the back glass.'],
   ] },
-  { shots: ['bajada'], status: 'draft', steps: [
+  { shots: ['bajada'], status: 'approved', steps: [
     [5, 6, 'Consistency', 'Recognises the high ball off the glass; sideways, racket high, controlled ball to the middle or feet.'],
     [7, 8, 'Quality and speed', 'More pace or slice, chooses the direction and moves in behind it.'],
     [9, 10, 'Under pressure', 'Bajada, lob or drop from the same preparation; can sometimes open the stance to hide the shot.'],
   ] },
-  { shots: ['contrapared'], status: 'draft', steps: [
+  { shots: ['contrapared'], status: 'approved', steps: [
     [5, 6, 'Consistency', 'Against the back glass, when the ball has passed him: lifts it high and over the net.'],
     [7, 8, 'Quality', 'Higher and deeper to earn time; the contrapared against the side glass starts at 8 B.'],
     [9, 10, 'Under pressure', 'Both glasses, on faster balls, with the direction he wants.'],
