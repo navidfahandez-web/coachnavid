@@ -87,7 +87,7 @@ export const LADDERS = [
     [7, 8, 'Quality', 'Higher and deeper to earn time; the contrapared against the side glass starts at 8 B.'],
     [9, 10, 'Under pressure', 'Both glasses, on faster balls, with the direction he wants.'],
   ] },
-  { shots: ['drop_volley'], status: 'draft', steps: [
+  { shots: ['drop_volley'], status: 'approved', steps: [
     [5, 6, 'Consistency', 'Soft hand, on an easy ball, close to the net and with the opponents deep.'],
     [7, 8, 'Quality and accuracy', 'Two short bounces, towards the side fence or glass.'],
     [9, 10, 'Under pressure', 'Hidden until contact: it looks like a deep volley.'],
@@ -117,9 +117,9 @@ export const LADDERS = [
     [7, 8, 'Quality', 'Brings it back over the net or out more often, on the right ball only.'],
     [9, 10, 'Under pressure', 'More power from further back, and knows when not to try it.'],
   ] },
-  { shots: ['lob_volley'], status: 'draft', steps: [
+  { shots: ['lob_volley'], status: 'approved', steps: [
     [6, 6, 'Consistency', 'On an easy volley, when both opponents are close to the net: soft hand, over them.'],
-    [7, 8, 'Quality and accuracy', 'Higher or faster as needed, over the player he chooses.'],
+    [7, 8, 'Quality and accuracy', 'Higher or faster as needed, over the chosen player.'],
     [9, 10, 'Under pressure', 'Hidden inside a normal volley, in fast exchanges.'],
   ] },
 ];
