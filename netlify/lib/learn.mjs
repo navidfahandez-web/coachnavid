@@ -2,6 +2,7 @@
 // mistake, cue and tactic it teaches. Navid approves them one by one; the approved ones become
 // his coaching guide, which the video analyser reads on every report.
 import { AREAS, SHOTS, levelsText } from '../../shared/report.js';
+import { LADDERS } from '../../shared/ladders.js';
 import { ask } from './video-ai.mjs';
 import { readJSON } from './store.mjs';
 
@@ -16,6 +17,7 @@ export const NOTES = 'learn/notes'; // { [technique]: Navid's own notes for that
 // The original tips stay in CANDIDATES with c.point = the point id (members); approving a point approves its members.
 export const POINTS = 'learn/points'; // [{ id, tech, fix, mistake, why, status, at }]
 export const SETTINGS = 'learn/settings'; // { videosPaused } — Navid 2026-11-20: enough videos, build the method (queue kept, not watched)
+export const APPROVALS = 'learn/approvals'; // { [id]: { status, text, at } } — Navid's yes/no on proposals (level-<n> descriptions, ladder-<shot> tables)
 export const SHOT_LEVELS = 'learn/shot-levels'; // { [shot]: { from, note } } — Navid's scale: when a shot first appears (no shot is ever mastered; an old `mastered` field is ignored)
 
 // Gemini said the account has no money left (prepaid credits / billing / quota): not the video's fault
@@ -178,7 +180,7 @@ Also list the level goals the video states or clearly implies (what a player mus
 // in the shape ai-run/video-ai already use ({ area, shot, mistake, why, fix }); guideNotes = his notes per
 // technique; goals = approved level goals; method = NAVID_METHOD (stance, net earned, transition area).
 export async function analyserGuide() {
-  const [cands, points, guideNotes, goals] = await Promise.all([readJSON(CANDIDATES, []), readJSON(POINTS, []), readJSON(NOTES, {}), readJSON(GOALS, [])]);
+  const [approvals, cands, points, guideNotes, goals] = await Promise.all([readJSON(APPROVALS, {}), readJSON(CANDIDATES, []), readJSON(POINTS, []), readJSON(NOTES, {}), readJSON(GOALS, [])]);
   const vids = new Map();
   for (const c of cands) if (c.point) { if (!vids.has(c.point)) vids.set(c.point, new Set()); vids.get(c.point).add(c.source); }
   const where = (tech) => (tech.startsWith('area:') ? { area: tech.slice(5), shot: 'general' } : { area: SHOTS.find((x) => x.id === tech)?.area ?? 'tactics', shot: tech });
@@ -187,5 +189,9 @@ export async function analyserGuide() {
     .map((p) => ({ ...where(p.tech), mistake: p.mistake ?? '', why: p.why ?? '', fix: p.fix ?? '', levels: p.levels ?? [] }));
   const loose = cands.filter((c) => c.status === 'approved' && !c.point && !String(c.shot ?? '').startsWith('fit:'))
     .map((c) => ({ area: c.area, shot: c.shot, mistake: c.mistake ?? '', why: c.why ?? '', fix: c.fix ?? '', levels: c.levels ?? [] }));
-  return { guide: [...fromPoints, ...loose], guideNotes, goals: goals.filter((g) => g.status === 'approved'), method: NAVID_METHOD };
+  // his approved "what gets better, level by level" tables: the next step to give a student at his level
+  const tables = LADDERS.filter((x) => x.status === 'approved' || approvals[`ladder-${x.shots[0]}`]?.status === 'approved')
+    .map((x) => `${x.shots.join('/')}: ${x.steps.map(([a, z, what, how]) => `L${a}-${z} ${what}: ${how}`).join(' ')}`).join(' | ');
+  const method = `${NAVID_METHOD}${tables ? ` WHAT GETS BETTER IN EACH SHOT, LEVEL BY LEVEL (L1 = D- … L10 = A; judge the shot against the student's level, and advise the next step in the table, never one several levels above): ${tables}` : ''}`;
+  return { guide: [...fromPoints, ...loose], guideNotes, goals: goals.filter((g) => g.status === 'approved'), method };
 }

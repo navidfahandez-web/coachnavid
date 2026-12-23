@@ -20,3 +20,8 @@
 .ln__goal .ws__keep { flex-wrap: nowrap; }
 .ln__goal .ws__saved { width: auto; min-width: 54px; }
 @media (max-width: 600px) { .ln__pt, .ln__goal { grid-template-columns: 1fr; } }
+.ln__act { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.ln__step { margin: 6px 0; font-size: 15px; }
+.ln__step b { color: #ff5b1f; margin-right: 6px; }
+.ln__old { margin-top: 16px; opacity: .75; }
+.ln__level .btn, .ln__act .btn { padding: 8px 16px; }

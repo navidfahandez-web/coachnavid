@@ -6,7 +6,7 @@
 // POST /api/admin/learn/note   { technique, text } → Navid's own notes on top of a technique
 import { json, requireAdmin } from '../lib/auth.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
-import { CANDIDATES, GOALS, NOTES, POINTS, PROS, QUEUE, SETTINGS, SHOT_LEVELS, SOURCES, startVideo, youtubeId } from '../lib/learn.mjs';
+import { APPROVALS, CANDIDATES, GOALS, NOTES, POINTS, PROS, QUEUE, SETTINGS, SHOT_LEVELS, SOURCES, startVideo, youtubeId } from '../lib/learn.mjs';
 import { canAnalyze } from '../lib/video-ai.mjs';
 
 export default async (req) => {
@@ -16,8 +16,8 @@ export default async (req) => {
   if (req.method === 'GET' && pathname.endsWith('/pros')) return json({ pros: await readJSON(PROS, []) });
   if (req.method === 'GET') {
     const [sources, candidates, notes, queue, goals, levelsStatus, points, shotLevels] = await Promise.all([readJSON(SOURCES, []), readJSON(CANDIDATES, []), readJSON(NOTES, {}), readJSON(QUEUE, []), readJSON(GOALS, []), readJSON('learn/levels-status', {}), readJSON(POINTS, []), readJSON(SHOT_LEVELS, {})]);
-    const settings = await readJSON(SETTINGS, {});
-    return json({ sources, candidates, notes, queued: queue.length, goals, levelsStatus, points, shotLevels, settings });
+    const [settings, approvals] = await Promise.all([readJSON(SETTINGS, {}), readJSON(APPROVALS, {})]);
+    return json({ approvals, sources, candidates, notes, queued: queue.length, goals, levelsStatus, points, shotLevels, settings });
   }
   const b = await req.json().catch(() => ({}));
 
@@ -73,6 +73,19 @@ export default async (req) => {
     return json({ ok: true, settings });
   }
 
+  if (pathname.endsWith('/approve')) { // Navid's yes/no (and own words) on a proposal: { id, status, text }
+    const id = String(b.id ?? '');
+    if (!/^(level-([1-9]|10)|ladder-[a-z0-9_]{2,30})$/.test(id)) return json({ error: 'id?' }, 400);
+    const approvals = await updateJSON(APPROVALS, (m) => {
+      const x = m[id] ?? { status: 'pending', text: '' };
+      if (['approved', 'rejected', 'pending'].includes(b.status)) x.status = b.status;
+      if (typeof b.text === 'string') x.text = b.text.trim().slice(0, 1500);
+      m[id] = { ...x, at: new Date().toISOString() };
+      return m;
+    }, {});
+    return json({ ok: true, approvals });
+  }
+
   if (pathname.endsWith('/shot-levels')) { // Navid: when each shot first appears (1-10); no shot is ever mastered, all keep improving
     const shotLevels = await updateJSON(SHOT_LEVELS, (m) => {
       for (const [k, v] of Object.entries(b.levels ?? {})) {
@@ -89,7 +102,7 @@ export default async (req) => {
     let found = null;
     await updateJSON(GOALS, (list) => {
       let g = list.find((x) => x.id === b.id);
-      if (!g && b.add) { g = { id: `own-${Date.now()}`, source: 'navid', level: Number(b.level) || 1, area: String(b.area ?? 'tactics'), goal: '', status: 'approved' }; list.push(g); }
+      if (!g && b.add) { const m = /^method-\d{1,2}-\d{1,2}$/.test(String(b.id ?? '')); g = { id: m ? b.id : `own-${Date.now()}`, source: m ? 'method' : 'navid', level: Number(b.level) || 1, area: String(b.area ?? 'tactics'), goal: '', status: 'approved' }; list.push(g); }
       if (!g) return;
       if (['approved', 'rejected', 'pending'].includes(b.status)) g.status = b.status;
       if (typeof b.goal === 'string' && b.goal.trim()) g.goal = b.goal.trim().slice(0, 300);
@@ -140,4 +153,4 @@ export default async (req) => {
   return json({ ok: true, added });
 };
 
-export const config = { path: ['/api/admin/learn', '/api/admin/learn/review', '/api/admin/learn/note', '/api/admin/learn/goal', '/api/admin/learn/levels', '/api/admin/learn/pros', '/api/admin/learn/point', '/api/admin/learn/shot-levels', '/api/admin/learn/settings'] };
+export const config = { path: ['/api/admin/learn', '/api/admin/learn/review', '/api/admin/learn/note', '/api/admin/learn/goal', '/api/admin/learn/levels', '/api/admin/learn/pros', '/api/admin/learn/point', '/api/admin/learn/shot-levels', '/api/admin/learn/settings', '/api/admin/learn/approve'] };

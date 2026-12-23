@@ -19,11 +19,15 @@ const lvLabel = (ls) => {
 };
 // what gets better in this shot, level by level (drafts only with "Show drafts")
 const lvN = (n) => `${n} ${LEVELS.find((x) => x.n === n)?.label ?? ''}`;
+const okLadder = (x) => x.status === 'approved' || data.approvals?.[`ladder-${x.shots[0]}`]?.status === 'approved';
 const ladder = (id) => {
-  const L = LADDERS.find((x) => x.shots.includes(id) && (x.status === 'approved' || drafts));
-  if (!L) return '';
-  return `<div class="bk-ladder${L.status === 'approved' ? '' : ' is-draft'}"><b>📈 What gets better, level by level${L.status === 'approved' ? '' : ' (draft)'}</b><dl>${L.steps.map(([a, b, what, how]) => `<dt>${a === b ? lvN(a) : `${lvN(a)} – ${lvN(b)}`}</dt><dd><b>${esc(what)}:</b> ${esc(how)}</dd>`).join('')}</dl></div>`;
+  const L = LADDERS.find((x) => x.shots.includes(id));
+  const yes = L && okLadder(L);
+  if (!L || (!yes && !drafts)) return '';
+  return `<div class="bk-ladder${yes ? '' : ' is-draft'}"><b>📈 What gets better, level by level${yes ? '' : ' (draft)'}</b><dl>${L.steps.map(([a, b, what, how]) => `<dt>${a === b ? lvN(a) : `${lvN(a)} – ${lvN(b)}`}</dt><dd><b>${esc(what)}:</b> ${esc(how)}</dd>`).join('')}</dl></div>`;
 };
+// Navid's approved description (learn/approvals) wins over the draft in shared/report.js
+const levelDesc = (L) => { const a = data.approvals?.[`level-${L.n}`]; return a?.status === 'approved' && a.text ? a.text : L.desc; };
 let data = null;
 // Merged points ("said in N videos") with all their video moments; tips not merged yet stay on their own
 function units() {
@@ -98,7 +102,7 @@ function render() {
     bar('Technique points reviewed', reviewed(tech), tech.length),
     bar('Fitness exercises reviewed', reviewed(fit), fit.length),
     bar('Shots placed on your scale', shotIds.filter((id) => SL[id]).length, shotIds.length),
-    bar('Shot progressions approved', LADDERS.filter((x) => x.status === 'approved').length, LADDERS.length),
+    bar('Shot progressions approved', LADDERS.filter(okLadder).length, LADDERS.length),
     bar('Coaching videos watched', watched, watched + data.queued),
   ].join('');
 
@@ -120,7 +124,7 @@ function render() {
     const gs = data.goals.filter((g) => g.level === L.n && (g.status === 'approved' || (drafts && g.status === 'pending')));
     const sh = (test) => SHOTS.filter((x) => SL[x.id] && test(SL[x.id].from)).map((x) => x.en).join(', ');
     const starts = sh((from) => from === L.n); const grows = sh((from) => from < L.n); // Navid: no shot is ever mastered, all keep improving
-    return `<section class="bk-sec"><h3>Level ${L.n} · ${esc(L.label)}</h3><p class="bk-text">${esc(L.desc)}</p>${starts || grows ? `<p class="bk-text">${starts ? `🌱 <b>New at this level:</b> ${esc(starts)}<br>` : ''}${grows ? `📈 <b>Keep improving:</b> ${esc(grows)}` : ''}</p>` : ''}${gs.length ? `<ul class="bk-list">${gs.map((g) => `<li class="${g.status === 'approved' ? '' : 'is-draft'}"><div><b>${esc(g.goal)}</b><small>${esc(AREAS.find((a) => a.id === g.area)?.en ?? g.area)}</small></div></li>`).join('')}</ul>` : `<p class="bk-empty">${drafts ? 'No goals yet.' : 'No approved goals yet.'}</p>`}</section>`;
+    return `<section class="bk-sec"><h3>Level ${L.n} · ${esc(L.label)}</h3><p class="bk-text">${esc(levelDesc(L))}</p>${starts || grows ? `<p class="bk-text">${starts ? `🌱 <b>New at this level:</b> ${esc(starts)}<br>` : ''}${grows ? `📈 <b>Keep improving:</b> ${esc(grows)}` : ''}</p>` : ''}${gs.length ? `<ul class="bk-list">${gs.map((g) => `<li class="${g.status === 'approved' ? '' : 'is-draft'}"><div><b>${esc(g.goal)}</b><small>${esc(AREAS.find((a) => a.id === g.area)?.en ?? g.area)}</small></div></li>`).join('')}</ul>` : `<p class="bk-empty">${drafts ? 'No goals yet.' : 'No approved goals yet.'}</p>`}</section>`;
   }).join('') });
   // 3 · techniques, by area
   let n = 3;
