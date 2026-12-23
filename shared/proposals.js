@@ -57,9 +57,11 @@ export const LEVEL_GOALS = {
     ['ground', 'Chooses glass, body or T with the serve, and arrives at the net in balance.'],
     ['volley', 'Places 7 out of 10 comfortable volleys on the chosen target, and starts the lob-volley when both opponents are close to the net.'],
     ['overhead', 'Starts the víbora on comfortable lobs, at medium speed, with side spin.'],
-    ['overhead', 'Decides well between bandeja, víbora, gancho, rulo and smash; tries por 3 and por 4 only on short, high balls.'],
+    ['overhead', 'Decides well between bandeja, víbora, gancho, rulo and smash.'],
+    ['overhead', 'Starts por 3 and por 4 on short, high balls, in balance: learns the contact first; getting the ball out is not the goal yet.'],
     ['transition', 'Holds the transition area when the previous ball allows it, and punishes the easy ball from there.'],
     ['tactics', 'Builds the point through the middle and the feet with patience, until the easy ball comes.'],
+    ['partner', 'Talks with the partner during the point: who takes the middle ball, when to move up and when to go back.'],
   ],
   7: [
     ['ground', 'Uses the fast lob and the lob down the line to remove time from the opponent’s overhead.'],
