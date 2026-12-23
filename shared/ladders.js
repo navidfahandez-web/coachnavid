@@ -65,13 +65,13 @@ export const LADDERS = [
     [7, 8, 'Speed', 'More pace when the ball is high, controls the fast and low ones, and plays closer to remove time.'],
     [9, 10, 'Under pressure', 'Changes speed and timing to surprise, with very few errors in fast exchanges.'],
   ] },
-  { shots: ['gancho'], status: 'draft', steps: [
+  { shots: ['gancho'], status: 'approved', steps: [
     [3, 4, 'Consistency', 'The simple version of the rulo, for lobs over the wrong side or when there is little time: ball in play.'],
     [5, 6, 'Quality', 'Better contact height and depth, and he keeps the net after it.'],
     [7, 8, 'Accuracy and speed', 'Chooses the direction and adds spin or pace.'],
     [9, 10, 'Under pressure', 'Good quality even when he is late, and chooses well between gancho, rulo and letting it go to the glass.'],
   ] },
-  { shots: ['flat_smash'], status: 'draft', steps: [
+  { shots: ['flat_smash'], status: 'approved', steps: [
     [3, 4, 'Consistency', 'On easy, short balls: in balance, clean contact, control before power.'],
     [5, 6, 'Quality', 'Better contact point, and knows when to smash and when to play a bandeja.'],
     [7, 8, 'Accuracy and speed', 'More power, and chooses the target: middle, body or glass.'],
@@ -92,27 +92,27 @@ export const LADDERS = [
     [7, 8, 'Quality and accuracy', 'Two short bounces, towards the side fence or glass.'],
     [9, 10, 'Under pressure', 'Hidden until contact: it looks like a deep volley.'],
   ] },
-  { shots: ['rulo'], status: 'draft', steps: [
+  { shots: ['rulo'], status: 'approved', steps: [
     [5, 6, 'Consistency', 'Grows out of the gancho: learns the topspin and keeps the ball in play and the net.'],
     [7, 8, 'Quality and spin', 'More spin, and aims at the side glass or fence.'],
     [9, 10, 'Speed, under pressure', 'More speed, and hides whether it is a rulo, a víbora or a por 3.'],
   ] },
-  { shots: ['winner_smash'], status: 'draft', steps: [
+  { shots: ['winner_smash'], status: 'approved', steps: [
     [5, 6, 'Consistency', 'Chooses the right ball and learns to look for a fast rebound, not a high one.'],
     [7, 8, 'Speed and accuracy', 'Faster and lower off the glass, to the space or between the players.'],
     [9, 10, 'Under pressure', 'Knows when it is better than por 3 or por 4, and hides it.'],
   ] },
-  { shots: ['vibora'], status: 'draft', steps: [
+  { shots: ['vibora'], status: 'approved', steps: [
     [6, 6, 'Consistency', 'Learns the side spin from the bandeja, on comfortable lobs, at medium speed.'],
     [7, 8, 'Quality and accuracy', 'More spin so it stays low off the side glass; chooses corner, middle or body.'],
     [9, 10, 'Speed, under pressure', 'Faster, also moving back, and not readable between bandeja and víbora.'],
   ] },
-  { shots: ['por3'], status: 'draft', steps: [
+  { shots: ['por3'], status: 'approved', steps: [
     [6, 6, 'Consistency', 'Learns the topspin and the contact point on short, high balls. Going out is not the goal yet.'],
     [7, 8, 'Quality', 'Goes out over the side more often, and chooses the right ball.'],
     [9, 10, 'Under pressure', 'From further back, with a second option if the lob is good.'],
   ] },
-  { shots: ['por4'], status: 'draft', steps: [
+  { shots: ['por4'], status: 'approved', steps: [
     [6, 6, 'Consistency', 'Close to the net and in balance: learns the angle that makes the ball bounce high off the back glass.'],
     [7, 8, 'Quality', 'Brings it back over the net or out more often, on the right ball only.'],
     [9, 10, 'Under pressure', 'More power from further back, and knows when not to try it.'],
