@@ -301,7 +301,7 @@ ${todo.map((c, i) => `${i}. ${line(c)}`).join('\n')}` }] }],
 ${levelsText()}
 
 ${shotRules ? `Coach Navid's scale per shot:\n${shotRules}\n` : ''}Below are coaching points (from pro coaching videos) for players at level ${L.n} ${L.label}.
-Write the GOALS of this level: 8-15 concrete skills a player must show to complete level ${L.n} ${L.label} and move up to the next level — measurable where possible ("keeps 8 out of 10 bandejas deep, away from the net"). Cover technique, positioning, tactics/decisions and the physical side. No shot is ever "mastered" at any amateur level: never write that; say what gets better at this level (quality, spin or speed, accuracy). Short, in Navid's words style: direct, simple.
+Write the GOALS of this level: 8-15 concrete skills a player must show to complete level ${L.n} ${L.label} and move up to the next level — measurable where possible ("keeps 8 out of 10 bandejas deep, away from the net"). Cover technique, positioning, tactics/decisions and the physical side. No shot is ever "mastered" at any amateur level: never write that; say what gets better at this level (consistency, quality, speed or spin, accuracy). Short, in Navid's words style: direct, simple.
 ${NAVID_METHOD}
 
 ${pts.map((c) => `- ${line(c)}`).join('\n')}` }] }],

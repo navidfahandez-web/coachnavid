@@ -27,7 +27,7 @@ export const PRINCIPLES = [
   },
   {
     id: 'growth', title: 'Every shot grows at every level', icon: '📈',
-    text: 'No shot is mastered at any amateur level — every shot keeps improving, from D- to A. Each shot is introduced at its level and then improves with every level you go up: what each level adds is more quality, more spin or more speed, and more accuracy. The gancho is the simplified version of the rulo — also the one to use when there is little time to play the shot.',
+    text: 'No shot is mastered at any amateur level. Most shots are introduced at the beginner levels, and then every shot keeps improving as the player improves, from D- to A: more consistency, more quality, more speed or spin, and more accuracy. The gancho is the simplified version of the rulo — also the one to use when there is little time to play the shot.',
   },
   {
     id: 'stance', title: 'Open or semi-open stance from the beginning', icon: '🦶',
