@@ -30,12 +30,14 @@ export const LEVEL_GOALS = {
   4: [
     ['ground', 'Plays 7 out of 10 lobs deep enough to push the opponents away from the net.'],
     ['ground', 'Turns with the ball on side-to-back exits and recovers with a high lob.'],
-    ['ground', 'Serves deep with a high first-serve percentage, and follows it to the net when ready.'],
+    ['ground', 'Gets 7 out of 10 first serves in, deep, and follows the serve to the net more often, when ready.'],
     ['volley', 'Keeps volleys deep in rallies of 6 or more balls without rushing to win the point.'],
     ['overhead', 'Plays 7 out of 10 bandejas deep and stays at the net after them.'],
     ['transition', 'Knows which ball allows moving forward and which one does not, and explains why after the point.'],
     ['tactics', 'Earns time with a high lob or a slow ball when out of position, instead of hitting hard.'],
     ['position', 'Moves side to side and forward and back together with the partner, without leaving the middle open.'],
+    ['volley', 'Wins more points than they lose at the net.'],
+    ['ground', 'Plays the slow chiquita to the feet more consistently: 6 out of 10 from an easy ball.'],
   ],
   5: [
     ['ground', 'Chooses lob or low ball, and the direction, after the glass from both corners.'],
