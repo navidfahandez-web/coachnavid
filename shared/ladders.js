@@ -17,7 +17,7 @@ export const LADDERS = [
     [7, 8, 'Speed', 'Plays closer and earlier to remove time, with pace or spin when the ball allows it.'],
     [9, 10, 'Under pressure', 'Lob, chiquita and drive from the same preparation; changes the timing of contact to hide the shot.'],
   ] },
-  { shots: ['fh_after', 'bh_after'], status: 'draft', steps: [
+  { shots: ['fh_after', 'bh_after'], status: 'approved', steps: [
     [2, 2, 'Consistency', 'Turns sideways, lets the easy ball come off the glass and puts it back in play.'],
     [3, 4, 'Quality', 'Small adjustment steps to keep the right distance from the glass; waits for the ball and plays it slow and high when he needs time.'],
     [5, 6, 'Accuracy', 'Chooses lob or low ball, and the direction, from both corners.'],
@@ -58,7 +58,7 @@ export const LADDERS = [
     [7, 8, 'Speed', 'Takes some returns earlier to remove time, and moves forward behind a good one.'],
     [9, 10, 'Under pressure', 'Same quality against strong serves on big points, and changes the pattern so he is not read.'],
   ] },
-  { shots: ['fh_volley', 'bh_volley'], status: 'draft', steps: [
+  { shots: ['fh_volley', 'bh_volley'], status: 'approved', steps: [
     [1, 2, 'Consistency', 'First volleys from the back of the court; short preparation, contact in front, mostly blocks.'],
     [3, 4, 'Quality', 'Firm and deep, with control; the split step before the opponent hits.'],
     [5, 6, 'Accuracy', 'Direction: middle, feet, corner or side glass; begins to add slice so the ball stays low.'],
