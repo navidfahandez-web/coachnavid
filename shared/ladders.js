@@ -31,27 +31,27 @@ export const LADDERS = [
     [7, 8, 'Speed', 'Solves fast balls into the corner, and decides early: before the glass or after it.'],
     [9, 10, 'Under pressure', 'Turns a difficult corner ball into a good lob or a low ball that lets the pair take the net.'],
   ] },
-  { shots: ['lob'], status: 'draft', steps: [
+  { shots: ['lob'], status: 'approved', steps: [
     [2, 2, 'Consistency', 'High lob to earn time, contact in front, ball in play.'],
     [3, 4, 'Quality', 'High and deep, before and after the glass, and moves up with the partner behind a good lob.'],
     [5, 6, 'Accuracy', 'Cross, middle or down the line, over the player he chooses.'],
     [7, 8, 'Speed', 'Fast lob, and the lob down the line, to remove time from the opponent’s overhead.'],
     [9, 10, 'Under pressure', 'Hides the lob until contact and plays it well from difficult balls.'],
   ] },
-  { shots: ['chiquita'], status: 'draft', steps: [
+  { shots: ['chiquita'], status: 'approved', steps: [
     [3, 4, 'Consistency', 'One simple slow chiquita to the feet from an easy ball.'],
     [5, 6, 'Quality', 'Forehand and backhand, cross and middle, and follows it into the transition area.'],
     [7, 8, 'Accuracy and speed', 'More kinds: down the line, after the glass, faster and dipping; reads the reply and moves in.'],
     [9, 10, 'Under pressure', 'Every kind, hidden behind the same preparation as the lob.'],
   ] },
-  { shots: ['serve'], status: 'draft', steps: [
+  { shots: ['serve'], status: 'approved', steps: [
     [1, 2, 'Consistency', 'Played like a normal forehand, ball in play. Going to the net after it is not mandatory.'],
     [3, 4, 'Quality', 'Deeper serve and a high first-serve percentage; starts to follow it to the net when he is ready.'],
     [5, 6, 'Accuracy', 'Chooses glass, body or T, and moves to the net in balance.'],
     [7, 8, 'Speed', 'Slice or more pace so the ball stays low off the glass, without losing the first serve.'],
     [9, 10, 'Under pressure', 'Varies place, speed and spin with a plan agreed with the partner, also on big points.'],
   ] },
-  { shots: ['return'], status: 'draft', steps: [
+  { shots: ['return'], status: 'approved', steps: [
     [1, 2, 'Consistency', 'Returns in play, before the glass when that is easier.'],
     [3, 4, 'Quality', 'Lobs the return to earn time, and uses the glass on deep serves.'],
     [5, 6, 'Accuracy', 'Chooses lob, middle or feet depending on where the server is.'],
