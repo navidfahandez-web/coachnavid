@@ -350,6 +350,29 @@ Only the student, not the partner or opponents (except to explain what happened)
   return { moments: out.map((m, i) => ({ id: i, ...m })), who, setting, partLog: parts, duration: parts.length * PART };
 }
 
+// Not enough real play → no report (Navid, 25 Dec 2026: a mostly empty court got 3 invented fixes from one
+// missed return). Matches only; a training clip may be one or two repetitions. Match Report: one error moment
+// per fix. Quick Fix: at least one, and only as many fixes as errors seen.
+// → { fixes } = how many to write, or { stop } = the message for Navid.
+export function enoughPlay(kind, setting, moments, partLog) {
+  const want = KINDS[kind].items;
+  if (setting === 'training') return { fixes: want };
+  const errors = moments.filter((m) => m.kind === 'error').length;
+  if (errors >= (kind === 'match' ? want : 1)) return { fixes: Math.min(want, errors) };
+  const empty = partLog.filter((p) => p.usable === false).length;
+  const why = empty ? ` No play by the student in ${empty} of its ${partLog.length} parts of 5 minutes (from ${partLog.filter((p) => p.usable === false).map((p) => p.from).join(', ')}).` : '';
+  return { stop: `Not enough play in this video for an honest report: ${moments.length} clear moment${moments.length === 1 ? '' : 's'} by the student, ${errors} of them error${errors === 1 ? '' : 's'}.${why} Please ask for another video. Your report wasn’t changed.` };
+}
+
+// Each fix needs its own error moment: no unknown ids, no second fix from the same moment.
+export function ownMoments(items, errors) {
+  const used = new Set();
+  return items.filter((it) => errors.some((m) => m.id === it.moment) && !used.has(it.moment) && used.add(it.moment));
+}
+
+// The double-check watched every fix it could and none matched the video → the draft can't be trusted.
+export const allRejected = (checks) => { const seen = (checks ?? []).filter((c) => c.ok !== null); return seen.length > 0 && seen.every((c) => c.ok === false); };
+
 // Pass 2: write the report from the moment list — every fix must point at a found moment
 export async function analyzeVideo(cut, r, ctx, onProgress) {
   const { moments, who, setting, duration, partLog } = await findMoments(cut, r, onProgress, ctx.guide ?? [], ctx.guideNotes ?? {}, ctx.watch, ctx.fps);
@@ -359,7 +382,10 @@ export async function analyzeVideo(cut, r, ctx, onProgress) {
   const pool = refine ? moments.filter((m) => m.tip) : errors;
   // keep what it saw, so Navid can judge (the moment list shows in the builder)
   if (!pool.length) throw Object.assign(new Error(`The AI didn’t find clear errors by the student in this video (${moments.length} good moments). Your report wasn’t changed. What it saw: ${partLog.map((p) => p.seen).filter(Boolean).join(' ').slice(0, 300)}`), { moments, partLog, setting });
+  const play = enoughPlay(r.kind, setting, moments, partLog);
+  if (play.stop) throw Object.assign(new Error(play.stop), { moments, partLog, setting });
   const sch = schema(r.kind);
+  if (setting !== 'training') sch.properties.items.description = `Exactly ${play.fixes}, each from a DIFFERENT error moment, most important first`;
   const item = sch.properties.items.items;
   item.properties = { moment: { type: 'INTEGER', description: 'id of the error moment from the list that this fix is about (its clearest example)' }, ...item.properties };
   delete item.properties.time;
@@ -371,7 +397,7 @@ export async function analyzeVideo(cut, r, ctx, onProgress) {
     contents: [{ role: 'user', parts: [{ text: `${prompt(r, ctx)}
 
 You are now working from the moment log below, made by watching the video part by part (it replaces watching it again).
-${refine ? `There were no clear errors: the student's repetitions were good. Make each of the ${KINDS[r.kind].items} fixes a refinement from the moments' tips (the next step up), give the id of its clearest moment, and say in "detail" that the repetition was already good and what would make it even better. Don't invent errors.` : `Choose the ${KINDS[r.kind].items} fixes from the ERROR moments: prefer patterns that repeat or cost points, and for each fix give the id of its clearest moment.`}
+${refine ? `There were no clear errors: the student's repetitions were good. Make each of the ${KINDS[r.kind].items} fixes a refinement from the moments' tips (the next step up), give the id of its clearest moment, and say in "detail" that the repetition was already good and what would make it even better. Don't invent errors.` : `Choose the ${KINDS[r.kind].items} fixes from the ERROR moments: prefer patterns that repeat or cost points, and for each fix give the id of its clearest moment.`}${setting === 'training' ? '' : ` Write exactly ${play.fixes}, each from a DIFFERENT moment. Never add advice about something that isn't in the log.`}
 The fix's "detail" must describe what happens in that moment. Score the areas from the whole log (errors and good moments).
 ${setting === 'training' ? `This is a TRAINING video (drills, no points): the fixes are technique errors that repeat across repetitions; in "detail" say what the error would cost in a match. Score only the shots that were trained, skip areas that weren't, and don't invent tactics or transitions that weren't played. The plan builds the trained shot step by step.
 ` : ''}
@@ -381,6 +407,10 @@ Moment log (id · time · kind · area/shot · importance · what happens):
 ${moments.map((m) => `${m.id} · ${m.time} · ${m.kind} · ${m.area}/${m.shot} · ${m.importance} · ${m.what_happens}${m.tip ? ` · tip: ${m.tip}` : ''}`).join('\n')}` }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: sch, temperature: 0.3 },
   });
+  if (setting !== 'training') {
+    draft.items = ownMoments(draft.items ?? [], errors);
+    if (!draft.items.length) throw Object.assign(new Error('The AI’s fixes didn’t point at real moments in the video, so no report was written. Your report wasn’t changed — try again.'), { moments, partLog, setting });
+  }
   draft.items = (draft.items ?? []).map((it) => {
     const m = moments.find((x) => x.id === it.moment) ?? pool[0];
     return { ...it, time: m.time, seen_at_time: m.what_happens };

@@ -5,7 +5,7 @@ import { isAdmin } from '../lib/auth.mjs';
 import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
 import { listFolder } from '../lib/google.mjs';
 import { externalKey } from '../lib/players.mjs';
-import { analyzeVideo, draftToReport, markFrames, PART, shotPhases, verifyMoment } from '../lib/video-ai.mjs';
+import { allRejected, analyzeVideo, draftToReport, markFrames, PART, shotPhases, verifyMoment } from '../lib/video-ai.mjs';
 import { analyserGuide } from '../lib/learn.mjs';
 import { cutMoments, cutParts, cutShot, grabFrames } from '../lib/clips.mjs';
 import { markedFrameHtml, renderJpegs } from '../lib/pdf-render.mjs';
@@ -127,8 +127,10 @@ export default async (req) => {
     const { guide, guideNotes, goals, method } = await analyserGuide();
     const { draft, model, moments, setting, parts, duration } = await analyzeVideo(cut, r, { history, glasswall, guide, guideNotes, goals, method, watch, fps: short ? 5 : undefined },
       (done) => setAi({ step: done === total ? 'Writing the draft from the moments…' : `Watched part ${done} of ${total}…` }));
+    let before; // the report as it was, put back if the double-check rejects every fix
     await updateJSON(key, (x) => {
       const filled = draftToReport(x, draft);
+      before = Object.fromEntries(Object.keys(filled).filter((k) => k !== 'ai').map((k) => [k, x[k]]));
       Object.assign(x, filled, {
         videoFileId: x.videoFileId || videoId,
         ai: { status: 'ready', at: new Date().toISOString(), model, watchedBy: watch === 'pro' ? 'pro' : 'flash', setting, player: draft.player_identified, notes: draft.confidence_notes, moments, parts, duration, checked: false },
@@ -137,6 +139,10 @@ export default async (req) => {
     }, {});
     await setAi({ status: 'running', step: 'Double-checking each moment…' });
     try { await checkMoments(key, setAi); } catch (err) { await setAi({ checks: [{ ok: null, seen: `Moments not checked: ${err.message}` }] }); }
+    if (setting !== 'training' && allRejected((await readJSON(key)).ai?.checks)) {
+      await updateJSON(key, (x) => { for (const [k, v] of Object.entries(before)) { if (v === undefined) delete x[k]; else x[k] = v; } }, {});
+      throw Object.assign(new Error('The double-check watched every fix again and none of them matched the video, so this draft was thrown away. Your report wasn’t changed — check that the video shows a real match, or ask for another one.'), { moments, partLog: parts, setting });
+    }
     if (setting === 'training') { // technique clips: break each fix's shot down into its phases
       await setAi({ status: 'running', step: 'Breaking down each shot (preparation → contact → ending)…', breakdownStatus: 'running' });
       try { await breakdown(key, setAi); await setAi({ breakdownStatus: 'ready', breakdownStep: null }); } catch (err) { await setAi({ breakdownStatus: 'failed', breakdownStep: null, breakdownError: err.message.slice(0, 300) }); }
