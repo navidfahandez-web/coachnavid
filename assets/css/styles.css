@@ -607,6 +607,11 @@ body::before { opacity: .12; }
 .plan__list li::before { content: ''; position: absolute; left: 2px; top: .5em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .place .plan__time { color: var(--muted); font-size: 13px; }
 .va-tips { margin-top: 32px; }
+.va-angles { display: grid; grid-template-columns: 4fr 8.89fr; gap: 14px; margin-top: 36px; align-items: start; }
+.va-angles figure { margin: 0; }
+.va-angles img { display: block; width: 100%; height: auto; border-radius: 20px; border: 1px solid rgba(255,255,255,.12); }
+.va-angles figcaption { margin-top: 12px; color: var(--ink); font-size: 15px; font-weight: 600; }
+@media (max-width: 720px) { .va-angles { grid-template-columns: 1fr; gap: 26px; } }
 .promo { display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
 .promo__text { color: var(--ink-2); font-weight: 300; max-width: 34em; margin: 20px 0 0; }
 @media (max-width: 960px) {
