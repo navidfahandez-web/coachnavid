@@ -98,6 +98,11 @@ const STRINGS = {
 
     // video analysis
     'nav.analysis': 'Video analysis',
+    'hire.kicker': 'Personal coaching · worldwide',
+    'hire.title': 'Hire me.<br />I’ll travel to you.',
+    'hire.text': 'Navid offers personal padel coaching and can travel anywhere in the world. Email him where you are, your dates and what you’d like to work on.',
+    'hire.cta': 'Email Navid',
+    'hire.subject': 'Personal coaching with Navid',
     'promo.kicker': 'New · online video analysis',
     'promo.title': 'Can’t make it to the court?<br />Send me your match.',
     'promo.text': 'Film your match or training, send it to Navid and get a personal breakdown: your key errors, the fixes and the drills, in his own words.',
@@ -250,6 +255,11 @@ const STRINGS = {
   lt: {
     // video analysis
     'nav.analysis': 'Video analizė',
+    'hire.kicker': 'Asmeninės treniruotės · visame pasaulyje',
+    'hire.title': 'Pasikvieskite mane.<br />Atvyksiu pas jus.',
+    'hire.text': 'Navid veda asmenines padelio treniruotes ir gali atvykti į bet kurią pasaulio šalį. Parašykite jam el. paštu, kur esate, kokios datos jums tinka ir ką norėtumėte tobulinti.',
+    'hire.cta': 'Rašyti Navid',
+    'hire.subject': 'Asmeninės treniruotės su Navid',
     'promo.kicker': 'Nauja · video analizė internetu',
     'promo.title': 'Negalite atvykti į kortą?<br />Atsiųskite savo mačą.',
     'promo.text': 'Nufilmuokite mačą ar treniruotę, atsiųskite Navid ir gaukite asmeninę analizę: pagrindines klaidas, kaip jas ištaisyti ir pratimus, jo paties žodžiais.',

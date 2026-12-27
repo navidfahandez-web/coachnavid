@@ -275,6 +275,8 @@ function selectDate(date) {
 
 function renderAll() {
   applyStatic();
+  const hire = document.querySelector('[data-hire-mail]');
+  if (hire) hire.href = `mailto:navid@thepadelbeast.com?subject=${encodeURIComponent(t('hire.subject'))}`;
   const offer = document.querySelector('[data-offer]');
   if (offer) {
     offer.hidden = !LAUNCH_OFFER.active;
