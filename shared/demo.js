@@ -1,4 +1,4 @@
-// Example player with 10 reports (7 Match Reports, 3 Quick Fix) — shown at
+// Example player with 10 reports (7 Match Reports, 3 Shot Improvement) — shown at
 // /player/demo and /report/demo-1 … demo-10 so people can see what they get.
 // Clearly labelled as an example; not a real student.
 import { DRILLS } from './report.js';

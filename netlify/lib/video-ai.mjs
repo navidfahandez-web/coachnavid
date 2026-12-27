@@ -352,7 +352,7 @@ Only the student, not the partner or opponents (except to explain what happened)
 
 // Not enough real play → no report (Navid, 25 Dec 2026: a mostly empty court got 3 invented fixes from one
 // missed return). Matches only; a training clip may be one or two repetitions. Match Report: one error moment
-// per fix. Quick Fix: at least one, and only as many fixes as errors seen.
+// per fix. Shot Improvement: at least one, and only as many fixes as errors seen.
 // → { fixes } = how many to write, or { stop } = the message for Navid.
 export function enoughPlay(kind, setting, moments, partLog) {
   const want = KINDS[kind].items;

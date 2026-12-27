@@ -8,9 +8,9 @@ export const COACH = {
 // Video analysis: paste your Stripe payment links for the regular prices here (one per plan).
 // Leave a link empty and that plan's button becomes "Request on WhatsApp" instead.
 export const ANALYSIS = {
-  quick:    { name: 'Quick Fix',     price: 149, link: '' },
-  match:    { name: 'Match Report',  price: 349, link: '' },
-  progress: { name: 'Progress Plan', price: 599, link: '' },
+  quick:    { name: 'Shot Improvement', price: 149, link: '' },
+  match:    { name: 'Match Report',     price: 349, link: '' },
+  progress: { name: 'Progress Plan',    price: 599, link: '' },
 };
 
 // Launch offer for the first orders. Set active to false when it ends: the regular

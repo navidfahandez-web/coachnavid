@@ -1,7 +1,7 @@
 // Video upload page: creates the student's Drive folder, then uploads each file
 // straight to Google Drive in chunks (resumable, with a progress bar).
 import { applyStatic, setLang, t } from './i18n.js';
-import { COACH } from './config.js';
+import { ANALYSIS, COACH, currentPlan } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -132,6 +132,12 @@ document.addEventListener('click', (e) => {
   setLang(b.dataset.lang);
   render();
 });
+
+// Names and today's prices come from config.js
+for (const key of Object.keys(ANALYSIS)) {
+  const p = currentPlan(key);
+  $(`[name=plan] option[value="${key}"]`).textContent = `${p.name} · AED ${p.price}`;
+}
 
 // Preselect the plan from ?plan=match
 const plan = new URLSearchParams(location.search).get('plan');

@@ -108,9 +108,9 @@ export function areaScore(s) {
   return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
 }
 
-// Report kinds. A Progress Plan is made of Quick Fix and Match Report reports.
+// Report kinds. A Progress Plan is made of Shot Improvement and Match Report reports.
 export const KINDS = {
-  quick: { name: 'Quick Fix', items: 3, scores: false, weeks: 0, media: 'voice' },
+  quick: { name: 'Shot Improvement', items: 3, scores: false, weeks: 0, media: 'voice' },
   match: { name: 'Match Report', items: 3, scores: true, weeks: 3, media: 'video' },
 };
 export const kindForPlan = (plan) => (plan === 'match' ? 'match' : 'quick');

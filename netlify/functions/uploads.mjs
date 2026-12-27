@@ -11,7 +11,7 @@ import { createFolder, folderUrl, listFolder, rootFolder, shareFolder, startResu
 import { alertCoach } from '../lib/whatsapp.mjs';
 
 const KEY = 'uploads/list';
-const PLANS = { quick: 'Quick Fix', match: 'Match Report', progress: 'Progress Plan' };
+const PLANS = { quick: 'Shot Improvement', match: 'Match Report', progress: 'Progress Plan' };
 const MAX_BYTES = 8 * 1024 ** 3; // 8 GB per file
 const clean = (s, n = 80) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const gb = (b) => `${(b / 1024 ** 3).toFixed(b > 1024 ** 3 ? 1 : 2)} GB`;
