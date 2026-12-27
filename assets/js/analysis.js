@@ -27,9 +27,7 @@ function render() {
     }
   });
 
-  const offer = document.querySelector('[data-offer]');
-  offer.hidden = !LAUNCH_OFFER.active;
-  offer.querySelector('span').textContent = t('va.offer.text', { orders: LAUNCH_OFFER.orders });
+  document.querySelector('[data-offer]').hidden = !LAUNCH_OFFER.active;
 
   // No online payment yet: the first step is a WhatsApp request.
   if (Object.keys(ANALYSIS).every((key) => !currentPlan(key).link)) {

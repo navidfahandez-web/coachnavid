@@ -651,3 +651,15 @@ body::before { opacity: .12; }
 .consent { display: flex; gap: 10px; align-items: flex-start; grid-column: 1 / -1; font-size: 14px; line-height: 1.45; cursor: pointer; }
 .consent input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
 .consent a { color: var(--accent); }
+
+/* ---------- lessons on request ---------- */
+.request { padding-top: clamp(110px, 15vw, 200px); padding-bottom: clamp(70px, 10vw, 130px); text-align: center; }
+.request__title { margin: 22px 0 0; font-size: clamp(44px, 8vw, 104px); font-weight: 500; line-height: 1; letter-spacing: -.045em; }
+.request__text { max-width: 30em; margin: 28px auto 0; color: var(--ink-2); font-size: 18px; font-weight: 300; line-height: 1.6; text-wrap: balance; }
+.request__cta { display: flex; flex-direction: column; align-items: center; gap: 22px; margin-top: 40px; }
+
+/* ---------- example clip ---------- */
+.va-clip { display: grid; grid-template-columns: 1fr minmax(0, 340px); gap: clamp(28px, 7vw, 100px); align-items: center; padding-top: clamp(60px, 9vw, 110px); }
+.va-clip__video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 24px; border: 1px solid rgba(255,255,255,.12); background: #111; }
+.va-clip__note { margin: 18px 0 0; color: var(--muted); font-size: 13px; }
+@media (max-width: 720px) { .va-clip { grid-template-columns: 1fr; } .va-clip__video { max-width: 340px; margin: 0 auto; } }
