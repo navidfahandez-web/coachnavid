@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { COACH } from './config.js';
+import { ANALYSIS, COACH, LAUNCH_OFFER, currentPlan } from './config.js';
 import { applyStatic, fmtDuration, getLang, locale, setLang, setVars, t } from './i18n.js';
 import {
   addDays, DURATIONS, dayHasOpening, lastBookableDate, nowLocal,
@@ -275,6 +275,12 @@ function selectDate(date) {
 
 function renderAll() {
   applyStatic();
+  const offer = document.querySelector('[data-offer]');
+  if (offer) {
+    offer.hidden = !LAUNCH_OFFER.active;
+    const from = Math.min(...Object.keys(ANALYSIS).map((key) => currentPlan(key).price));
+    offer.querySelector('span').textContent = t('promo.offer', { price: from, orders: LAUNCH_OFFER.orders });
+  }
   renderWeekdays();
   renderCalendar();
   renderPanel();

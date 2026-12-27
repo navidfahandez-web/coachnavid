@@ -368,7 +368,7 @@ async function loadDrive() {
           <b>${esc(u.firstName)} ${esc(u.lastName)}</b>
           <span><a href="https://wa.me/${digits(u.phone)}" target="_blank" rel="noopener">${esc(u.phone)}</a></span>
           ${u.notes ? `<span class="bk__notes">📝 ${esc(u.notes)}</span>` : ''}
-          <small>${u.status === 'uploaded' ? `${u.fileCount} file${u.fileCount > 1 ? 's' : ''} · ${gbs(u.totalBytes)}` : 'upload not finished'} · Ziina: ${esc(u.paymentRef || 'not given')} · ${esc(ago(u.createdAt))}</small>
+          <small>${u.status === 'uploaded' ? `${u.fileCount} file${u.fileCount > 1 ? 's' : ''} · ${gbs(u.totalBytes)}` : 'upload not finished'} · Payment: ${esc(u.paymentRef || 'not given')} · ${esc(ago(u.createdAt))}</small>
         </div>
         <span class="bk__badge">${u.reportToken ? 'report sent' : u.sharedAt ? 'delivered' : u.status === 'uploaded' ? 'to analyse' : 'incomplete'}</span>
         <div class="bk__actions">

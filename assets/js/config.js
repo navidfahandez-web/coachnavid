@@ -5,10 +5,31 @@ export const COACH = {
   whatsapp: '+971 56 167 7227',
 };
 
-// Video analysis: paste your Ziina payment links here (one per plan).
+// Video analysis: paste your Stripe payment links for the regular prices here (one per plan).
 // Leave a link empty and that plan's button becomes "Request on WhatsApp" instead.
 export const ANALYSIS = {
-  quick:    { name: 'Quick Fix',     price: 149, link: 'https://pay.ziina.com/thepadelbeast/XL4fTXTcn' },
-  match:    { name: 'Match Report',  price: 349, link: 'https://pay.ziina.com/thepadelbeast/DO64tYVhRa' },
-  progress: { name: 'Progress Plan', price: 599, link: 'https://pay.ziina.com/thepadelbeast/vr4O8tt8bH' },
+  quick:    { name: 'Quick Fix',     price: 149, link: '' },
+  match:    { name: 'Match Report',  price: 349, link: '' },
+  progress: { name: 'Progress Plan', price: 599, link: '' },
 };
+
+// Launch offer for the first orders. Set active to false when it ends: the regular
+// prices and payment links above come back everywhere.
+// Paste the Stripe links made for the launch amounts here, never the regular-price ones.
+// While a link is empty, that button becomes "Request on WhatsApp".
+export const LAUNCH_OFFER = {
+  active: true,
+  orders: 30,
+  plans: {
+    quick:    { price: 99,  link: '' },
+    match:    { price: 199, link: '' },
+    progress: { price: 449, link: '' },
+  },
+};
+
+// What a customer pays today, and where the button goes.
+export function currentPlan(key) {
+  const plan = ANALYSIS[key];
+  const deal = LAUNCH_OFFER.active ? LAUNCH_OFFER.plans[key] : null;
+  return deal ? { ...plan, ...deal, regular: plan.price } : plan;
+}

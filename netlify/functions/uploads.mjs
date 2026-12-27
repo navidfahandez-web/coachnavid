@@ -103,7 +103,7 @@ export default async (req) => {
       '',
       `Student: ${u.firstName} ${u.lastName} (${u.phone})`,
       `Plan: ${u.planName}`,
-      u.paymentRef ? `Ziina payment: ${u.paymentRef}` : 'Ziina payment: (not given)',
+      u.paymentRef ? `Payment: ${u.paymentRef}` : 'Payment: (not given)',
       `Files: ${files.length} · ${gb(total)}`,
       u.notes ? `📝 ${u.notes}` : '',
       u.consentPromo ? '📣 OK to use in posts (made unrecognisable)' : '🔒 Not for posts',
