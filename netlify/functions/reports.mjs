@@ -192,7 +192,7 @@ export default async (req, context) => {
     if (!r) { r = blankReport(u); await saveReport(r); }
     const files = await listFolder(u.folderId).then((x) => x.files ?? []).catch(() => []);
     const external = (await readJSON(externalKey(digits(u.phone)), [])).slice(-3).reverse();
-    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
+    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, dominantEye: u.dominantEye, model: u.model }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
   }
 
   if (!r) return json({ error: 'Open the report first.' }, 400);

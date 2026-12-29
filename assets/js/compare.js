@@ -79,6 +79,9 @@ setInterval(() => { // loop the pro clip on its swing
 const PRO_AT = { preparation: -0.5, execution: 0, ending: 0.5 };
 const PRO_TEXT = { preparation: ['preparation', 'load'], execution: ['contact'], ending: ['finish'] };
 let breakdown = null;
+let model = ''; // the pro the player asked to be compared with (upload form)
+const plain = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const isModel = (p) => Boolean(model) && model !== 'navid' && plain(p.player).includes(model);
 const ppPlayers = [];
 async function loadBreakdown() {
   breakdown = null;
@@ -86,7 +89,9 @@ async function loadBreakdown() {
   const t = $('[data-t]').value.trim();
   try {
     const res = await fetch(`/api/admin/reports/${encodeURIComponent(ref)}`, { headers: H });
-    const shots = res.ok ? ((await res.json()).report?.ai?.breakdown ?? []) : [];
+    const data = res.ok ? await res.json() : {};
+    const shots = data.report?.ai?.breakdown ?? [];
+    if ((data.upload?.model ?? '') !== model) { model = data.upload?.model ?? ''; if (pros.length && window.YT?.Player) fillPros(); }
     breakdown = shots.find((s) => s.time === t) ?? shots.find((s) => Math.abs(sec(s.time) - sec(t)) <= 1) ?? null;
   } catch { /* no breakdown */ }
   renderPhases();
@@ -138,10 +143,10 @@ document.addEventListener('click', (e) => {
 function fillPros() {
   const shot = $('[data-shot]').value;
   // checked pro shots first; ones the check found wrong, or that YouTube won't embed, are left out
-  // order: Navid checked it, then AI-verified, then contact re-timed, then quality
+  // order: the pro the player chose, then Navid checked it, then AI-verified, then contact re-timed, then quality
   const list = pros.filter((p) => (!shot || p.shot === shot) && p.verified !== false && p.navid !== 'wrong' && !noEmbed.has(p.source))
-    .sort((a, b) => (b.navid === 'ok') - (a.navid === 'ok') || (b.verified === true) - (a.verified === true) || (b.timed === true) - (a.timed === true) || (b.quality ?? 0) - (a.quality ?? 0));
-  $('[data-pro]').innerHTML = list.map((p) => `<option value="${esc(p.id)}">${p.verified ? '✓ ' : ''}${esc(p.player)} · ${esc(p.shot)} · ${esc(p.time)} · ${'★'.repeat(p.quality ?? 0)}</option>`).join('') || '<option value="">No pro shots of this kind yet</option>';
+    .sort((a, b) => isModel(b) - isModel(a) || (b.navid === 'ok') - (a.navid === 'ok') || (b.verified === true) - (a.verified === true) || (b.timed === true) - (a.timed === true) || (b.quality ?? 0) - (a.quality ?? 0));
+  $('[data-pro]').innerHTML = list.map((p) => `<option value="${esc(p.id)}">${isModel(p) ? '🎯 ' : ''}${p.verified ? '✓ ' : ''}${esc(p.player)} · ${esc(p.shot)} · ${esc(p.time)} · ${'★'.repeat(p.quality ?? 0)}</option>`).join('') || '<option value="">No pro shots of this kind yet</option>';
   loadPro();
 }
 

@@ -649,7 +649,7 @@ body::before { opacity: .12; }
   font: inherit; font-weight: 600; margin-right: 14px; padding: 8px 16px; border-radius: 999px; border: 0;
   background: var(--accent); color: #fff; cursor: pointer;
 }
-.upload__drop small { color: var(--muted); font-size: 12px; }
+.upload__drop small, .upload__form .field small { color: var(--muted); font-size: 12px; }
 .upload__files { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .upload__files small { color: var(--muted); margin-left: 6px; }
 .upload__progress { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }

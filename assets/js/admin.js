@@ -367,6 +367,7 @@ async function loadDrive() {
         <div class="bk__who">
           <b>${esc(u.firstName)} ${esc(u.lastName)}</b>
           <span><a href="https://wa.me/${digits(u.phone)}" target="_blank" rel="noopener">${esc(u.phone)}</a></span>
+          ${u.modelName ? `<span class="bk__notes">🎯 Compare with: ${esc(u.modelName)}</span>` : ''}
           ${u.dominantEye ? `<span class="bk__notes">👁 Dominant eye: ${u.dominantEye === 'unclear' ? 'not clear' : esc(u.dominantEye)}</span>` : ''}
           ${u.notes ? `<span class="bk__notes">📝 ${esc(u.notes)}</span>` : ''}
           <small>${u.status === 'uploaded' ? `${u.fileCount} file${u.fileCount > 1 ? 's' : ''} · ${gbs(u.totalBytes)}` : 'upload not finished'} · Payment: ${esc(u.paymentRef || 'not given')} · ${esc(ago(u.createdAt))}</small>

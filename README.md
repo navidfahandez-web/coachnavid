@@ -58,6 +58,7 @@ inside **Coach Navid – Video analysis** in Navid's Google Drive (navid.fahande
 browser to Google**, not through our server. Navid gets a WhatsApp alert with the folder link. On the admin page he can open
 the folder and **share it with the student**, which creates a view-only link and a ready-to-send WhatsApp message.
 The form also asks for the player's **dominant eye** (with the 30-second Miles test, also on /analysis#eye-test); it appears in the WhatsApp alert and on the admin page.
+Players also choose who to be **compared with**: Navid's model or a pro (Coello, Tapia, Galán, Chingotto, Lebrón, Augsburger). The compare page lists that pro's clips first (🎯).
 The site only has `drive.file` access, so it can only see files and folders it created itself.
 
 One-time setup:

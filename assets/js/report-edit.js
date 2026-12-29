@@ -280,8 +280,13 @@ function render(data) {
   $('[data-ref]').textContent = report.ref;
   $('[data-student]').textContent = `${report.student.firstName} ${report.student.lastName}`;
   $('[data-meta]').textContent = `${u.planName} · ${u.phone} · ${report.status === 'published' ? `published ${new Date(report.publishedAt).toLocaleDateString('en-GB')}` : 'draft'}`;
-  $('[data-student-notes]').hidden = !u.notes;
-  $('[data-student-notes]').textContent = `📝 Student asked: ${u.notes}`;
+  const about = [
+    u.notes && `📝 Student asked: ${u.notes}`,
+    u.model && u.model !== 'navid' && `🎯 Compare with: ${u.model[0].toUpperCase()}${u.model.slice(1)}`,
+    u.dominantEye && `👁 Dominant eye: ${u.dominantEye === 'unclear' ? 'not clear' : u.dominantEye}`,
+  ].filter(Boolean);
+  $('[data-student-notes]').hidden = !about.length;
+  $('[data-student-notes]').textContent = about.join(' · ');
   $('[data-folder]').href = `https://drive.google.com/drive/folders/${report.folderId}`;
   const gw = data.external ?? [];
   $('[data-gw-box]').hidden = !gw.length;

@@ -1,5 +1,5 @@
 // Video analysis uploads into Navid's Google Drive — one folder per upload.
-//   POST /api/uploads/start    { firstName, lastName, phone, plan, paymentRef, dominantEye, notes } → { uploadId, ref }
+//   POST /api/uploads/start    { firstName, lastName, phone, plan, paymentRef, dominantEye, model, notes } → { uploadId, ref }
 //   POST /api/uploads/session  { uploadId, name, size, type } → { url } (browser uploads straight to Google)
 //   POST /api/uploads/done     { uploadId } → notifies Navid on WhatsApp
 //   GET  /api/admin/uploads                  (admin) list
@@ -13,6 +13,8 @@ import { alertCoach } from '../lib/whatsapp.mjs';
 const KEY = 'uploads/list';
 const PLANS = { quick: 'Shot Improvement', match: 'Match Report', progress: 'Progress Plan' };
 const EYES = { right: 'right', left: 'left', unclear: 'did the test, not clear' };
+// Who the player wants to be compared with (ids as in the pro library)
+const MODELS = { navid: 'Navid’s model', coello: 'Coello', tapia: 'Tapia', galan: 'Galán', chingotto: 'Chingotto', lebron: 'Lebrón', augsburger: 'Augsburger' };
 const MAX_BYTES = 8 * 1024 ** 3; // 8 GB per file
 const clean = (s, n = 80) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const gb = (b) => `${(b / 1024 ** 3).toFixed(b > 1024 ** 3 ? 1 : 2)} GB`;
@@ -40,7 +42,7 @@ export default async (req) => {
       return json({ ok: true, link: folderUrl(u.folderId), whatsapp: `https://wa.me/${u.phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}` });
     }
     const list = (await readJSON(KEY, [])).filter((u) => u.status !== 'started' || Date.now() - Date.parse(u.createdAt) < 864e5);
-    return json({ uploads: list.reverse().map(({ uploadId, ...u }) => ({ ...u, folderUrl: folderUrl(u.folderId) })) });
+    return json({ uploads: list.reverse().map(({ uploadId, ...u }) => ({ ...u, modelName: MODELS[u.model], folderUrl: folderUrl(u.folderId) })) });
   }
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
@@ -68,6 +70,7 @@ export default async (req) => {
       id: ref, uploadId: randomBytes(18).toString('hex'), ref, folderId,
       firstName, lastName, phone, plan: b.plan, planName: PLANS[b.plan],
       dominantEye: Object.hasOwn(EYES, b.dominantEye) ? b.dominantEye : '',
+      model: Object.hasOwn(MODELS, b.model) ? b.model : 'navid',
       paymentRef: clean(b.paymentRef, 80), notes: clean(b.notes, 400),
       consentAI: true, consentPromo: b.consentPromo === true, consentAt: new Date().toISOString(),
       files: [], status: 'started', createdAt: new Date().toISOString(),
@@ -107,6 +110,7 @@ export default async (req) => {
       `Plan: ${u.planName}`,
       u.paymentRef ? `Payment: ${u.paymentRef}` : 'Payment: (not given)',
       `Dominant eye: ${EYES[u.dominantEye] ?? '(not given)'}`,
+      `Compare with: ${MODELS[u.model] ?? MODELS.navid}`,
       `Files: ${files.length} · ${gb(total)}`,
       u.notes ? `📝 ${u.notes}` : '',
       u.consentPromo ? '📣 OK to use in posts (made unrecognisable)' : '🔒 Not for posts',

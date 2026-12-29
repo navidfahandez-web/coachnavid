@@ -97,7 +97,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
   try {
     const { uploadId, ref } = await api('/api/uploads/start', {
       firstName: f.firstName, lastName: f.lastName, phone: f.phone, plan: f.plan,
-      paymentRef: f.paymentRef, dominantEye: f.dominantEye, notes: f.notes, company: f.company,
+      paymentRef: f.paymentRef, dominantEye: f.dominantEye, model: f.model, notes: f.notes, company: f.company,
       consentAI: Boolean(f.consentAI), consentPromo: Boolean(f.consentPromo),
     });
     for (const file of files) {
