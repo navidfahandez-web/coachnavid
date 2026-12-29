@@ -146,12 +146,15 @@ export default async (req, context) => {
     if (!pointer) return json({ error: 'Player not found.' }, 404);
     const player = await readJSON(playerKey(pointer.phone));
     const reports = await playerReports(pointer.phone);
+    // what the player told us on the upload form (their newest upload that has it)
+    const mine = (await readJSON(UPLOADS, [])).filter((u) => digits(u.phone) === pointer.phone && u.status !== 'started').reverse();
     return json({
       firstName: player.firstName, lastName: player.lastName,
+      dominantEye: mine.find((u) => u.dominantEye)?.dominantEye ?? '', model: mine.find((u) => u.model)?.model ?? '', plan: mine[0]?.plan ?? '',
       reports: reports.map((r) => ({
         token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
         scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? scoreAverage(r.scores) : null,
-        fixes: r.items.filter((i) => i.title).map((i) => i.title), pdfFileId: r.pdfFileId ?? null,
+        fixes: r.items.filter((i) => i.title).map((i) => i.title), fixText: r.items.find((i) => i.title)?.fix ?? '', pdfFileId: r.pdfFileId ?? null,
       })),
       external: await readJSON(externalKey(pointer.phone), []),
       lessons: (await readJSON(`lessons/${pointer.phone}`, [])).filter((l) => l.status === 'ready')

@@ -133,11 +133,12 @@ export function demoPlayer() {
   };
   return {
     firstName: DEMO_PLAYER.firstName, lastName: DEMO_PLAYER.lastName, example: true,
+    dominantEye: 'right', model: 'navid', plan: 'progress',
     external: DEMO_GLASSWALL,
     reports: DEMO_REPORTS.map((r) => ({
       token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
       scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? avg(r.scores) : null,
-      fixes: r.items.map((x) => x.title),
+      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '',
     })),
   };
 }

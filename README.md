@@ -191,3 +191,10 @@ The copy at Google is deleted when the draft is done.
 Setup: aistudio.google.com → **Get API key** (use a Google Cloud project **with billing enabled** — on the free
 tier Google may use the videos to improve its models) → Netlify env **`GEMINI_VIDEO_KEY`** → redeploy.
 Cost: roughly a few cents for a clip, up to ~$1 for a full match (Gemini pricing).
+
+## Player profiles
+
+Every player with a published report, a lesson or a GlassWall analysis has a private profile at `/player/<token>` (example: `/player/demo`).
+It uses the look of the analysis videos (`assets/css/profile.css`): race gauge, the one thing to work on, technique / tactics / movement bars
+(white mark = first Match Report), the improvements recorded report by report, charts and all reports. Dominant eye, chosen model and plan come from the newest upload.
+Two ways in: the WhatsApp code on `/me` (needs a working WhatsApp Cloud API connection and the `login_code` template), or **📲 Send access link** on `/admin/player`.

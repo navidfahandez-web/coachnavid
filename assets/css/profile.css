@@ -1,0 +1,81 @@
+/* Player profile (player.html): the look of Navid's analysis videos. Black, lime = now, white tick = first report, green = improvement. */
+.pf-body { --bg: #050505; --surface: #0f100e; --lime: #e2f542; --up: #2ee66b; --head: 'Space Grotesk', var(--font); --mono: 'JetBrains Mono', ui-monospace, monospace; background: var(--bg); }
+.pf { max-width: 960px; }
+.pf .rp__h, .pf h1, .pf h2 { font-family: var(--head); letter-spacing: -.03em; }
+.pf .rp__sec { margin-top: 44px; }
+.pf a { color: var(--ink); }
+.pf-label { font: 500 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.pf .rp__draft { background: none; border: 1px dashed var(--faint); color: var(--ink-2); }
+
+.pf-top { display: grid; grid-template-columns: 1.15fr .85fr; gap: 24px; align-items: center; padding-top: 26px; }
+.pf-top h1 { font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: .95; margin: 10px 0 18px; font-weight: 700; overflow-wrap: anywhere; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.pf-chips li { font: 500 12px/1.3 var(--mono); padding: 7px 11px; border: 1px solid var(--line-soft); color: var(--ink-2); }
+.pf-chips .is-plan { background: var(--lime); border-color: var(--lime); color: #0b0b0b; font-weight: 700; }
+.pf-gauge { display: block; width: 100%; max-width: 340px; margin: 0 auto; }
+.pf-gauge .track { fill: none; stroke: #22231f; stroke-width: 18; }
+.pf-gauge .now { fill: none; stroke: var(--lime); stroke-width: 18; }
+.pf-gauge .first { stroke: #fff; stroke-width: 4; }
+.pf-gauge .tick { stroke: var(--faint); stroke-width: 2; }
+.pf-gauge text { fill: var(--muted); font: 500 12px var(--mono); text-anchor: middle; }
+.pf-gauge .num { fill: var(--ink); font: 700 74px var(--head); letter-spacing: -.05em; }
+.pf-gauge .delta { fill: var(--up); font: 700 17px var(--mono); }
+.pf-gauge .delta.is-down { fill: var(--danger); }
+.pf-gauge .t-first { fill: #fff; }
+
+/* the one thing to work on, framed like the player in the videos */
+.pf-focus { position: relative; margin-top: 34px; padding: 26px 26px 24px; background: #0b130d; --c: var(--up); }
+.pf-focus::before, .pf-focus::after { content: ''; position: absolute; width: 30px; height: 30px; border: solid var(--c); }
+.pf-focus::before { left: 0; top: 0; border-width: 4px 0 0 4px; }
+.pf-focus::after { right: 0; bottom: 0; border-width: 0 4px 4px 0; }
+.pf-focus .pf-label { color: var(--up); }
+.pf-focus h2 { font-size: clamp(1.6rem, 5vw, 2.5rem); line-height: 1.05; margin: 8px 0 8px; }
+.pf-focus p { margin: 0; color: var(--ink-2); }
+.pf-focus .pf-then { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+.pf .pl__tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line-soft); border: 1px solid var(--line-soft); }
+.pf .pl__tile { border: 0; border-radius: 0; background: var(--bg); align-content: start; }
+.pf .pl__tile span { font: 500 11px/1.4 var(--mono); }
+.pf .pl__tile b { font-family: var(--head); }
+.pf .pl__tile .up, .pf .rp__delta.up { color: var(--up); }
+.pf .pl__card, .pf .pl__timeline li { border-radius: 0; }
+.pf .pl__line { stroke: var(--lime); stroke-width: 2; }
+.pf .pl__dot { fill: var(--lime); }
+.pf .pl__hit:hover { fill: rgba(226, 245, 66, .16); }
+.pf .pl__total td, .pf .pl__total th, .pf .pl__timeline a.pl__pdf { color: var(--lime); }
+.pf .pl__timeline a:hover b { color: var(--lime); }
+
+/* race bars: fill = now, white tick = first report */
+.pf-key { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--ink-2); margin: 0 0 16px; }
+.pf-key span::before { content: ''; display: inline-block; vertical-align: -1px; margin-right: 7px; }
+.pf-key .k-now::before { width: 18px; height: 10px; background: var(--lime); }
+.pf-key .k-first::before { width: 3px; height: 14px; background: #fff; vertical-align: -3px; }
+.pf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; align-items: baseline; padding: 9px 0; }
+.pf-row > b { font-weight: 600; font-size: 15px; }
+.pf-row > span { font: 700 14px var(--mono); white-space: nowrap; }
+.pf-row > span em { font-style: normal; color: var(--up); margin-left: 8px; }
+.pf-row > span em.is-down { color: var(--danger); }
+.pf-bar { grid-column: 1 / -1; position: relative; height: 10px; background: #22231f; }
+.pf-bar i { position: absolute; inset: 0 auto 0 0; background: var(--lime); border-radius: 0 4px 4px 0; }
+.pf-bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 2px var(--bg); }
+.pf-pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 30px 34px; }
+.pf-pillars h3 { font: 700 21px var(--head); margin: 0 0 4px; display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding-bottom: 8px; }
+.pf-shots summary { cursor: pointer; font: 700 18px var(--head); padding: 13px 0; border-top: 1px solid var(--line-soft); }
+.pf-shots summary small { font: 500 12px var(--mono); color: var(--muted); margin-left: 8px; }
+.pf-shots > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 34px; padding-bottom: 14px; }
+
+.pf-log { list-style: none; margin: 0; padding: 0; }
+.pf-log li { display: grid; grid-template-columns: 84px 1fr; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line-soft); }
+.pf-log time { font: 500 13px/1.6 var(--mono); color: var(--muted); }
+.pf-log p { margin: 0 0 4px; }
+.pf-log p span { font: 700 14px var(--mono); color: var(--ink-2); white-space: nowrap; }
+.pf-log p span b { color: var(--up); }
+.pf-log small { color: var(--muted); }
+.pf-rule { margin: 40px 0 0; padding: 0; font: 700 clamp(1.3rem, 4vw, 1.9rem)/1.15 var(--head); letter-spacing: -.02em; max-width: 22em; }
+.pf-rule em { font-style: normal; color: var(--lime); }
+@media (max-width: 720px) { .pf-top { grid-template-columns: 1fr; } .pf-focus { padding: 22px 20px; } .pf-log li { grid-template-columns: 1fr; gap: 4px; } }
+.pf .rp__h { font-size: clamp(1.4rem, 4.5vw, 1.9rem); line-height: 1.1; text-transform: none; color: var(--ink); margin: 0 0 14px; }
+.pf .pl__tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 721px) { .pf .pl__tiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } .pf .pl__tile:last-child:nth-child(odd) { grid-column: auto; } }
+.pf-fold > summary { cursor: pointer; font: 700 18px var(--head); padding: 13px 0; border-block: 1px solid var(--line-soft); }
+.pf-fold[open] > summary { margin-bottom: 14px; }
