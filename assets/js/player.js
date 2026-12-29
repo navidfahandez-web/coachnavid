@@ -70,7 +70,7 @@ function lineChart(points, { height = 200, compact = false, max = 10 } = {}) {
 const PILLARS = [['technique', ['ground', 'volley', 'overhead']], ['tactics', ['tactics', 'transition']], ['movement', ['position']], ['team', ['partner']], ['physical', ['physical']]];
 const MODELS = { navid: 'Navid', coello: 'Coello', tapia: 'Tapia', galan: 'Galán', chingotto: 'Chingotto', lebron: 'Lebrón', augsburger: 'Augsburger' };
 
-// Race gauge, 0–10: lime arc = now, white mark = first Match Report
+// Race gauge, 0–10: orange arc = now, white mark = first Match Report
 function gauge(now, first, L) {
   const at = (v, r) => { const a = ((135 + (Math.min(v, 10) / 10) * 270) * Math.PI) / 180; return [150 + r * Math.cos(a), 150 + r * Math.sin(a)].map((n) => n.toFixed(1)); };
   const arc = (v, r = 118) => `M${at(0, r)} A${r},${r} 0 ${v > 6.66 ? 1 : 0} 1 ${at(v, r)}`;
