@@ -620,6 +620,19 @@ body::before { opacity: .12; }
   .plans { grid-template-columns: 1fr; }
 }
 
+/* dominant eye test */
+.eye { display: grid; grid-template-columns: 5fr 7fr; gap: 36px; align-items: center; margin-top: 32px; }
+.eye__pic { display: block; width: 100%; max-width: 440px; height: auto; color: var(--ink); overflow: visible; }
+.eye__steps { margin: 0; padding-left: 22px; display: grid; gap: 12px; color: var(--ink-2); font-weight: 300; font-size: 16px; line-height: 1.5; }
+.eye__steps li::marker { color: var(--accent); font-weight: 700; }
+.eye__note { margin: 22px 0 0; color: var(--muted); font-size: 13px; }
+.eye-help { grid-column: 1 / -1; border: 1.5px solid var(--line-soft); border-radius: var(--radius-sm); padding: 14px 16px; }
+.eye-help summary { cursor: pointer; color: var(--accent); font-size: 15px; font-weight: 600; }
+.eye-help .eye__pic { max-width: 300px; margin: 18px auto; }
+.eye-help .eye__steps { font-size: 15px; }
+.va-tips a { color: var(--accent); }
+@media (max-width: 720px) { .eye { grid-template-columns: 1fr; gap: 24px; } }
+
 /* ================= video upload page ================= */
 .upload { padding: clamp(28px, 5vw, 64px) 0 40px; max-width: 760px; }
 .upload__lede { color: var(--ink-2); font-weight: 300; font-size: 17px; margin: 22px 0 28px; max-width: 36em; }

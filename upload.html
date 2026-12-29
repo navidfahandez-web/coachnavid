@@ -60,6 +60,30 @@
         <input name="paymentRef" data-i18n-placeholder="up.payrefHint" placeholder="e.g. the name or email on your Stripe receipt" />
       </label>
       <label class="field field--full">
+        <span data-i18n="up.eye">Your dominant eye</span>
+        <select name="dominantEye" required>
+          <option value="" data-i18n="up.eye.pick">Choose…</option>
+          <option value="right" data-i18n="up.eye.right">Right eye</option>
+          <option value="left" data-i18n="up.eye.left">Left eye</option>
+          <option value="unclear" data-i18n="up.eye.unclear">I did the test, but it isn’t clear</option>
+        </select>
+      </label>
+      <details class="eye-help field--full">
+        <summary data-i18n="up.eye.help">Don’t know? Do the 30-second test</summary>
+        <svg class="eye__pic" viewBox="0 0 320 170" role="img" data-i18n-aria="eye.pic" aria-label="Two hand triangles: with the dominant eye the ball stays inside, with the other eye it jumps out">
+          <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M80 34 L132 124 L28 124 Z" /><path d="M240 34 L292 124 L188 124 Z" /></g>
+          <circle cx="80" cy="94" r="15" fill="#d8f24a" /><circle cx="300" cy="70" r="15" fill="#d8f24a" opacity=".55" />
+          <g fill="currentColor" font-size="15" font-weight="600" text-anchor="middle"><text x="80" y="156" data-i18n="eye.in">Stays inside ✓</text><text x="240" y="156" data-i18n="eye.out">Jumps out ✕</text></g>
+        </svg>
+        <ol class="eye__steps">
+          <li data-i18n="eye.s1"></li>
+          <li data-i18n="eye.s2"></li>
+          <li data-i18n="eye.s3"></li>
+          <li data-i18n="eye.s4"></li>
+          <li data-i18n="eye.s5"></li>
+        </ol>
+      </details>
+      <label class="field field--full">
         <span data-i18n="up.notes">What should Navid look at?</span>
         <textarea name="notes" rows="3" maxlength="400" data-i18n-placeholder="up.notesHint" placeholder="e.g. My bandeja and my positioning at the net. I'm the player in the red shirt, on the revés side."></textarea>
       </label>

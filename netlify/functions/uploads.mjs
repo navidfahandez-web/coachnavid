@@ -1,5 +1,5 @@
 // Video analysis uploads into Navid's Google Drive — one folder per upload.
-//   POST /api/uploads/start    { firstName, lastName, phone, plan, paymentRef, notes } → { uploadId, ref }
+//   POST /api/uploads/start    { firstName, lastName, phone, plan, paymentRef, dominantEye, notes } → { uploadId, ref }
 //   POST /api/uploads/session  { uploadId, name, size, type } → { url } (browser uploads straight to Google)
 //   POST /api/uploads/done     { uploadId } → notifies Navid on WhatsApp
 //   GET  /api/admin/uploads                  (admin) list
@@ -12,6 +12,7 @@ import { alertCoach } from '../lib/whatsapp.mjs';
 
 const KEY = 'uploads/list';
 const PLANS = { quick: 'Shot Improvement', match: 'Match Report', progress: 'Progress Plan' };
+const EYES = { right: 'right', left: 'left', unclear: 'did the test, not clear' };
 const MAX_BYTES = 8 * 1024 ** 3; // 8 GB per file
 const clean = (s, n = 80) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const gb = (b) => `${(b / 1024 ** 3).toFixed(b > 1024 ** 3 ? 1 : 2)} GB`;
@@ -66,6 +67,7 @@ export default async (req) => {
     const u = {
       id: ref, uploadId: randomBytes(18).toString('hex'), ref, folderId,
       firstName, lastName, phone, plan: b.plan, planName: PLANS[b.plan],
+      dominantEye: Object.hasOwn(EYES, b.dominantEye) ? b.dominantEye : '',
       paymentRef: clean(b.paymentRef, 80), notes: clean(b.notes, 400),
       consentAI: true, consentPromo: b.consentPromo === true, consentAt: new Date().toISOString(),
       files: [], status: 'started', createdAt: new Date().toISOString(),
@@ -104,6 +106,7 @@ export default async (req) => {
       `Student: ${u.firstName} ${u.lastName} (${u.phone})`,
       `Plan: ${u.planName}`,
       u.paymentRef ? `Payment: ${u.paymentRef}` : 'Payment: (not given)',
+      `Dominant eye: ${EYES[u.dominantEye] ?? '(not given)'}`,
       `Files: ${files.length} · ${gb(total)}`,
       u.notes ? `📝 ${u.notes}` : '',
       u.consentPromo ? '📣 OK to use in posts (made unrecognisable)' : '🔒 Not for posts',
