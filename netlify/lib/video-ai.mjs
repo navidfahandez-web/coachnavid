@@ -195,8 +195,8 @@ ${r.kind === 'match' ? '- A 3-week plan: one week per fix, 2-3 sessions each, us
   Timing also has a tactical chapter: CHANGING the timing of contact to hide the shot and be unexpected — if the
   opponent doesn't know when you hit, he can't time his split step. Praise it when the student does it, and suggest it
   when the student is too predictable ("you don't need amazing shots if you are unexpected").
-- Navid: every shot has a START, an INTENTION and an END. START: a split step before the shot. INTENTION: the player knows
-  what he wants to do with the ball and the impact is intentional — he feels the ball at the contact, he does not just
+- Navid: every shot has a START, an IMPACT POINT and an END. START: a split step before the shot. IMPACT POINT: good timing, and
+  an intention: the player knows where he wants to play the ball (for example deep in the corner with a low rebound) — he feels the ball at the contact, he does not just
   push it or let the follow-through do the work. This is always very important: look at the impact first, the finish is
   secondary (its size depends on the intention: compact for a block, longer when he attacks). END: he finishes in
   balance and ready for the next shot. When one of the three is missing several times, name it in the fix.
