@@ -5,7 +5,6 @@ import { json, requireAdmin } from '../lib/auth.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
 import { drive, listFolder } from '../lib/google.mjs';
 
-const REFS = ['VA0001', 'VA0002'];
 const STORES = ['lesson-bookings', 'compare-clips'];
 const digits = (p) => String(p ?? '').replace(/\D/g, '');
 
@@ -13,10 +12,13 @@ export default async (req) => {
   const denied = await requireAdmin(req);
   if (denied) return denied;
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  const go = (await req.json().catch(() => ({}))).confirm === 'delete-tests';
+  const b = await req.json().catch(() => ({}));
+  const go = b.confirm === 'delete-tests';
+  // VA0003 (an analyser test) only goes when it is asked for by name
+  const REFS = b.include === 'VA0003' ? ['VA0001', 'VA0002', 'VA0003'] : ['VA0001', 'VA0002'];
 
   const uploads = await readJSON('uploads/list', []);
-  const others = uploads.filter((u) => !REFS.includes(u.ref));
+  const others = uploads.filter((u) => !['VA0001', 'VA0002', 'VA0003'].includes(u.ref));
   if (others.length) return json({ error: `Stopped: there are other orders (${others.map((u) => u.ref).join(', ')}).` }, 409);
   const tests = uploads.filter((u) => REFS.includes(u.ref));
 
@@ -39,8 +41,9 @@ export default async (req) => {
 
   // Drive: VA0001's folder and VA0002's test clips go to the bin; the full match video stays
   const bin = [], keep = [];
-  const one = tests.find((u) => u.ref === 'VA0001'), two = tests.find((u) => u.ref === 'VA0002');
+  const one = tests.find((u) => u.ref === 'VA0001'), two = tests.find((u) => u.ref === 'VA0002'), three = tests.find((u) => u.ref === 'VA0003');
   if (one?.folderId) bin.push({ id: one.folderId, name: 'VA0001 folder' });
+  if (three?.folderId) bin.push({ id: three.folderId, name: 'VA0003 folder' });
   if (two?.folderId) for (const f of (await listFolder(two.folderId)).files ?? []) (/^VA0002 – (reel test|fix clips)/.test(f.name) ? bin : keep).push({ id: f.id, name: f.name });
 
   const errors = [];
@@ -55,7 +58,7 @@ export default async (req) => {
     await updateJSON('uploads/list', (l) => { for (let i = l.length - 1; i >= 0; i--) if (REFS.includes(l[i].ref)) l.splice(i, 1); }, []);
     if (!(await readJSON('uploads/list', [])).length) await updateJSON('counter/video-ref', (c) => { c.n = 0; }, { n: 0 });
   }
-  return json({ v: 2, deleted: go, orders: tests.map((u) => u.ref), keys: keys.map(([n, k]) => `${n}: ${k.replace(/\d{8,}/g, '<phone>').replace(/[0-9a-f]{32}/g, '<link>')}`), bin: bin.map((f) => f.name), keep: keep.map((f) => f.name), errors });
+  return json({ v: 3, deleted: go, orders: tests.map((u) => u.ref), keys: keys.map(([n, k]) => `${n}: ${k.replace(/\d{8,}/g, '<phone>').replace(/[0-9a-f]{32}/g, '<link>')}`), bin: bin.map((f) => f.name), keep: keep.map((f) => f.name), left: (await readJSON('uploads/list', [])).map((u) => u.ref), counter: (await readJSON('counter/video-ref'))?.n, errors });
 };
 
 export const config = { path: '/api/admin/cleanup-tests' };
