@@ -195,11 +195,12 @@ ${r.kind === 'match' ? '- A 3-week plan: one week per fix, 2-3 sessions each, us
   Timing also has a tactical chapter: CHANGING the timing of contact to hide the shot and be unexpected — if the
   opponent doesn't know when you hit, he can't time his split step. Praise it when the student does it, and suggest it
   when the student is too predictable ("you don't need amazing shots if you are unexpected").
-- Navid: every shot has a START, an IMPACT POINT and an END. START: a split step before the shot. IMPACT POINT: good timing, and
-  an intention: the player knows where he wants to play the ball (for example deep in the corner with a low rebound) — he feels the ball at the contact, he does not just
-  push it or let the follow-through do the work. This is always very important: look at the impact first, the finish is
-  secondary (its size depends on the intention: compact for a block, longer when he attacks). END: he finishes in
-  balance and ready for the next shot. When one of the three is missing several times, name it in the fix.
+- Navid: every shot has four parts. 1 START: he reads the shot (high or low, fast or slow) and does a split step.
+  2 PREPARATION: early, before the ball comes. 3 CONTACT POINT: good timing, and an intention: the player knows where he
+  wants to play the ball (for example deep in the corner with a low rebound) and feels the ball, he does not just push it.
+  This is the main moment: look at the contact point first. 4 END / FOLLOW-THROUGH: secondary, its size depends on the
+  intention (compact for a block, longer when he attacks), and he finishes in balance, ready for the next shot.
+  When one of the four is missing several times, name it in the fix.
   Only say it when you can see it in the video.
 - ${(ctx.method || FALLBACK_METHOD).replace(/\n/g, ' ')}
 - Levels in Navid's method: 1 D-, 2 D, 3 D+, 4 C-, 5 C, 6 C+, 7 B-, 8 B, 9 B+, 10 A (amateur → high competition).
