@@ -14,8 +14,9 @@ export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const b = await req.json().catch(() => ({}));
   const go = b.confirm === 'delete-tests';
-  // VA0003 (an analyser test) only goes when it is asked for by name
-  const REFS = b.include === 'VA0003' ? ['VA0001', 'VA0002', 'VA0003'] : ['VA0001', 'VA0002'];
+  // VA0003 (an analyser test) and the test player only go when asked for with include: 'rest'
+  const rest = b.include === 'rest';
+  const REFS = rest ? ['VA0001', 'VA0002', 'VA0003'] : ['VA0001', 'VA0002'];
 
   const uploads = await readJSON('uploads/list', []);
   const others = uploads.filter((u) => !['VA0001', 'VA0002', 'VA0003'].includes(u.ref));
@@ -25,8 +26,8 @@ export default async (req) => {
   // everything that belongs to the tests: by reference, private link or phone number
   const marks = [...REFS];
   for (const ref of REFS) { const r = await readJSON(`reports/by-ref/${ref}`); if (r?.token) marks.push(r.token); }
-  const phones = tests.map((u) => digits(u.phone));
-  for (const p of await readJSON('players/all', [])) {
+  const phones = rest ? tests.map((u) => digits(u.phone)) : [];
+  if (rest) for (const p of await readJSON('players/all', [])) {
     const x = await readJSON(`players/by-phone/${p}`);
     if (x?.firstName === 'Test' && x?.lastName === 'GlassWall') phones.push(p);
     if (phones.includes(p) && x?.token) marks.push(x.token);
@@ -58,7 +59,7 @@ export default async (req) => {
     await updateJSON('uploads/list', (l) => { for (let i = l.length - 1; i >= 0; i--) if (REFS.includes(l[i].ref)) l.splice(i, 1); }, []);
     if (!(await readJSON('uploads/list', [])).length) await updateJSON('counter/video-ref', (c) => { c.n = 0; }, { n: 0 });
   }
-  return json({ v: 3, deleted: go, orders: tests.map((u) => u.ref), keys: keys.map(([n, k]) => `${n}: ${k.replace(/\d{8,}/g, '<phone>').replace(/[0-9a-f]{32}/g, '<link>')}`), bin: bin.map((f) => f.name), keep: keep.map((f) => f.name), left: (await readJSON('uploads/list', [])).map((u) => u.ref), counter: (await readJSON('counter/video-ref'))?.n, errors });
+  return json({ v: 4, deleted: go, orders: tests.map((u) => u.ref), keys: keys.map(([n, k]) => `${n}: ${k.replace(/\d{8,}/g, '<phone>').replace(/[0-9a-f]{32}/g, '<link>')}`), bin: bin.map((f) => f.name), keep: keep.map((f) => f.name), left: (await readJSON('uploads/list', [])).map((u) => u.ref), counter: (await readJSON('counter/video-ref'))?.n, errors });
 };
 
 export const config = { path: '/api/admin/cleanup-tests' };
