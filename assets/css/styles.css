@@ -605,7 +605,10 @@ body::before { opacity: .12; }
 .offer b { padding: 5px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; }
 .offer[hidden], .plan__regular[hidden] { display: none; }
 .place .plan__send { color: var(--ink); font-weight: 500; }
-.plan__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; flex: 1; }
+.plan__packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--line-soft); border-radius: 999px; }
+.plan__packs button { min-height: 44px; padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.plan__packs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.plan__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; flex: 1; align-content: start; }
 .plan__list li { position: relative; padding-left: 22px; color: var(--ink-2); font-weight: 300; font-size: 15px; line-height: 1.45; }
 .plan__list li::before { content: ''; position: absolute; left: 2px; top: .5em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .place .plan__time { color: var(--muted); font-size: 13px; }

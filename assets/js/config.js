@@ -7,23 +7,25 @@ export const COACH = {
   email: 'navid@thepadelbeast.com',
 };
 
-// Video analysis: paste your Stripe payment links for the regular prices here (one per plan).
+// Video analysis: paste your Ziina payment links for the regular prices here (one per plan).
 // Leave a link empty and that plan's button becomes "Request on WhatsApp" instead.
 export const ANALYSIS = {
-  quick:    { name: 'Shot Improvement', price: 149, link: '' },
-  match:    { name: 'Match Report',     price: 349, link: '' },
-  progress: { name: 'Progress Plan',    price: 599, link: '' },
+  quick:    { name: 'Shot Improvement', price: 149, link: '',
+              packs: { 2: { price: 269, link: '' }, 3: { price: 379, link: '' } } }, // 2 or 3 shots, paid together
+  match:    { name: 'Match Report',     price: 349, link: 'https://pay.ziina.com/thepadelbeast/DO64tYVhRa' },
+  progress: { name: 'Progress Plan',    price: 599, link: 'https://pay.ziina.com/thepadelbeast/vr4O8tt8bH' },
 };
 
 // Launch offer for the first orders. Set active to false when it ends: the regular
 // prices and payment links above come back everywhere.
-// Paste the Stripe links made for the launch amounts here, never the regular-price ones.
+// Paste the Ziina links made for the launch amounts here, never the regular-price ones.
 // While a link is empty, that button becomes "Request on WhatsApp".
 export const LAUNCH_OFFER = {
   active: true,
   orders: 30,
   plans: {
-    quick:    { price: 99,  link: '' },
+    quick:    { price: 99,  link: '',
+                packs: { 2: { price: 179, link: '' }, 3: { price: 249, link: '' } } },
     match:    { price: 199, link: '' },
     progress: { price: 449, link: '' },
   },

@@ -3,14 +3,27 @@ import { ANALYSIS, LAUNCH_OFFER, currentPlan } from './config.js';
 import { mailLink, waLink } from './contact.js';
 import { t } from './i18n.js';
 
+let shots = 1; // Shot Improvement: 1, 2 or 3 shots in one order
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pack]');
+  if (!b) return;
+  shots = Number(b.dataset.pack);
+  renderPlans();
+});
+
 export function renderPlans() {
   document.querySelectorAll('[data-plan]').forEach((card) => {
     if (!ANALYSIS[card.dataset.plan]) return;
-    const plan = currentPlan(card.dataset.plan);
+    let plan = currentPlan(card.dataset.plan);
+    const pack = plan.packs?.[shots];
+    const saves = pack ? plan.price * shots - pack.price : 0;
+    if (pack) plan = { ...plan, ...pack, name: t('va.pack.name', { plan: plan.name, n: shots }) };
+    card.querySelectorAll('[data-pack]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.pack) === shots)));
     card.querySelector('[data-price]').textContent = plan.price;
     const regular = card.querySelector('[data-regular]');
-    regular.hidden = !plan.regular;
-    if (plan.regular) regular.textContent = t('va.offer.regular', { price: plan.regular });
+    regular.hidden = !plan.regular && !pack;
+    if (pack) regular.textContent = t('va.pack.save', { price: saves });
+    else if (plan.regular) regular.textContent = t('va.offer.regular', { price: plan.regular });
     const btn = card.querySelector('[data-buy]');
     const label = btn.querySelector('span');
     const ask = t(plan.regular ? 'va.offer.askText' : 'va.askText', { plan: plan.name, price: plan.price });
