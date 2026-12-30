@@ -87,6 +87,7 @@ export default async (req) => {
     const size = Number(b.size);
     if (!(size > 0) || size > MAX_BYTES) return json({ error: 'Files can be up to 8 GB each.', code: 'size' }, 400);
     if (!/^video\//.test(String(b.type ?? ''))) return json({ error: 'Please upload a video file.', code: 'type' }, 400);
+    if (u.plan === 'quick' && u.files.length >= 1) return json({ error: 'Shot Improvement is for one shot: 1 video per order.' }, 400);
     if (u.files.length >= 10) return json({ error: 'Up to 10 files per upload.' }, 400);
     const origin = req.headers.get('origin') || new URL(req.url).origin;
     const url = await startResumableUpload({ name: clean(b.name, 120) || 'video', parent: u.folderId, mimeType: b.type, size, origin });

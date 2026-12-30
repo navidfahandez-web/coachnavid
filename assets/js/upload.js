@@ -69,6 +69,30 @@ function setBusy(on) {
 
 $('[name=files]').addEventListener('change', renderFiles);
 
+// Shot Improvement = one shot, one video, up to 5 minutes
+const QUICK_SECONDS = 5 * 60 + 15; // a little room for phones that round up
+const isQuick = () => $('[name=plan]').value === 'quick';
+function showLimits() {
+  const hint = $('[data-files-hint]');
+  hint.dataset.i18n = isQuick() ? 'up.quickHint' : 'up.filesHint';
+  hint.textContent = t(hint.dataset.i18n);
+  $('[name=files]').multiple = !isQuick();
+}
+// Length in seconds, or null when this browser can't read the video (then we let it through)
+function videoLength(file) {
+  return new Promise((resolve) => {
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    const end = (n) => { clearTimeout(timer); URL.revokeObjectURL(url); resolve(n); };
+    const timer = setTimeout(() => end(null), 6000);
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => end(Number.isFinite(v.duration) ? v.duration : null);
+    v.onerror = () => end(null);
+    v.src = url;
+  });
+}
+$('[name=plan]').addEventListener('change', showLimits);
+
 $('[data-upload-form]').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
@@ -76,6 +100,10 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
   const err = $('[data-upload-error]');
   err.hidden = true;
   if (!files.length) { err.textContent = t('up.err.nofile'); err.hidden = false; return; }
+  if (isQuick()) {
+    const problem = files.length > 1 ? 'up.err.quickFiles' : (await videoLength(files[0])) > QUICK_SECONDS ? 'up.err.quickLong' : null;
+    if (problem) { err.textContent = t(problem); err.hidden = false; return; }
+  }
   if (!f.dominantEye) { err.textContent = t('up.err.eye'); err.hidden = false; $('.eye-help').open = true; $('[name=dominantEye]').focus(); return; }
   if (!f.consentAI) { err.textContent = t('up.err.consent'); err.hidden = false; return; }
 
@@ -122,6 +150,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
 
 function render() {
   applyStatic();
+  showLimits();
   document.title = t('up.meta');
   renderFallback();
 }
