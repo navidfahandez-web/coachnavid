@@ -693,11 +693,11 @@ body::before { opacity: .12; }
 .contacts__note { margin: 18px 0 0; max-width: 46em; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .contacts__note a { color: inherit; }
 
-/* ---------- 3D model shots (motion.js) ---------- */
+/* ---------- víbora preview (motion.js) ---------- */
 .va-hero:has(.shots) { grid-template-columns: 1fr minmax(0, 500px); }
 .va-hero--home .va-hero__title { font-size: clamp(2.7rem, 6.4vw, 5.2rem); }
 .va-hero .hero__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
-.shots__screen { position: relative; aspect-ratio: 760 / 872; border-radius: 28px; overflow: hidden; background: #1a1a1b; border: 1px solid rgba(255,255,255,.12); }
+.shots__screen { position: relative; aspect-ratio: 720 / 870; border-radius: 28px; overflow: hidden; background: #1a1a1b; border: 1px solid rgba(255,255,255,.12); }
 .shots__screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
 .shots__screen video.is-on { opacity: 1; }
 .shots__toggle { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(13,13,14,.72); cursor: pointer; }

@@ -1,4 +1,4 @@
-// Motion on the video analysis pages: the 3D model shots, the example clip and the energy chain.
+// Motion on the video analysis pages: the student víbora preview, the example clip and the energy chain.
 // Videos only play while they are on screen. With "reduce motion" on, nothing starts by itself.
 import { t } from './i18n.js';
 
@@ -8,7 +8,7 @@ function whenVisible(el, enter, leave) {
   new IntersectionObserver(([e]) => (e.isIntersecting ? enter() : leave()), { threshold: 0.25 }).observe(el);
 }
 
-// ---------- 3D model: three shots, one after the other ----------
+// ---------- víbora preview: three parts, one after the other ----------
 const player = document.querySelector('[data-shots]');
 let relabel = () => {};
 if (player) {
@@ -34,7 +34,7 @@ if (player) {
     videos.forEach((v, k) => v.classList.toggle('is-on', k === now));
     tabs.forEach((b, k) => { b.setAttribute('aria-pressed', String(k === now)); b.style.setProperty('--p', 0); });
     videos[now].currentTime = 0;
-    videos[(now + 1) % videos.length].preload = 'auto'; // the next shot is ready in time
+    videos[(now + 1) % videos.length].preload = 'auto'; // the next part is ready in time
     sync();
   };
 
