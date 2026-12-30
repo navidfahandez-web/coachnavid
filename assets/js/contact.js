@@ -4,6 +4,7 @@
 //   <a data-mail="msg.match"> opens an email with that text; the subject is "msg.match.s"
 import { COACH } from './config.js';
 import { t } from './i18n.js';
+import { setupWords } from './setup.js';
 
 const number = (COACH.whatsapp || '').replace(/\D/g, '');
 
@@ -13,12 +14,12 @@ export const mailLink = (subject, body) =>
 
 export function renderContacts(root = document) {
   root.querySelectorAll('[data-wa]').forEach((a) => {
-    a.href = waLink(t(a.dataset.wa));
+    a.href = waLink(t(a.dataset.wa, setupWords()));
     a.hidden = !number;
   });
   root.querySelectorAll('[data-mail]').forEach((a) => {
     // Big videos don't fit in an email, so those messages also ask for a link.
     const extra = a.dataset.mail.startsWith('msg.send.') ? `\n${t('msg.mailVideo')}` : '';
-    a.href = mailLink(t(`${a.dataset.mail}.s`), t(a.dataset.mail) + extra);
+    a.href = mailLink(t(`${a.dataset.mail}.s`), t(a.dataset.mail, setupWords()) + extra);
   });
 }

@@ -163,6 +163,54 @@
       </p>
     </section>
 
+    <!-- YOUR SETUP: dominant eye and who to be compared with (setup.js fills the upload form with it) -->
+    <section id="setup" class="where wrap">
+      <p class="kicker" data-i18n="eye.kicker">Before you upload</p>
+      <h2 class="section-title" data-i18n-html="setup.title">Two choices<br />make it yours.</h2>
+      <div class="setup">
+        <div class="place setup__card">
+          <h3 data-i18n="up.eye">Your dominant eye</h3>
+          <p data-i18n="setup.eyeText"></p>
+          <svg class="eye__pic" viewBox="0 0 320 170" role="img" data-i18n-aria="eye.pic" aria-label="Two hand triangles: with the dominant eye the ball stays inside, with the other eye it jumps out">
+            <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M80 34 L132 124 L28 124 Z" /><path d="M240 34 L292 124 L188 124 Z" /></g>
+            <circle cx="80" cy="94" r="15" fill="#d8f24a" /><circle cx="300" cy="70" r="15" fill="#d8f24a" opacity=".55" />
+            <g fill="currentColor" font-size="15" font-weight="600" text-anchor="middle"><text x="80" y="156" data-i18n="eye.in">Stays inside ✓</text><text x="240" y="156" data-i18n="eye.out">Jumps out ✕</text></g>
+          </svg>
+          <div class="setup__picks setup__picks--eye" role="group" data-i18n-aria="up.eye">
+            <button type="button" data-eye="right" aria-pressed="false" data-i18n="up.eye.right">Right eye</button>
+            <button type="button" data-eye="left" aria-pressed="false" data-i18n="up.eye.left">Left eye</button>
+            <button type="button" data-eye="unclear" aria-pressed="false" data-i18n="setup.unclear">It isn’t clear</button>
+          </div>
+          <details class="eye-help">
+            <summary data-i18n="up.eye.help">Don’t know? Do the 30-second test</summary>
+            <ol class="eye__steps">
+              <li data-i18n="eye.s1"></li>
+              <li data-i18n="eye.s2"></li>
+              <li data-i18n="eye.s3"></li>
+              <li data-i18n="eye.s4"></li>
+              <li data-i18n="eye.s5"></li>
+            </ol>
+            <p class="eye__note" data-i18n="eye.note"></p>
+          </details>
+        </div>
+        <div class="place setup__card">
+          <h3 data-i18n="up.model">Compare my shots with</h3>
+          <p data-i18n="setup.modelText"></p>
+          <div class="setup__picks" role="group" data-i18n-aria="up.model">
+            <button class="setup__wide" type="button" data-model="navid" aria-pressed="true" data-i18n="up.model.navid">Navid’s model (recommended)</button>
+            <button type="button" data-model="coello" aria-pressed="false" data-i18n="up.model.coello">Arturo Coello · left-handed</button>
+            <button type="button" data-model="tapia" aria-pressed="false" data-i18n="up.model.tapia">Agustín Tapia · right-handed</button>
+            <button type="button" data-model="galan" aria-pressed="false" data-i18n="up.model.galan">Alejandro Galán · right-handed</button>
+            <button type="button" data-model="chingotto" aria-pressed="false" data-i18n="up.model.chingotto">Federico Chingotto · right-handed</button>
+            <button type="button" data-model="lebron" aria-pressed="false" data-i18n="up.model.lebron">Juan Lebrón · right-handed</button>
+            <button type="button" data-model="augsburger" aria-pressed="false" data-i18n="up.model.augsburger">Leo Augsburger · right-handed</button>
+          </div>
+          <p class="eye__note" data-i18n="setup.modelNote"></p>
+        </div>
+      </div>
+      <p class="setup__saved" data-i18n="setup.saved"></p>
+    </section>
+
     <!-- HOW -->
     <section id="how" class="how wrap">
       <p class="kicker" data-i18n="va.howKicker">How it works</p>

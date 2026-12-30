@@ -3,6 +3,7 @@
 import { applyStatic, setLang, t } from './i18n.js';
 import { ANALYSIS, currentPlan } from './config.js';
 import { renderContacts } from './contact.js';
+import { getSetup, setSetup } from './setup.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -163,6 +164,13 @@ function renderFallback() {
   renderContacts();
 }
 $('[name=plan]').addEventListener('change', renderFallback);
+
+// Eye and comparison chosen on the homepage are already filled in here
+const chosen = getSetup();
+if (chosen.eye) $('[name=dominantEye]').value = chosen.eye;
+if (chosen.model) $('[name=model]').value = chosen.model;
+$('[name=dominantEye]').addEventListener('change', (e) => { setSetup({ eye: e.target.value }); renderContacts(); });
+$('[name=model]').addEventListener('change', (e) => { setSetup({ model: e.target.value }); renderContacts(); });
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lang]');
