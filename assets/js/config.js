@@ -3,6 +3,8 @@
 export const COACH = {
   // Public WhatsApp for questions, e.g. '+370 612 34567'. Leave empty to hide the links.
   whatsapp: '+971 56 167 7227',
+  // Public email for questions, lessons and videos.
+  email: 'navid@thepadelbeast.com',
 };
 
 // Video analysis: paste your Stripe payment links for the regular prices here (one per plan).

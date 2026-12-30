@@ -29,7 +29,7 @@
       <span class="lockup__text"><b>Coach Navid Fahandezh</b><small data-i18n="lockup.role">Technical Director · Padel Beast</small></span>
     </a>
     <nav class="nav__links">
-      <a href="/" data-i18n="va.back">← Lessons</a>
+      <a href="/#lessons" data-i18n="va.back">← Lessons</a>
       <a href="#plans" data-i18n="va.plansKicker">Choose your analysis</a>
       <div class="lang" role="group" aria-label="Language">
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
@@ -50,7 +50,19 @@
           <a class="btn btn--white btn--arrow" href="#plans"><span data-i18n="va.cta">See the options</span><i aria-hidden="true">→</i></a>
         </div>
       </div>
-      <img class="va-hero__photo" src="assets/img/club-court-action.jpg" alt="Padel match at The Padel Project" width="491" height="737" />
+      <div class="shots" data-shots>
+        <div class="shots__screen">
+          <video class="is-on" src="assets/video/model-vibora.mp4" poster="assets/img/model-vibora.jpg" width="760" height="872" muted playsinline preload="auto" aria-hidden="true"></video>
+          <video src="assets/video/model-backhand.mp4" poster="assets/img/model-backhand.jpg" width="760" height="872" muted playsinline preload="none" aria-hidden="true"></video>
+          <video src="assets/video/model-forehand.mp4" poster="assets/img/model-forehand.jpg" width="760" height="872" muted playsinline preload="none" aria-hidden="true"></video>
+          <button class="shots__toggle" type="button" data-toggle aria-label="Pause"></button>
+        </div>
+        <div class="shots__tabs" role="group" data-i18n-aria="shots.aria">
+          <button type="button" data-shot aria-pressed="true" data-i18n="shots.vibora">Víbora</button>
+          <button type="button" data-shot aria-pressed="false" data-i18n="shots.backhand">Backhand, back glass</button>
+          <button type="button" data-shot aria-pressed="false" data-i18n="shots.forehand">Forehand, side glass</button>
+        </div>
+      </div>
     </section>
 
     <!-- EXAMPLE CLIP -->
@@ -61,7 +73,7 @@
         <p class="va-hero__lede" data-i18n="va.clip.text"></p>
         <p class="va-clip__note" data-i18n="va.clip.note">Player’s face blurred for privacy.</p>
       </div>
-      <video class="va-clip__video" src="assets/video/vibora-example.mp4" poster="assets/img/vibora-example.jpg" width="720" height="1280" controls playsinline preload="none" data-i18n-aria="va.clip.aria"></video>
+      <video class="va-clip__video" src="assets/video/vibora-example.mp4" poster="assets/img/vibora-example.jpg" width="720" height="1280" controls playsinline preload="none" data-autoclip data-i18n-aria="va.clip.aria"></video>
     </section>
 
     <!-- PLANS -->
@@ -83,6 +95,7 @@
           </ul>
           <p class="plan__time" data-i18n="va.q.time"></p>
           <a class="btn btn--ghost btn--block" data-buy target="_blank" rel="noopener"><span>Pay with Stripe</span></a>
+          <a class="place__link plan__mail" data-buy-mail href="mailto:navid@thepadelbeast.com" data-i18n="va.askMail">or request by email</a>
         </article>
 
         <article class="place plan plan--featured" data-plan="match">
@@ -99,6 +112,7 @@
           </ul>
           <p class="plan__time" data-i18n="va.m.time"></p>
           <a class="btn btn--lime btn--block" data-buy target="_blank" rel="noopener"><span>Pay with Stripe</span></a>
+          <a class="place__link plan__mail" data-buy-mail href="mailto:navid@thepadelbeast.com" data-i18n="va.askMail">or request by email</a>
         </article>
 
         <article class="place plan" data-plan="progress">
@@ -114,6 +128,7 @@
           </ul>
           <p class="plan__time" data-i18n="va.p.time"></p>
           <a class="btn btn--ghost btn--block" data-buy target="_blank" rel="noopener"><span>Pay with Stripe</span></a>
+          <a class="place__link plan__mail" data-buy-mail href="mailto:navid@thepadelbeast.com" data-i18n="va.askMail">or request by email</a>
         </article>
       </div>
       <p class="va-examples">
@@ -132,12 +147,27 @@
       </ol>
       <div class="hero__cta va-upload-cta">
         <a class="btn btn--white btn--arrow" href="/upload"><span data-i18n="up.submit">Upload video</span><i aria-hidden="true">→</i></a>
-        <a class="place__link" data-send-wa hidden target="_blank" rel="noopener" data-i18n="va.sendCta">Send your video on WhatsApp ↗</a>
+        <a class="place__link" href="#contact" data-i18n="va.sendCta">Or send it by WhatsApp or email</a>
       </div>
     </section>
 
+    <!-- CONTACT: each link opens a different ready-made message (contact.js) -->
+    <section id="contact" class="where wrap">
+      <p class="kicker" data-i18n="contact.kicker">Contact</p>
+      <h2 class="section-title" data-i18n-html="contact.va.title">Send your video<br />or ask a question.</h2>
+      <p class="promo__text" data-i18n="contact.va.text"></p>
+      <ul class="contacts">
+        <li><b>Shot Improvement</b><span><a data-wa="msg.send.quick" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.send.quick" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
+        <li><b>Match Report</b><span><a data-wa="msg.send.match" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.send.match" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
+        <li><b>Progress Plan</b><span><a data-wa="msg.send.progress" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.send.progress" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
+        <li><b data-i18n="contact.question">A question</b><span><a data-wa="msg.question" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.question" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
+      </ul>
+      <p class="contacts__direct"><a class="place__link" data-wa="msg.question" href="https://wa.me/971561677227" target="_blank" rel="noopener">+971 56 167 7227</a> <a class="place__link" data-mail="msg.question" href="mailto:navid@thepadelbeast.com">navid@thepadelbeast.com</a></p>
+      <p class="contacts__note" data-i18n-html="contact.va.note"></p>
+    </section>
+
     <!-- TIPS -->
-    <section class="where wrap">
+    <section id="tips" class="where wrap">
       <p class="kicker" data-i18n="va.tipsKicker">Filming tips</p>
       <h2 class="section-title" data-i18n-html="va.tipsTitle">Get the most<br />from your video.</h2>
       <div class="va-angles">
@@ -168,7 +198,8 @@
     <p data-i18n-html="foot.text"></p>
     <p class="foot__links">
       <a href="/me">My reports</a>
-      <a data-coach-wa hidden target="_blank" rel="noopener">WhatsApp</a>
+      <a data-wa="msg.question" hidden target="_blank" rel="noopener">WhatsApp</a>
+      <a data-mail="msg.question" href="mailto:navid@thepadelbeast.com">navid@thepadelbeast.com</a>
       <a href="https://instagram.com/navidff" target="_blank" rel="noopener">Instagram @navidff</a>
       <a href="https://thepadelbeast.store" target="_blank" rel="noopener" data-i18n="foot.shop">Shop</a>
       <a href="privacy.html" data-i18n="foot.privacy">Privacy</a>

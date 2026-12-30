@@ -1,22 +1,14 @@
-// Homepage: language switch, contact links and the launch offer badge.
-// Lessons are on request. The booking calendar (app.js) is kept for when it comes back.
-import { COACH, LAUNCH_OFFER } from './config.js';
-import { applyStatic, setLang, t } from './i18n.js';
-
-const waNumber = COACH.whatsapp.replace(/\D/g, '');
-const wa = (text) => `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
-const $ = (s) => document.querySelector(s);
+// Homepage: video analysis first, then the coach and lessons on request.
+// The booking calendar (app.js) is kept for when it comes back.
+import { renderContacts } from './contact.js';
+import { applyStatic, setLang } from './i18n.js';
+import { renderPlans } from './plans.js';
+import './motion.js';
 
 function render() {
   applyStatic();
-  $('[data-hire-mail]').href = `mailto:navid@thepadelbeast.com?subject=${encodeURIComponent(t('hire.subject'))}`;
-  $('[data-offer]').hidden = !LAUNCH_OFFER.active;
-  if (!waNumber) return;
-  $('[data-request-wa]').href = wa(t('req.waText'));
-  $('[data-soon-wa]').href = wa(t('soon.waText'));
-  $('[data-soon-wa]').hidden = false;
-  $('[data-coach-wa]').href = `https://wa.me/${waNumber}`;
-  $('[data-coach-wa]').hidden = false;
+  renderContacts();
+  renderPlans();
 }
 
 document.addEventListener('click', (e) => {

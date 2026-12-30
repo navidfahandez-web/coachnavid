@@ -1,12 +1,12 @@
 // Video upload page: creates the student's Drive folder, then uploads each file
 // straight to Google Drive in chunks (resumable, with a progress bar).
 import { applyStatic, setLang, t } from './i18n.js';
-import { ANALYSIS, COACH, currentPlan } from './config.js';
+import { ANALYSIS, currentPlan } from './config.js';
+import { renderContacts } from './contact.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const CHUNK = 16 * 1024 * 1024; // multiple of 256 KB, as Google requires
-const waNumber = (COACH.whatsapp || '').replace(/\D/g, '');
 
 async function api(path, body) {
   const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -122,9 +122,17 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
 function render() {
   applyStatic();
   document.title = t('up.meta');
-  const wa = $('[data-wa-fallback]');
-  if (waNumber) { wa.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(t('va.waText'))}`; wa.hidden = false; }
+  renderFallback();
 }
+
+// The WhatsApp and email links carry the message of the chosen analysis.
+function renderFallback() {
+  const key = `msg.send.${$('[name=plan]').value || 'any'}`;
+  $('.form__fine [data-wa]').dataset.wa = key;
+  $('.form__fine [data-mail]').dataset.mail = key;
+  renderContacts();
+}
+$('[name=plan]').addEventListener('change', renderFallback);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lang]');

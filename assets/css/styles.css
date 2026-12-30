@@ -663,3 +663,59 @@ body::before { opacity: .12; }
 .va-clip__video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 24px; border: 1px solid rgba(255,255,255,.12); background: #111; }
 .va-clip__note { margin: 18px 0 0; color: var(--muted); font-size: 13px; }
 @media (max-width: 720px) { .va-clip { grid-template-columns: 1fr; } .va-clip__video { max-width: 340px; margin: 0 auto; } }
+
+/* ---------- contact: one row per service ---------- */
+.plan__mail { text-align: center; font-size: 14px; padding: 6px 0; }
+.contacts { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid rgba(255,255,255,.14); }
+.contacts li { display: flex; align-items: center; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
+.contacts b { font-size: 18px; font-weight: 600; }
+.contacts span { display: flex; gap: 10px; }
+.contacts a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; }
+.contacts a[hidden] { display: none; }
+.contacts a:hover { border-color: var(--accent); color: var(--accent); }
+.contacts__direct { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 22px 0 0; }
+.contacts__note { margin: 18px 0 0; max-width: 46em; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.contacts__note a { color: inherit; }
+
+/* ---------- 3D model shots (motion.js) ---------- */
+.va-hero:has(.shots) { grid-template-columns: 1fr minmax(0, 500px); }
+.va-hero--home .va-hero__title { font-size: clamp(2.7rem, 6.4vw, 5.2rem); }
+.va-hero .hero__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.shots__screen { position: relative; aspect-ratio: 760 / 872; border-radius: 28px; overflow: hidden; background: #1a1a1b; border: 1px solid rgba(255,255,255,.12); }
+.shots__screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
+.shots__screen video.is-on { opacity: 1; }
+.shots__toggle { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(13,13,14,.72); cursor: pointer; }
+.shots__toggle::before { content: ''; position: absolute; inset: 14px 15px; border: solid #fff; border-width: 0 5px; }
+.shots__toggle.is-paused::before { inset: 13px 13px 13px 17px; border: 0; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.shots__tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+.shots__tabs button { position: relative; min-height: 48px; padding: 12px 0 0; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.3; text-align: left; align-self: start; cursor: pointer; }
+.shots__tabs button::before, .shots__tabs button::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 3px; border-radius: 2px; background: rgba(255,255,255,.18); }
+.shots__tabs button::after { background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
+.shots__tabs button[aria-pressed="true"], .shots__tabs button:hover { color: var(--ink); }
+
+/* ---------- energy chain ---------- */
+.chain { overflow-x: clip; display: grid; grid-template-columns: 1fr 1fr; gap: 40px clamp(28px, 7vw, 100px); align-items: center; padding: clamp(90px, 13vw, 180px) 0 clamp(20px, 4vw, 60px); }
+.chain__words { list-style: none; margin: 0; padding: 0; font-size: clamp(3.4rem, 9.5vw, 7.6rem); font-weight: 800; line-height: 1.02; letter-spacing: -.045em; color: var(--accent); }
+.chain__words.is-live li { color: rgba(243,242,234,.13); transform: translateX(28px); transition: color .5s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+.chain__words.is-live li.is-lit { color: var(--ink); transform: none; }
+.chain__words.is-live li:last-child.is-lit { color: var(--accent); }
+
+.hero2--lessons { padding-top: clamp(80px, 10vw, 130px); }
+.hero2--lessons + .request { padding-top: clamp(70px, 9vw, 120px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .va-hero__copy > * { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+  .va-hero__copy > :nth-child(2) { animation-delay: .08s; }
+  .va-hero__copy > :nth-child(3) { animation-delay: .16s; }
+  .va-hero__copy > :nth-child(n+4) { animation-delay: .24s; }
+  .va-hero .shots { animation: rise .9s .12s cubic-bezier(.2,.8,.2,1) both; }
+}
+@media (prefers-reduced-motion: reduce) { .shots__screen video { transition: none; } }
+/* moves only: the text is readable even before the animation runs */
+@keyframes rise { from { transform: translateY(34px); } }
+@media (max-width: 960px) {
+  .va-hero:has(.shots) { grid-template-columns: 1fr; }
+  .shots { max-width: 520px; }
+  .chain { grid-template-columns: 1fr; }
+}
+@media (max-width: 1120px) { .nav__links { gap: 16px; } }
