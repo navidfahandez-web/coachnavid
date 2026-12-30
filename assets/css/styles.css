@@ -461,13 +461,14 @@ body::before { opacity: .12; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .hero2__photo {
-  position: absolute; z-index: -2; right: 18%; bottom: 0; height: 100%; width: auto; max-width: none;
+  position: absolute; z-index: -2; right: 22%; bottom: 0; height: 100%; width: auto; max-width: none;
   object-fit: cover; filter: grayscale(1) contrast(1.25) brightness(1.05); mix-blend-mode: multiply;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 72%, transparent 100%), linear-gradient(to right, transparent 0, #000 25%, #000 75%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 72%, transparent 100%), linear-gradient(to right, transparent 0, #000 25%, #000 75%, transparent 100%);
   mask-composite: intersect;
 }
+.hero2__panel .hero2__joints { z-index: -1; filter: none; mix-blend-mode: normal; opacity: .8; }
 .hero2__copy { align-self: center; }
 .hero2__hey { font-size: clamp(18px, 2vw, 24px); font-weight: 600; margin: 0 0 10px; color: #fff; }
 .hero2__panel .display { font-size: clamp(3.6rem, 9vw, 7.4rem); line-height: .92; padding: 0; color: #fff; }
@@ -502,6 +503,7 @@ body::before { opacity: .12; }
   width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 22px;
   filter: grayscale(1) contrast(1.05); transition: filter .4s ease, transform .4s ease;
 }
+.gallery img.is-joints { filter: none; } /* keep the joint colours */
 .gallery img:hover { filter: grayscale(0); transform: translateY(-4px); }
 
 /* cards & details */
@@ -523,6 +525,7 @@ body::before { opacity: .12; }
 @media (max-width: 640px) {
   .hero2__panel .display { font-size: clamp(3rem, 15vw, 4.4rem); }
   .hero2__photo { right: -35%; height: 62%; }
+  .hero2__panel .hero2__joints { -webkit-mask-image: linear-gradient(#000 46%, transparent 58%); mask-image: linear-gradient(#000 46%, transparent 58%); } /* keep the numbers readable */
   .gallery { grid-template-columns: 1fr 1fr; }
   .gallery img:last-child { display: none; }
 }
@@ -616,9 +619,22 @@ body::before { opacity: .12; }
 .promo__text { color: var(--ink-2); font-weight: 300; max-width: 34em; margin: 20px 0 0; }
 @media (max-width: 960px) {
   .va-hero { grid-template-columns: 1fr; }
-  .va-hero__photo { max-width: 420px; aspect-ratio: 16 / 10; max-height: none; }
+  .va-hero__photo { max-width: 420px; max-height: none; }
   .plans { grid-template-columns: 1fr; }
 }
+
+/* dominant eye test */
+.eye { display: grid; grid-template-columns: 5fr 7fr; gap: 36px; align-items: center; margin-top: 32px; }
+.eye__pic { display: block; width: 100%; max-width: 440px; height: auto; color: var(--ink); overflow: visible; }
+.eye__steps { margin: 0; padding-left: 22px; display: grid; gap: 12px; color: var(--ink-2); font-weight: 300; font-size: 16px; line-height: 1.5; }
+.eye__steps li::marker { color: var(--accent); font-weight: 700; }
+.eye__note { margin: 22px 0 0; color: var(--muted); font-size: 13px; }
+.eye-help { grid-column: 1 / -1; border: 1.5px solid var(--line-soft); border-radius: var(--radius-sm); padding: 14px 16px; }
+.eye-help summary { cursor: pointer; color: var(--accent); font-size: 15px; font-weight: 600; }
+.eye-help .eye__pic { max-width: 300px; margin: 18px auto; }
+.eye-help .eye__steps { font-size: 15px; }
+.va-tips a { color: var(--accent); }
+@media (max-width: 720px) { .eye { grid-template-columns: 1fr; gap: 24px; } }
 
 /* ================= video upload page ================= */
 .upload { padding: clamp(28px, 5vw, 64px) 0 40px; max-width: 760px; }
@@ -636,7 +652,7 @@ body::before { opacity: .12; }
   font: inherit; font-weight: 600; margin-right: 14px; padding: 8px 16px; border-radius: 999px; border: 0;
   background: var(--accent); color: #fff; cursor: pointer;
 }
-.upload__drop small { color: var(--muted); font-size: 12px; }
+.upload__drop small, .upload__form .field small { color: var(--muted); font-size: 12px; }
 .upload__files { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .upload__files small { color: var(--muted); margin-left: 6px; }
 .upload__progress { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }

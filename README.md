@@ -57,6 +57,8 @@ Students upload match videos (up to 10 files, 8 GB each). Each upload gets its o
 inside **Coach Navid – Video analysis** in Navid's Google Drive (navid.fahandez@gmail.com). Files go **straight from the
 browser to Google**, not through our server. Navid gets a WhatsApp alert with the folder link. On the admin page he can open
 the folder and **share it with the student**, which creates a view-only link and a ready-to-send WhatsApp message.
+The form also asks for the player's **dominant eye** (with the 30-second Miles test, also on /analysis#eye-test); it appears in the WhatsApp alert and on the admin page.
+Players also choose who to be **compared with**: Navid's model or a pro (Coello, Tapia, Galán, Chingotto, Lebrón, Augsburger). The compare page lists that pro's clips first (🎯).
 The site only has `drive.file` access, so it can only see files and folders it created itself.
 
 One-time setup:
@@ -189,3 +191,10 @@ The copy at Google is deleted when the draft is done.
 Setup: aistudio.google.com → **Get API key** (use a Google Cloud project **with billing enabled** — on the free
 tier Google may use the videos to improve its models) → Netlify env **`GEMINI_VIDEO_KEY`** → redeploy.
 Cost: roughly a few cents for a clip, up to ~$1 for a full match (Gemini pricing).
+
+## Player profiles
+
+Every player with a published report, a lesson or a GlassWall analysis has a private profile at `/player/<token>` (example: `/player/demo`).
+It uses the look of the analysis videos (`assets/css/profile.css`): race gauge, the one thing to work on, technique / tactics / movement bars
+(white mark = first Match Report), the improvements recorded report by report, charts and all reports. Dominant eye, chosen model and plan come from the newest upload.
+Two ways in: the WhatsApp code on `/me` (needs a working WhatsApp Cloud API connection and the `login_code` template), or **📲 Send access link** on `/admin/player`.

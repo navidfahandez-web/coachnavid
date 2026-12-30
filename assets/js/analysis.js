@@ -19,3 +19,7 @@ document.addEventListener('click', (e) => {
 });
 
 render();
+
+// Direct links such as /analysis#eye-test: jump once the texts are in place
+const linked = document.getElementById(location.hash.slice(1));
+linked?.scrollIntoView?.({ behavior: 'instant' });

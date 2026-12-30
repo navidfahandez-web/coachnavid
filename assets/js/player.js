@@ -12,19 +12,29 @@ const mean = (v) => (v.length ? round1(v.reduce((s, n) => s + n, 0) / v.length) 
 const T = {
   en: {
     title: 'Your progress', reports: 'Reports', now: 'Current average', change: 'Since first report',
-    overall: 'Overall average (Match Reports)', areas: 'Progress by area', areaAvg: 'Average per area (all Match Reports)',
+    overall: 'Overall average (Match Reports)', areas: 'Progress by area',
     timeline: 'All your reports', fixes: 'Fixes', open: 'Open', table: 'Show the numbers', report: 'Report',
     grow: 'Your charts grow with every Match Report.', none: 'No Match Report scores yet — your charts start with your first Match Report.',
     best: 'Biggest improvement', avg: 'average',
+    profile: 'Player profile', only: 'Only one thing', then: 'Then', parts: 'Technique, tactics and more', keyNow: 'Now', keyFirst: 'First report',
+    log: 'Improvements recorded', logUp: 'more improved', nowLabel: 'NOW', firstLabel: 'FIRST', shotsUp: 'Shots improved',
+    pillars: { technique: 'Technique', tactics: 'Tactics', movement: 'Movement', team: 'Teamwork', physical: 'Physical' },
+    eye: { right: 'Right eye dominant', left: 'Left eye dominant', unclear: 'Dominant eye not clear' }, model: 'Compared with', plan: 'Progress Plan',
+    rule: 'A good shot is a shot you can <em>repeat every time.</em>',
     shots: 'Shots', first: 'First', latest: 'Latest', lesson: 'Lesson with Navid', nextFocus: 'Next focus',
     gw: 'GlassWall AI — stats over time', gwNote: 'From GlassWall’s court-camera AI analysis of your matches.', gwFocus: 'Latest GlassWall focus areas', gwEntry: 'GlassWall AI analysis', gwCount: 'GlassWall analyses', since: 'since first',
   },
   lt: {
     title: 'Jūsų pažanga', reports: 'Ataskaitos', now: 'Dabartinis vidurkis', change: 'Nuo pirmos ataskaitos',
-    overall: 'Bendras vidurkis (Match Report)', areas: 'Pažanga pagal sritis', areaAvg: 'Vidurkis pagal sritį (visos Match Report)',
+    overall: 'Bendras vidurkis (Match Report)', areas: 'Pažanga pagal sritis',
     timeline: 'Visos jūsų ataskaitos', fixes: 'Pataisymai', open: 'Atidaryti', table: 'Rodyti skaičius', report: 'Ataskaita',
     grow: 'Grafikai pildosi su kiekviena Match Report.', none: 'Dar nėra Match Report įvertinimų — grafikai prasidės nuo pirmos Match Report.',
     best: 'Didžiausias pagerėjimas', avg: 'vidurkis',
+    profile: 'Žaidėjo profilis', only: 'Tik vienas dalykas', then: 'Tada', parts: 'Technika, taktika ir kita', keyNow: 'Dabar', keyFirst: 'Pirma ataskaita',
+    log: 'Užfiksuoti pagerėjimai', logUp: 'dar pagerėjo', nowLabel: 'DABAR', firstLabel: 'PIRMA', shotsUp: 'Pagerėję smūgiai',
+    pillars: { technique: 'Technika', tactics: 'Taktika', movement: 'Judėjimas', team: 'Komandinis žaidimas', physical: 'Fizinė forma' },
+    eye: { right: 'Dominuoja dešinė akis', left: 'Dominuoja kairė akis', unclear: 'Dominuojanti akis neaiški' }, model: 'Lyginama su', plan: 'Progress Plan',
+    rule: 'Geras smūgis – tai smūgis, kurį galite <em>pakartoti kiekvieną kartą.</em>',
     shots: 'Smūgiai', first: 'Pirmas', latest: 'Naujausias', lesson: 'Treniruotė su Navid', nextFocus: 'Kitas tikslas',
     gw: 'GlassWall AI — statistika laike', gwNote: 'Iš GlassWall kortų kamerų AI analizės.', gwFocus: 'Naujausios GlassWall sritys', gwEntry: 'GlassWall AI analizė', gwCount: 'GlassWall analizės', since: 'nuo pirmos',
   },
@@ -56,6 +66,34 @@ function lineChart(points, { height = 200, compact = false, max = 10 } = {}) {
   </svg>`;
 }
 
+// Scorecard areas grouped the way Navid follows a player
+const PILLARS = [['technique', ['ground', 'volley', 'overhead']], ['tactics', ['tactics', 'transition']], ['movement', ['position']], ['team', ['partner']], ['physical', ['physical']]];
+const MODELS = { navid: 'Navid', coello: 'Coello', tapia: 'Tapia', galan: 'Galán', chingotto: 'Chingotto', lebron: 'Lebrón', augsburger: 'Augsburger' };
+
+// Race gauge, 0–10: orange arc = now, white mark = first Match Report
+function gauge(now, first, L) {
+  const at = (v, r) => { const a = ((135 + (Math.min(v, 10) / 10) * 270) * Math.PI) / 180; return [150 + r * Math.cos(a), 150 + r * Math.sin(a)].map((n) => n.toFixed(1)); };
+  const arc = (v, r = 118) => `M${at(0, r)} A${r},${r} 0 ${v > 6.66 ? 1 : 0} 1 ${at(v, r)}`;
+  const mark = (v, r1, r2, cls) => { const [a, b] = [at(v, r1), at(v, r2)]; return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="${cls}" />`; };
+  const change = first === null ? null : round1(now - first);
+  const fl = at(first ?? 0, 88);
+  return `<svg class="pf-gauge" viewBox="0 0 300 278" role="img" aria-label="${L.now}: ${fmt(now)}/10${change === null ? '' : `, ${L.change}: ${change > 0 ? '+' : ''}${fmt(change)}`}">
+    ${[...Array(11).keys()].map((n) => mark(n, 134, 140, 'tick')).join('')}
+    <path d="${arc(10)}" class="track" />${now > 0 ? `<path d="${arc(now)}" class="now" />` : ''}
+    ${first === null ? '' : `${mark(first, 102, 133, 'first')}<text x="${fl[0]}" y="${Number(fl[1]) + 4}" class="t-first">${fmt(first)}</text>`}
+    <text x="150" y="112">${L.nowLabel}</text><text x="150" y="176" class="num">${fmt(now)}</text>
+    ${change ? `<text x="150" y="206" class="delta${change < 0 ? ' is-down' : ''}">${change > 0 ? '▲ +' : '▼ '}${fmt(change)}</text>` : ''}
+    <text x="62" y="262">0</text><text x="238" y="262">10</text>
+  </svg>`;
+}
+
+// One bar: first report (white tick) → now (fill)
+const raceRow = (name, first, now, n, L) => {
+  const d = n > 1 ? round1(now - first) : 0;
+  return `<div class="pf-row" data-tip="${esc(`${name} · ${n > 1 ? `${L.first} ${fmt(first)} → ` : ''}${L.latest} ${fmt(now)}/10`)}"><b>${esc(name)}</b><span>${fmt(now)}${d ? `<em class="${d < 0 ? 'is-down' : ''}">${d > 0 ? '▲ +' : '▼ '}${fmt(d)}</em>` : ''}</span>
+    <div class="pf-bar"><i style="width:${now * 10}%"></i>${n > 1 ? `<u style="left:${first * 10}%"></u>` : ''}</div></div>`;
+};
+
 function render(d) {
   const lang = d.reports.at(-1)?.lang ?? 'en';
   const L = T[lang] ?? T.en;
@@ -81,17 +119,53 @@ function render(d) {
   const shotTable = shots.length ? `
     <section class="rp__sec">
       <h2 class="rp__h">${L.shots}</h2>
-      <div class="pl__scroll"><table class="pl__shots">
-        <thead><tr><th></th><th>${L.first}</th><th>${L.latest}</th><th></th></tr></thead>
-        <tbody>${AREAS.filter((a) => shots.some((x) => x.area.id === a.id)).map((a) => `
-          <tr class="pl__shots-area"><th colspan="4">${esc(a[lang] ?? a.en)}</th></tr>
-          ${shots.filter((x) => x.area.id === a.id).map((x) => {
-            const d = x.n > 1 ? x.last - x.first : null;
-            return `<tr><th>${esc(x[lang] ?? x.en)}</th><td>${x.n > 1 ? x.first : '—'}</td><td><b>${x.last}</b></td>
-              <td>${d ? `<span class="rp__delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ '}${d}</span>` : ''}</td></tr>`;
-          }).join('')}`).join('')}
-        </tbody>
-      </table></div>
+      ${AREAS.filter((a) => shots.some((x) => x.area.id === a.id)).map((a, i) => {
+        const list = shots.filter((x) => x.area.id === a.id);
+        return `<details class="pf-shots" ${i ? '' : 'open'}><summary>${esc(a[lang] ?? a.en)}<small>${list.length}</small></summary>
+          <div>${list.map((x) => raceRow(x[lang] ?? x.en, x.first, x.last, x.n, L)).join('')}</div></details>`;
+      }).join('')}
+    </section>` : '';
+
+  // technique / tactics / movement…: every scored area, first → now
+  const pillars = matches.length ? `
+    <section class="rp__sec">
+      <h2 class="rp__h">${L.parts}</h2>
+      <p class="pf-key"><span class="k-now">${L.keyNow}</span>${matches.length > 1 ? `<span class="k-first">${L.keyFirst}</span>` : ''}</p>
+      <div class="pf-pillars">${PILLARS.map(([id, ids]) => {
+        const list = areas.filter((a) => ids.includes(a.id)).map((a) => { const v = a.vals.filter((n) => n !== null); return { a, v }; });
+        return list.length ? `<div><h3>${L.pillars[id]}<span>${fmt(mean(list.map((x) => x.v.at(-1))))}</span></h3>
+          ${list.map(({ a, v }) => raceRow(a[lang] ?? a.en, v[0], v.at(-1), v.length, L)).join('')}</div>` : '';
+      }).join('')}</div>
+    </section>` : '';
+
+  // what got better, report by report (from the scores Navid gave)
+  const known = {};
+  const log = matches.map((r) => {
+    const ups = [];
+    for (const a of AREAS) for (const x of [{ ...a, key: a.id, v: r.scores?.[a.id]?.score }, ...a.shots.map((q) => ({ ...q, key: `${a.id}/${q.id}`, v: r.scores?.[a.id]?.shots?.[q.id]?.score }))]) {
+      if (!Number.isFinite(x.v)) continue;
+      if (known[x.key] !== undefined && x.v > known[x.key]) ups.push({ name: x[lang] ?? x.en, from: known[x.key], to: x.v, shot: x.key.includes('/') });
+      known[x.key] = x.v;
+    }
+    ups.sort((p, q) => (q.to - q.from) - (p.to - p.from) || q.shot - p.shot);
+    return { r, ups };
+  }).filter((x) => x.ups.length).reverse();
+  const logItem = ({ r, ups }) => `<li><time datetime="${esc(r.publishedAt)}">${esc(day(r.publishedAt, lang))}</time><div>
+    ${ups.slice(0, 3).map((u) => `<p>${esc(u.name)} <span>${fmt(u.from)} → <b>${fmt(u.to)}</b></span></p>`).join('')}
+    ${ups.length > 3 ? `<small>+${ups.length - 3} ${L.logUp}</small>` : ''}</div></li>`;
+  const improvements = log.length ? `
+    <section class="rp__sec"><h2 class="rp__h">${L.log}</h2><ol class="pf-log">${log.map(logItem).join('')}</ol></section>` : '';
+
+  // the one thing to work on now: the newest of the last report's first fix and the last lesson's focus
+  const lastFix = d.reports.filter((r) => r.fixes.length).at(-1);
+  const lastLesson = (d.lessons ?? []).filter((l) => l.summary?.next_focus).at(-1);
+  const useLesson = lastLesson && (!lastFix || lastLesson.date > lastFix.publishedAt.slice(0, 10));
+  const focus = useLesson || lastFix ? `
+    <section class="pf-focus">
+      <p class="pf-label">${L.only} · ${esc(day(useLesson ? `${lastLesson.date}T12:00:00Z` : lastFix.publishedAt, lang))}</p>
+      <h2>${esc(useLesson ? lastLesson.summary.next_focus : lastFix.fixes[0])}</h2>
+      ${!useLesson && lastFix.fixText ? `<p>${esc(lastFix.fixText)}</p>` : ''}
+      ${!useLesson && lastFix.fixes.length > 1 ? `<p class="pf-then">${L.then}: ${lastFix.fixes.slice(1).map(esc).join(' · ')}</p>` : ''}
     </section>` : '';
   const best = areas.filter((a) => a.delta > 0).sort((a, b) => b.delta - a.delta)[0];
 
@@ -99,7 +173,7 @@ function render(d) {
   const tiles = `
     <div class="pl__tiles">
       <div class="pl__tile"><span>${L.reports}</span><b>${d.reports.length}</b></div>
-      ${last ? `<div class="pl__tile"><span>${L.now}</span><b>${fmt(last.average)}<small>/10</small></b></div>` : ''}
+      ${shots.some((x) => x.last > x.first) ? `<div class="pl__tile"><span>${L.shotsUp}</span><b>${shots.filter((x) => x.last > x.first).length}<small>/${shots.length}</small></b></div>` : ''}
       ${change !== null ? `<div class="pl__tile"><span>${L.change}</span><b class="${change > 0 ? 'up' : change < 0 ? 'down' : ''}">${change > 0 ? '▲ +' : change < 0 ? '▼ ' : ''}${fmt(change)}</b></div>` : ''}
       ${ext.length ? `<div class="pl__tile"><span>${L.gwCount}</span><b>${ext.length}</b></div>` : ''}
       ${best ? `<div class="pl__tile"><span>${L.best}</span><b class="up">▲ +${best.delta}</b><small>${esc(best[lang] ?? best.en)}</small></div>` : ''}
@@ -111,23 +185,15 @@ function render(d) {
       <div class="pl__card">${lineChart(matches.map((r) => ({ label: day(r.publishedAt, lang), value: r.average, tip: `${day(r.publishedAt, lang)} · ${L.avg} ${fmt(r.average)}/10` })))}</div>
       ${matches.length === 1 ? `<p class="note">${L.grow}</p>` : ''}
     </section>
-    <section class="rp__sec">
-      <h2 class="rp__h">${L.areas}</h2>
+    <details class="pf-fold">
+      <summary>${L.areas}</summary>
       <div class="pl__multiples">${areas.map((a) => `
         <div class="pl__card pl__mini">
           <div class="pl__mini-top"><b>${esc(a[lang] ?? a.en)}</b>${a.delta !== null ? `<span class="rp__delta ${a.delta > 0 ? 'up' : a.delta < 0 ? 'down' : ''}">${a.delta > 0 ? '▲ +' : a.delta < 0 ? '▼ ' : '= '}${a.delta || ''}</span>` : ''}</div>
           ${lineChart(a.vals.map((v, i) => ({ label: day(matches[i].publishedAt, lang), value: v, tip: `${day(matches[i].publishedAt, lang)} · ${v ?? '—'}/10` })), { height: 130, compact: true })}
         </div>`).join('')}
       </div>
-    </section>
-    <section class="rp__sec">
-      <h2 class="rp__h">${L.areaAvg}</h2>
-      <div class="rp__scores">${areas.map((a) => `
-        <div class="rp__score">
-          <div class="rp__score-top"><span>${esc(a[lang] ?? a.en)}</span><b>${fmt(a.avg)}<small>/10</small></b></div>
-          <div class="rp__bar"><i style="width:${(a.avg ?? 0) * 10}%"></i></div>
-        </div>`).join('')}
-      </div>
+    </details>
       <details class="pl__table">
         <summary>${L.table}</summary>
         <div class="pl__scroll"><table>
@@ -137,8 +203,7 @@ function render(d) {
             <tr class="pl__total"><th>${L.avg}</th>${matches.map((r) => `<td>${fmt(r.average)}</td>`).join('')}<td><b>${fmt(mean(matches.map((r) => r.average)))}</b></td></tr>
           </tbody>
         </table></div>
-      </details>
-    </section>` : (d.external?.length ? '' : `<p class="note">${L.none}</p>`);
+      </details>` : (d.external?.length ? '' : `<p class="note">${L.none}</p>`);
 
   // GlassWall (external AI) — every stat charted over time, plus the latest focus areas
   const unitText = (m) => (m.unit === '%' ? '%' : m.unit ? ` ${m.unit}` : '');
@@ -166,7 +231,7 @@ function render(d) {
           ${f.drills.map((x) => `<p class="pl__drill">• ${esc(x)}</p>`).join('')}</div>`).join('')}</div>` : ''}
     </section>` : '';
 
-  const timeline = `
+  const timeline = !(d.reports.length + ext.length + (d.lessons ?? []).length) ? '' : `
     <section class="rp__sec">
       <h2 class="rp__h">${L.timeline}</h2>
       <ol class="pl__timeline">${[
@@ -206,12 +271,21 @@ function render(d) {
   }
   $('[data-player]').innerHTML = `
     ${d.example ? '<p class="rp__draft">📋 Example — this is what a player’s progress page looks like after 10 reports. <a href="/analysis#plans">Get your own analysis →</a></p>' : ''}
-    <section class="rp__hero">
-      <p class="kicker">${L.title}</p>
-      <h1 class="rp__title">${esc(d.firstName)} ${esc(d.lastName)}</h1>
-      <p class="rp__by">Coach Navid Fahandezh · Technical Director, Padel Beast</p>
+    <section class="pf-top">
+      <div>
+        <p class="pf-label">${L.profile}</p>
+        <h1>${esc(d.firstName)} ${esc(d.lastName)}</h1>
+        <ul class="pf-chips">
+          ${d.plan === 'progress' ? `<li class="is-plan">${L.plan}</li>` : ''}
+          ${L.eye[d.dominantEye] ? `<li>${L.eye[d.dominantEye]}</li>` : ''}
+          ${MODELS[d.model] ? `<li>${L.model}: ${MODELS[d.model]}</li>` : ''}
+        </ul>
+      </div>
+      ${last ? gauge(last.average, first !== last ? first.average : null, L) : ''}
     </section>
-    ${tiles}${charts}${shotTable}${glasswall}${timeline}`;
+    ${focus}${tiles}${pillars}${improvements}${charts}${shotTable}
+    <p class="pf-rule">${L.rule}</p>
+    ${glasswall}${timeline}`;
 }
 
 // ---------- hover tooltip ----------

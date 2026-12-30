@@ -103,6 +103,15 @@ function renderLessons() {
   if (lessons.some((l) => l.status === 'processing' || l.status === 'pdf')) pollTimer = setTimeout(loadPlayer, 4000);
 }
 
+// Opens WhatsApp with the player's private profile link already typed; Navid checks it and sends it
+function accessLink() {
+  const url = `${location.origin}/player/${player.token}`;
+  const text = digits(player.phone).startsWith('370')
+    ? `Sveiki, ${player.firstName}! Tai jūsų asmeninis žaidėjo profilis: ${url}\n\nJame rasite savo ataskaitas, pažangą ir kitą tikslą. Išsaugokite šią nuorodą ir niekam jos nesiųskite.`
+    : `Hi ${player.firstName}! This is your private player profile: ${url}\n\nYou will find your reports, your progress and your next focus there. Save the link and keep it for yourself.`;
+  return `https://wa.me/${digits(player.phone)}?text=${encodeURIComponent(text)}`;
+}
+
 async function loadPlayer() {
   const r = await request(`/api/admin/lessons?phone=${encodeURIComponent(phone)}`, { headers });
   const pending = JSON.parse(sessionStorage.getItem('ap-new') || 'null');
@@ -112,6 +121,7 @@ async function loadPlayer() {
   $('[data-phone]').textContent = player.phone;
   $('[data-links]').innerHTML = `
     ${player.token ? `<a class="btn btn--ghost" href="/player/${esc(player.token)}" target="_blank" rel="noopener">📈 Progress page ↗</a>` : ''}
+    ${player.token ? `<a class="btn btn--lime" href="${accessLink()}" target="_blank" rel="noopener">📲 Send access link</a>` : ''}
     <a class="btn btn--ghost" href="/admin/glasswall?phone=${encodeURIComponent(player.phone)}">＋ GlassWall</a>
     <a class="btn btn--ghost" href="https://wa.me/${digits(player.phone)}" target="_blank" rel="noopener">WhatsApp ↗</a>`;
   $('[data-ai-info]').textContent = !r.ai.summarize ? '⚠️ Add ANTHROPIC_API_KEY in Netlify to create summaries.'
