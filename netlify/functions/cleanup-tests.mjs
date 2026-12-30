@@ -30,7 +30,7 @@ export default async (req) => {
     if (phones.includes(p) && x?.token) marks.push(x.token);
   }
   const ph = [...new Set(phones.filter((p) => p.length >= 8))];
-  const mine = (key) => key.split(/[/.]/).some((s) => marks.includes(s) || ph.includes(s));
+  const mine = (key) => key.split(/[/.-]/).some((s) => marks.includes(s) || ph.includes(s));
   const keys = [];
   for (const name of STORES) {
     const { blobs } = await getStore({ name, consistency: 'strong' }).list();
@@ -55,7 +55,7 @@ export default async (req) => {
     await updateJSON('uploads/list', (l) => { for (let i = l.length - 1; i >= 0; i--) if (REFS.includes(l[i].ref)) l.splice(i, 1); }, []);
     if (!(await readJSON('uploads/list', [])).length) await updateJSON('counter/video-ref', (c) => { c.n = 0; }, { n: 0 });
   }
-  return json({ deleted: go, orders: tests.map((u) => u.ref), keys: keys.map(([n, k]) => `${n}: ${k.replace(/\d{8,}/g, '<phone>').replace(/[0-9a-f]{32}/g, '<link>')}`), bin: bin.map((f) => f.name), keep: keep.map((f) => f.name), errors });
+  return json({ v: 2, deleted: go, orders: tests.map((u) => u.ref), keys: keys.map(([n, k]) => `${n}: ${k.replace(/\d{8,}/g, '<phone>').replace(/[0-9a-f]{32}/g, '<link>')}`), bin: bin.map((f) => f.name), keep: keep.map((f) => f.name), errors });
 };
 
 export const config = { path: '/api/admin/cleanup-tests' };
