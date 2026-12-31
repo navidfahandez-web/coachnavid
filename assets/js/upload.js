@@ -1,6 +1,6 @@
 // Video upload page: creates the student's Drive folder, then uploads each file
 // straight to Google Drive in chunks (resumable, with a progress bar).
-import { applyStatic, setLang, t } from './i18n.js';
+import { applyStatic, getLang, setLang, t } from './i18n.js';
 import { ANALYSIS, currentPlan } from './config.js';
 import { renderContacts } from './contact.js';
 import { getSetup, setSetup } from './setup.js';
@@ -106,6 +106,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
     const problem = files.length > 1 ? 'up.err.quickFiles' : (await videoLength(files[0])) > QUICK_SECONDS ? 'up.err.quickLong' : null;
     if (problem) { err.textContent = t(problem); err.hidden = false; return; }
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) { err.textContent = t('up.err.email'); err.hidden = false; $('[name=email]').focus(); return; }
   if (!f.dominantEye) { err.textContent = t('up.err.eye'); err.hidden = false; $('.eye-help').open = true; $('[name=dominantEye]').focus(); return; }
   if (!f.consentAI) { err.textContent = t('up.err.consent'); err.hidden = false; return; }
 
@@ -126,7 +127,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
 
   try {
     const { uploadId, ref } = await api('/api/uploads/start', {
-      firstName: f.firstName, lastName: f.lastName, phone: f.phone, plan: f.plan,
+      firstName: f.firstName, lastName: f.lastName, phone: f.phone, email: f.email, plan: f.plan,
       paymentRef: f.paymentRef, dominantEye: f.dominantEye, model: f.model, language: f.language, notes: f.notes, company: f.company,
       consentAI: Boolean(f.consentAI), consentPromo: Boolean(f.consentPromo),
     });
@@ -141,9 +142,11 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
     $('[data-upload-form]').hidden = true;
     $('[data-upload-done]').hidden = false;
     $('[data-done-ref]').textContent = ref;
+    $('[data-done-text]').dataset.i18n = isQuick() ? 'up.doneQuick' : 'up.doneText';
+    $('[data-done-text]').textContent = t($('[data-done-text]').dataset.i18n);
   } catch (error) {
     removeEventListener('beforeunload', guard);
-    const key = { name: 'up.err.name', phone: 'up.err.phone', plan: 'up.err.plan', size: 'up.err.size', type: 'up.err.type', drive: 'up.err.drive' }[error.code];
+    const key = { name: 'up.err.name', phone: 'up.err.phone', email: 'up.err.email', plan: 'up.err.plan', size: 'up.err.size', type: 'up.err.type', drive: 'up.err.drive' }[error.code];
     err.textContent = key ? t(key) : `${t('up.err.generic')} (${error.message})`;
     err.hidden = false;
     setBusy(false);
@@ -160,7 +163,7 @@ function render() {
 // The WhatsApp and email links carry the message of the chosen analysis.
 function renderFallback() {
   const key = `msg.send.${$('[name=plan]').value || 'any'}`;
-  $('.form__fine [data-wa]').dataset.wa = key;
+  $('.form__fine [data-wa^="msg.send"]').dataset.wa = key;
   $('.form__fine [data-mail]').dataset.mail = key;
   renderContacts();
 }
@@ -180,6 +183,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lang]');
   if (!b) return;
   setLang(b.dataset.lang);
+  if (!getSetup().language) $('[name=language]').value = getLang(); // until they choose one themselves
   render();
 });
 

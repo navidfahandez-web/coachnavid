@@ -280,7 +280,7 @@ function render(data) {
   const u = data.upload;
   $('[data-ref]').textContent = report.ref;
   $('[data-student]').textContent = `${report.student.firstName} ${report.student.lastName}`;
-  $('[data-meta]').textContent = `${u.planName} · ${u.phone} · ${report.status === 'published' ? `published ${new Date(report.publishedAt).toLocaleDateString('en-GB')}` : 'draft'}`;
+  $('[data-meta]').textContent = `${u.planName} · ${u.email || u.phone} · ${report.status === 'published' ? `published ${new Date(report.publishedAt).toLocaleDateString('en-GB')}` : 'draft'}`;
   const about = [
     u.notes && `📝 Student asked: ${u.notes}`,
     u.model && u.model !== 'navid' && `🎯 Compare with: ${u.model[0].toUpperCase()}${u.model.slice(1)}`,
@@ -372,15 +372,14 @@ $('[data-reload]').addEventListener('click', async () => {
 });
 $('[data-publish]').addEventListener('click', async () => {
   if (!confirm('Publish this report? The student’s Drive folder will be shared (view only) so the videos play on the report page.')) return;
-  const win = window.open('about:blank', '_blank'); // before the await, so pop-up blockers allow it
   try {
     const r = await api('POST', '/publish', collect());
     report = r.report;
     dirty = false;
-    if (win) win.location.href = r.whatsapp; else location.href = r.whatsapp;
-    toast(`Published ✅ <a href="${esc(r.url)}" target="_blank" rel="noopener">Open report ↗</a> · The PDF is being made — in about a minute it’s on the report page and in admin (PDF ↓ / Send PDF on WhatsApp).`, 20000);
+    const send = [r.email && `<a class="btn btn--lime" href="${esc(r.email)}">Send by email ↗</a>`, `<a href="${esc(r.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp ↗</a>`].filter(Boolean).join(' · ');
+    toast(`Published ✅ Not sent yet: ${send}${r.email ? '' : ' (no email address on this upload)'} · <a href="${esc(r.url)}" target="_blank" rel="noopener">Open report ↗</a> · The PDF is being made — in about a minute it’s on the report page and in admin (PDF ↓ / Send PDF on WhatsApp).`, 600000);
     $('[data-publish]').textContent = 'Update & send again ↗';
-  } catch (err) { win?.close(); toast(esc(err.message)); }
+  } catch (err) { toast(esc(err.message)); }
 });
 addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 

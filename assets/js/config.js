@@ -24,10 +24,10 @@ export const LAUNCH_OFFER = {
   active: true,
   orders: 30,
   plans: {
-    quick:    { price: 99,  link: '',
-                packs: { 2: { price: 179, link: '' }, 3: { price: 249, link: '' } } },
-    match:    { price: 199, link: '' },
-    progress: { price: 449, link: '' },
+    quick:    { price: 99,  link: 'https://pay.ziina.com/thepadelbeast/_L3Q7t-_8',
+                packs: { 2: { price: 179, link: 'https://pay.ziina.com/thepadelbeast/TLmMyRko0' }, 3: { price: 249, link: 'https://pay.ziina.com/thepadelbeast/SiPlviAQuB' } } },
+    match:    { price: 199, link: 'https://pay.ziina.com/thepadelbeast/z9Atunw4T' },
+    progress: { price: 449, link: 'https://pay.ziina.com/thepadelbeast/V-40weSPm' },
   },
 };
 
@@ -35,7 +35,7 @@ export const LAUNCH_OFFER = {
 //   'open'     normal order
 //   'preorder' can be ordered now, the analysis starts when it opens
 //   'soon'     not for sale yet: the button becomes "Tell me when it opens" (payment links are ignored)
-export const STATUS = { quick: 'preorder', match: 'soon', progress: 'soon' };
+export const STATUS = { quick: 'open', match: 'soon', progress: 'soon' };
 
 // What a customer pays today, and where the button goes.
 export function currentPlan(key) {

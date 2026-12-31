@@ -1,14 +1,15 @@
 // Video analysis uploads into Navid's Google Drive — one folder per upload.
-//   POST /api/uploads/start    { firstName, lastName, phone, plan, paymentRef, dominantEye, model, language, notes } → { uploadId, ref }
+//   POST /api/uploads/start    { firstName, lastName, phone, email, plan, paymentRef, dominantEye, model, language, notes } → { uploadId, ref }
 //   POST /api/uploads/session  { uploadId, name, size, type } → { url } (browser uploads straight to Google)
 //   POST /api/uploads/done     { uploadId } → notifies Navid on WhatsApp
 //   GET  /api/admin/uploads                  (admin) list
-//   POST /api/admin/uploads    { id, action: 'share' } (admin) → view link + WhatsApp text for the student
+//   POST /api/admin/uploads    { id, action: 'share' } (admin) → view link + email and WhatsApp message for the student
 import { randomBytes } from 'node:crypto';
 import { json, requireAdmin } from '../lib/auth.mjs';
 import { logActivity, nextUploadRef, readJSON, updateJSON } from '../lib/store.mjs';
-import { createFolder, folderUrl, listFolder, rootFolder, shareFolder, startResumableUpload } from '../lib/google.mjs';
+import { SITE_URL, createFolder, folderUrl, listFolder, rootFolder, shareFolder, startResumableUpload } from '../lib/google.mjs';
 import { alertCoach } from '../lib/whatsapp.mjs';
+import { EMAIL, mailTo, reportMessage, waTo } from '../lib/deliver.mjs';
 import { isLanguage, languageName } from '../../shared/languages.js';
 
 const KEY = 'uploads/list';
@@ -40,10 +41,11 @@ export default async (req) => {
       await shareFolder(u.folderId);
       await updateJSON(KEY, (list) => { const x = list.find((y) => y.id === u.id); if (x) x.sharedAt = new Date().toISOString(); }, []);
       const text = `Hi ${u.firstName}! 🎥 Your ${u.planName} video analysis is ready. Everything is in your folder: ${folderUrl(u.folderId)}\n\nAny questions, just reply here. Coach Navid`;
-      return json({ ok: true, link: folderUrl(u.folderId), whatsapp: `https://wa.me/${u.phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}` });
+      return json({ ok: true, link: folderUrl(u.folderId), whatsapp: waTo(u.phone, text), email: mailTo(u.email, `Coach Navid · ${u.planName} · ${u.ref}`, text) });
     }
     const list = (await readJSON(KEY, [])).filter((u) => u.status !== 'started' || Date.now() - Date.parse(u.createdAt) < 864e5);
-    return json({ uploads: list.reverse().map(({ uploadId, ...u }) => ({ ...u, modelName: MODELS[u.model], languageName: u.language ? languageName(u.language) : '', folderUrl: folderUrl(u.folderId) })) });
+    return json({ uploads: list.reverse().map(({ uploadId, ...u }) => ({ ...u, modelName: MODELS[u.model], languageName: u.language ? languageName(u.language) : '', folderUrl: folderUrl(u.folderId),
+      reportMail: u.reportToken && u.email ? reportMessage(u, { lang: u.language, kindName: u.planName, url: `${SITE_URL}/report/${u.reportToken}` }).email : '' })) });
   }
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
@@ -57,6 +59,8 @@ export default async (req) => {
     const phone = String(b.phone ?? '').replace(/[^\d+]/g, '').replace(/^00/, '+');
     if (!firstName || !lastName) return json({ error: 'Please enter your first and last name.', code: 'name' }, 400);
     if (!/^\+\d{8,15}$/.test(phone)) return json({ error: 'Please enter your WhatsApp number with country code.', code: 'phone' }, 400);
+    const email = String(b.email ?? '').trim().slice(0, 120);
+    if (!EMAIL.test(email)) return json({ error: 'Please enter a valid email address.', code: 'email' }, 400);
     if (!PLANS[b.plan]) return json({ error: 'Please choose your analysis.', code: 'plan' }, 400);
     if (b.consentAI !== true) return json({ error: 'Please agree to the AI first draft (see the Privacy Policy) to upload.', code: 'consent' }, 400);
     let folderId, ref;
@@ -69,7 +73,7 @@ export default async (req) => {
     }
     const u = {
       id: ref, uploadId: randomBytes(18).toString('hex'), ref, folderId,
-      firstName, lastName, phone, plan: b.plan, planName: PLANS[b.plan],
+      firstName, lastName, phone, email, plan: b.plan, planName: PLANS[b.plan],
       dominantEye: Object.hasOwn(EYES, b.dominantEye) ? b.dominantEye : '',
       model: Object.hasOwn(MODELS, b.model) ? b.model : 'navid',
       language: isLanguage(b.language) ? b.language : 'en',
@@ -110,6 +114,7 @@ export default async (req) => {
       `🎥 New video for analysis — ${u.ref}`,
       '',
       `Student: ${u.firstName} ${u.lastName} (${u.phone})`,
+      ...(u.email ? [`Email: ${u.email}`] : []),
       `Plan: ${u.planName}`,
       u.paymentRef ? `Payment: ${u.paymentRef}` : 'Payment: (not given)',
       `Dominant eye: ${EYES[u.dominantEye] ?? '(not given)'}`,

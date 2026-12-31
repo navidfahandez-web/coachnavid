@@ -1,7 +1,7 @@
 // Video analysis reports — one per upload (VA0001…), written by Navid in the admin builder.
 //   GET  /api/admin/reports/:ref          (admin) the report (a fresh draft the first time) + the folder's files
 //   PUT  /api/admin/reports/:ref          (admin) save the draft
-//   POST /api/admin/reports/:ref/publish  (admin) publish: share the folder, return the WhatsApp text for the student
+//   POST /api/admin/reports/:ref/publish  (admin) publish: share the folder, return the email and WhatsApp message for the student
 //   GET  /api/report/:token               the student's report (drafts only with the admin key, for preview)
 //   GET  /api/player/:token               a player's progress: every published report, scores over time
 //   GET  /api/admin/players               (admin) all players with reports
@@ -12,7 +12,8 @@ import { listFolder, shareFolder } from '../lib/google.mjs';
 import { SITE_URL } from '../lib/google.mjs';
 import { ensurePlayer as savePlayer, externalKey, playerKey, playerTokenKey } from '../lib/players.mjs';
 import { AREAS, KINDS, areaScore, kindForPlan } from '../../shared/report.js';
-import { isLanguage, languageName, reportLabels } from '../../shared/languages.js';
+import { isLanguage, languageName } from '../../shared/languages.js';
+import { reportMessage } from '../lib/deliver.mjs';
 import { canAnalyze } from '../lib/video-ai.mjs';
 
 const UPLOADS = 'uploads/list';
@@ -196,7 +197,7 @@ export default async (req, context) => {
     if (!r) { r = blankReport(u); await saveReport(r); }
     const files = await listFolder(u.folderId).then((x) => x.files ?? []).catch(() => []);
     const external = (await readJSON(externalKey(digits(u.phone)), [])).slice(-3).reverse();
-    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, dominantEye: u.dominantEye, model: u.model, language: u.language ? languageName(u.language) : '' }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
+    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, email: u.email ?? '', dominantEye: u.dominantEye, model: u.model, language: u.language ? languageName(u.language) : '' }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
   }
 
   if (!r) return json({ error: 'Open the report first.' }, 400);
@@ -281,10 +282,8 @@ export default async (req, context) => {
       headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() },
       body: JSON.stringify({ ref: r.ref }),
     }).catch((err) => logActivity({ kind: 'failed', text: `Report ${r.ref}: PDF not started — ${err.message}` }));
-    const name = r.student.firstName;
-    const say = { '{name}': name, '{kind}': KINDS[r.kind].name, '{url}': reportUrl(r.token) };
-    const text = reportLabels(r.lang).ready.replace(/\{(name|kind|url)\}/g, (m) => say[m]);
-    return json({ ok: true, report: r, pdfPending: true, url: reportUrl(r.token), whatsapp: `https://wa.me/${digits(r.student.phone)}?text=${encodeURIComponent(text)}` });
+    const send = reportMessage(u, { lang: r.lang, kindName: KINDS[r.kind].name, url: reportUrl(r.token) });
+    return json({ ok: true, report: r, pdfPending: true, url: reportUrl(r.token), ...send });
   }
 
   return json({ error: 'Not found' }, 404);

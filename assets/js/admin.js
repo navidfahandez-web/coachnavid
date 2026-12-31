@@ -367,17 +367,19 @@ async function loadDrive() {
         <div class="bk__who">
           <b>${esc(u.firstName)} ${esc(u.lastName)}</b>
           <span><a href="https://wa.me/${digits(u.phone)}" target="_blank" rel="noopener">${esc(u.phone)}</a></span>
+          ${u.email ? `<span><a href="mailto:${encodeURIComponent(u.email)}">${esc(u.email)}</a></span>` : ''}
           ${u.modelName ? `<span class="bk__notes">🎯 Compare with: ${esc(u.modelName)}</span>` : ''}
           ${u.languageName ? `<span class="bk__notes">🗣 Analysis in: ${esc(u.languageName)}</span>` : ''}
           ${u.dominantEye ? `<span class="bk__notes">👁 Dominant eye: ${u.dominantEye === 'unclear' ? 'not clear' : esc(u.dominantEye)}</span>` : ''}
           ${u.notes ? `<span class="bk__notes">📝 ${esc(u.notes)}</span>` : ''}
           <small>${u.status === 'uploaded' ? `${u.fileCount} file${u.fileCount > 1 ? 's' : ''} · ${gbs(u.totalBytes)}` : 'upload not finished'} · Payment: ${esc(u.paymentRef || 'not given')} · ${esc(ago(u.createdAt))}</small>
         </div>
-        <span class="bk__badge">${u.reportToken ? 'report sent' : u.sharedAt ? 'delivered' : u.status === 'uploaded' ? 'to analyse' : 'incomplete'}</span>
+        <span class="bk__badge">${u.reportToken ? 'report ready' : u.sharedAt ? 'delivered' : u.status === 'uploaded' ? 'to analyse' : 'incomplete'}</span>
         <div class="bk__actions">
           <a class="btn btn--ghost" href="${esc(u.folderUrl)}" target="_blank" rel="noopener">Open folder ↗</a>
           ${u.status === 'uploaded' ? `<a class="btn ${u.reportToken ? 'btn--ghost' : 'btn--lime'}" href="/admin/report?ref=${encodeURIComponent(u.ref)}">${u.reportToken ? '✏️ Edit report' : '✏️ Write report'}</a>` : ''}
           ${u.reportToken ? `<a class="btn btn--ghost" href="/report/${esc(u.reportToken)}" target="_blank" rel="noopener">View report ↗</a>` : ''}
+          ${u.reportMail ? `<a class="btn btn--ghost" href="${esc(u.reportMail)}">Email report ↗</a>` : ''}
           ${u.pdfFileId ? `<a class="btn btn--ghost" href="https://drive.google.com/uc?export=download&id=${esc(u.pdfFileId)}">PDF ↓</a>
             <a class="btn btn--ghost" target="_blank" rel="noopener" href="https://wa.me/${digits(u.phone)}?text=${encodeURIComponent(`Hi ${u.firstName}! 📄 Here is your ${u.planName} report as a PDF: https://drive.google.com/uc?export=download&id=${u.pdfFileId}\n\nCoach Navid`)}">Send PDF on WhatsApp ↗</a>` : ''}
           ${u.status === 'uploaded' && !u.reportToken ? `<button class="btn btn--ghost" data-share-upload="${esc(u.id)}">${u.sharedAt ? 'Send folder link again' : 'Just share the folder'}</button>` : ''}
@@ -401,14 +403,11 @@ document.addEventListener('click', async (e) => {
   }
   const share = e.target.closest('[data-share-upload]');
   if (share) {
-    // Open the WhatsApp tab right away (pop-up blockers), then point it at the message once ready
-    const win = window.open('about:blank', '_blank');
     try {
       const r = await request('/api/admin/uploads', { method: 'POST', headers: { 'x-admin-key': password }, body: JSON.stringify({ id: share.dataset.shareUpload, action: 'share' }) });
-      if (win) win.location.href = r.whatsapp; else location.href = r.whatsapp;
-      toast('Folder shared ✅ — the WhatsApp message to the student is ready to send.');
+      toast(`Folder shared ✅ Not sent yet: ${r.email ? `<a class="btn btn--lime" href="${esc(r.email)}">Send by email ↗</a> · ` : ''}<a href="${esc(r.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp ↗</a>`, 600000);
       loadDrive();
-    } catch (err) { win?.close(); toast(esc(err.message)); }
+    } catch (err) { toast(esc(err.message)); }
   }
 });
 
