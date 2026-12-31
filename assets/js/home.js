@@ -30,3 +30,20 @@ document.addEventListener('click', (e) => {
 });
 
 render();
+
+// The lessons moved to their own page: old links to them still work.
+if (document.querySelector('#plans') && ['#book', '#hire', '#where', '#soon'].includes(location.hash)) location.replace(`/lessons${location.hash}`);
+
+// Phones: the order bar shows between the first button and the plans, and after them, never next to another order button.
+const bar = document.querySelector('[data-orderbar]');
+if (bar) {
+  const busy = new Set();
+  const watch = new IntersectionObserver((entries) => {
+    entries.forEach((e) => busy[e.isIntersecting ? 'add' : 'delete'](e.target));
+    bar.classList.toggle('is-on', !busy.size);
+  });
+  document.querySelectorAll('.va-hero .hero__cta, #plans, #contact, .va-upload-cta, .foot').forEach((el) => watch.observe(el));
+}
+
+// Computers have the room: the later plans show their full list.
+if (matchMedia('(min-width: 961px)').matches) document.querySelectorAll('.plan__more').forEach((d) => { d.open = true; });

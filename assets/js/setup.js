@@ -34,6 +34,8 @@ export function renderSetup() {
   }
   document.querySelectorAll('[data-language]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.language === setup.language)));
   document.querySelectorAll('[data-eye]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.eye === setup.eye)));
+  const w = setupWords(); // the choice stays visible when a card is closed
+  document.querySelectorAll('[data-now]').forEach((el) => { el.textContent = w[el.dataset.now] || (el.dataset.now === 'model' ? t('setup.navid') : ''); });
   document.querySelectorAll('[data-model]').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.model === (setup.model || 'navid')));
     const [name, hand] = b.textContent.split(' · '); // name on one line, playing hand below

@@ -24,6 +24,12 @@
   to = "/upload.html"
   status = 200
 
+# Lessons and personal coaching
+[[redirects]]
+  from = "/lessons"
+  to = "/lessons.html"
+  status = 200
+
 # Video analysis page
 [[redirects]]
   from = "/analysis"

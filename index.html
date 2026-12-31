@@ -32,13 +32,14 @@
       <a href="#example" data-i18n="nav.example">Example</a>
       <a href="#how" data-i18n="nav.how">How it works</a>
       <a href="#coach" data-i18n="nav.coach">Coach</a>
-      <a href="#lessons" data-i18n="nav.lessons">Lessons</a>
+      <a href="/lessons" data-i18n="nav.lessons">Lessons</a>
       <a href="#contact" data-i18n="contact.kicker">Contact</a>
       <div class="lang" role="group" aria-label="Language">
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="es" aria-pressed="false">ES</button>
         <button type="button" data-lang="lt" aria-pressed="false">LT</button>
       </div>
+      <a class="nav__me" href="/me" data-i18n-aria="nav.me" aria-label="My profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg><span data-i18n="nav.me">My profile</span></a>
       <a class="pill pill--white btn--arrow" href="#plans"><span data-i18n="nav.plans">See the plans</span><i aria-hidden="true">→</i></a>
     </nav>
   </header>
@@ -71,6 +72,14 @@
       </div>
     </section>
 
+    <!-- PROOF -->
+    <ul class="proof wrap">
+      <li><b>4.9 ★</b><span data-i18n="reviews.count">119 Google reviews · The Padel Project</span></li>
+      <li><b>24 h</b><span data-i18n="proof.time">Your analysis by email, after your video and payment</span></li>
+      <li><b>15+</b><span data-i18n="stats.coaching">years coaching</span></li>
+      <li><b>WPT</b><span data-i18n="stats.wpt">World Padel Tour competitor, 2023</span></li>
+    </ul>
+
     <!-- EXAMPLE CLIP -->
     <section id="example" class="va-clip wrap">
       <div class="va-clip__copy">
@@ -82,19 +91,54 @@
       <video class="va-clip__video" src="assets/video/vibora-analysis.mp4" poster="assets/img/vibora-analysis.jpg" width="720" height="1280" controls playsinline preload="none" data-autoclip data-i18n-aria="va.clip.aria"></video>
     </section>
 
-    <!-- ENERGY CHAIN: lights up in the order the body moves -->
-    <section class="chain wrap">
-      <div>
-        <h2 class="section-title" data-i18n-html="chain.title">Power starts<br />from the floor.</h2>
-        <p class="promo__text" data-i18n="chain.text"></p>
-      </div>
-      <ol class="chain__words" data-chain>
-        <li data-i18n="chain.1">Legs</li>
-        <li data-i18n="chain.2">Hips</li>
-        <li data-i18n="chain.3">Shoulders</li>
-        <li data-i18n="chain.4">Arm</li>
-        <li data-i18n="chain.5">Racket</li>
+    <!-- HOW -->
+    <section id="how" class="how wrap">
+      <h2 class="section-title" data-i18n="va.howKicker">How it works</h2>
+      <ol class="steps">
+        <li><b>1</b><h3 data-i18n="va.t1"></h3><p data-i18n="va.p1"></p></li>
+        <li><b>2</b><h3 data-i18n="va.t2"></h3><p data-i18n="va.p2"></p></li>
+        <li><b>3</b><h3 data-i18n="va.t3"></h3><p data-i18n="va.p3"></p></li>
       </ol>
+      <div class="hero__cta va-upload-cta">
+        <a class="btn btn--white btn--arrow" href="#plans"><span data-i18n="home.cta">Order your analysis</span><i aria-hidden="true">→</i></a>
+        <a class="place__link" href="/upload" data-i18n="up.placed">Ready? Start with your video</a>
+        <a class="place__link" href="/analysis#tips" data-i18n="va.tipsLink">How to film your video</a>
+      </div>
+    </section>
+
+    <!-- WHAT YOU RECEIVE: small examples of the three things every order gives -->
+    <section id="receive" class="where wrap">
+      <p class="kicker" data-i18n="rec.kicker">What you receive</p>
+      <h2 class="section-title" data-i18n-html="rec.title">One video.<br />Three things to use.</h2>
+      <div class="rec">
+        <article class="rec__item">
+          <div class="rec__pic" aria-hidden="true">
+            <p class="rec__shot">Víbora</p>
+            <p class="rec__line"><b data-i18n="rec.mistake">The mistake</b><span data-i18n="rec.m">Contact behind the body</span></p>
+            <p class="rec__line rec__line--fix"><b data-i18n="rec.fix">The fix</b><span data-i18n="rec.f">Get behind the ball first and meet it in front</span></p>
+            <p class="rec__line"><b data-i18n="rec.drill">The drill</b><span data-i18n="rec.d">Víbora to the side wall</span></p>
+          </div>
+          <h3 data-i18n="rec.t1">Your report</h3>
+          <p data-i18n="rec.p1"></p>
+          <a class="place__link" href="/report/demo-2" data-i18n="va.example">See an example report</a>
+        </article>
+        <article class="rec__item">
+          <div class="rec__pic rec__pic--chat" aria-hidden="true"><p class="rec__bubble" data-i18n-html="rec.msg"></p></div>
+          <h3 data-i18n="rec.t2">A message for your coach</h3>
+          <p data-i18n="rec.p2"></p>
+        </article>
+        <article class="rec__item">
+          <div class="rec__pic" aria-hidden="true">
+            <p class="rec__bar"><b>Víbora</b><i style="--a:.4;--b:.6"></i><span>6/10</span></p>
+            <p class="rec__bar"><b>Bandeja</b><i style="--a:.5;--b:.7"></i><span>7/10</span></p>
+            <p class="rec__bar"><b data-i18n="rec.volley">Volley</b><i style="--a:.5;--b:.8"></i><span>8/10</span></p>
+            <small data-i18n="rec.sample">Example</small>
+          </div>
+          <h3 data-i18n="rec.t3">Your player profile</h3>
+          <p data-i18n="rec.p3"></p>
+          <a class="place__link" href="/player/demo" data-i18n="rec.seeProfile">See an example profile</a>
+        </article>
+      </div>
     </section>
 
     <!-- PLANS -->
@@ -130,13 +174,14 @@
           <p class="plan__price"><b data-price>349</b> AED</p>
           <p class="plan__regular" data-regular hidden></p>
           <p class="plan__send" data-i18n="va.m.send"></p>
+          <details class="plan__more"><summary data-i18n="va.included">What’s included</summary>
           <ul class="plan__list">
             <li data-i18n="va.m.i1"></li>
             <li data-i18n="va.video"></li>
             <li data-i18n="va.m.i2"></li>
             <li data-i18n="va.m.i3"></li>
             <li data-i18n="va.m.i4"></li>
-          </ul>
+          </ul></details>
           <p class="plan__time" data-i18n="va.m.time"></p>
           <a class="btn btn--ghost btn--block" data-buy target="_blank" rel="noopener"><span>Pay with Ziina</span></a>
           <a class="place__link plan__mail" data-buy-mail href="mailto:navid@thepadelbeast.com" data-i18n="va.askMail">or request by email</a>
@@ -147,22 +192,19 @@
           <p class="plan__price"><b data-price>599</b> AED</p>
           <p class="plan__regular" data-regular hidden></p>
           <p class="plan__send" data-i18n="va.p.send"></p>
+          <details class="plan__more"><summary data-i18n="va.included">What’s included</summary>
           <ul class="plan__list">
             <li data-i18n="va.p.i1"></li>
             <li data-i18n="va.video"></li>
             <li data-i18n="va.p.i2"></li>
             <li data-i18n="va.p.i3"></li>
-          </ul>
+          </ul></details>
           <p class="plan__time" data-i18n="va.p.time"></p>
           <a class="btn btn--ghost btn--block" data-buy target="_blank" rel="noopener"><span>Pay with Ziina</span></a>
           <a class="place__link plan__mail" data-buy-mail href="mailto:navid@thepadelbeast.com" data-i18n="va.askMail">or request by email</a>
         </article>
       </div>
       <p class="offer"><span data-i18n="ask.wa">Questions? WhatsApp Navid:</span> <a class="place__link" data-wa="msg.video" href="https://wa.me/971561677227" target="_blank" rel="noopener">+971 56 167 7227</a></p>
-      <p class="va-examples">
-        <a class="btn btn--white btn--arrow" href="/report/demo-10"><span data-i18n="va.example">See an example report</span><i aria-hidden="true">→</i></a>
-        <a class="place__link" href="/player/demo" data-i18n="va.exampleProgress">See a player’s progress after 10 reports ↗</a>
-      </p>
     </section>
 
     <!-- YOUR SETUP: dominant eye and who to be compared with (setup.js fills the upload form with it) -->
@@ -170,8 +212,8 @@
       <p class="kicker" data-i18n="eye.kicker">Before you upload</p>
       <h2 class="section-title" data-i18n-html="setup.title">Three choices<br />make it yours.</h2>
       <div class="setup">
-        <div class="place setup__card">
-          <h3 data-i18n="up.eye">Your dominant eye</h3>
+        <details class="place setup__card">
+          <summary><h3 data-i18n="up.eye">Your dominant eye</h3><span class="setup__now" data-now="eye"></span></summary>
           <p data-i18n="setup.eyeText"></p>
           <svg class="eye__pic" viewBox="0 0 320 170" role="img" data-i18n-aria="eye.pic" aria-label="Two hand triangles: with the dominant eye the ball stays inside, with the other eye it jumps out">
             <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M80 34 L132 124 L28 124 Z" /><path d="M240 34 L292 124 L188 124 Z" /></g>
@@ -194,9 +236,9 @@
             </ol>
             <p class="eye__note" data-i18n="eye.note"></p>
           </details>
-        </div>
-        <div class="place setup__card">
-          <h3 data-i18n="up.model">Compare my shots with</h3>
+        </details>
+        <details class="place setup__card">
+          <summary><h3 data-i18n="up.model">Compare my shots with</h3><span class="setup__now" data-now="model"></span></summary>
           <p data-i18n="setup.modelText"></p>
           <div class="setup__picks" role="group" data-i18n-aria="up.model">
             <button class="setup__wide" type="button" data-model="navid" aria-pressed="true" data-i18n="up.model.navid">Navid’s model (recommended)</button>
@@ -208,29 +250,51 @@
             <button type="button" data-model="augsburger" aria-pressed="false" data-i18n="up.model.augsburger">Leo Augsburger · right-handed</button>
           </div>
           <p class="eye__note" data-i18n="setup.modelNote"></p>
-        </div>
-        <div class="place setup__card setup__card--full">
-          <h3 data-i18n="up.language">Language of my analysis</h3>
+        </details>
+        <details class="place setup__card setup__card--full">
+          <summary><h3 data-i18n="up.language">Language of my analysis</h3><span class="setup__now" data-now="language"></span></summary>
           <p data-i18n="setup.languageText"></p>
           <div class="setup__picks setup__picks--lang" role="group" data-i18n-aria="up.language" data-languages></div>
-        </div>
+        </details>
       </div>
       <p class="setup__saved" data-i18n="setup.saved"></p>
     </section>
 
-    <!-- HOW -->
-    <section id="how" class="how wrap">
-      <p class="kicker" data-i18n="va.howKicker">How it works</p>
-      <ol class="steps">
-        <li><b>1</b><h3 data-i18n="va.t1"></h3><p data-i18n="va.p1"></p></li>
-        <li><b>2</b><h3 data-i18n="va.t2"></h3><p data-i18n="va.p2"></p></li>
-        <li><b>3</b><h3 data-i18n="va.t3"></h3><p data-i18n="va.p3"></p></li>
-      </ol>
-      <div class="hero__cta va-upload-cta">
-        <a class="btn btn--white btn--arrow" href="#plans"><span data-i18n="home.cta">Order your analysis</span><i aria-hidden="true">→</i></a>
-        <a class="place__link" href="/upload" data-i18n="up.placed">Ready? Start with your video</a>
-        <a class="place__link" href="/analysis#tips" data-i18n="va.tipsLink">How to film your video</a>
+    <!-- ENERGY CHAIN: lights up in the order the body moves -->
+    <section class="chain wrap">
+      <div>
+        <h2 class="section-title" data-i18n-html="chain.title">Power starts<br />from the floor.</h2>
+        <p class="promo__text" data-i18n="chain.text"></p>
       </div>
+      <ol class="chain__words" data-chain>
+        <li data-i18n="chain.1">Legs</li>
+        <li data-i18n="chain.2">Hips</li>
+        <li data-i18n="chain.3">Shoulders</li>
+        <li data-i18n="chain.4">Arm</li>
+        <li data-i18n="chain.5">Racket</li>
+      </ol>
+    </section>
+
+    <!-- REVIEWS -->
+    <section id="reviews" class="reviews wrap">
+      <p class="kicker" data-i18n="reviews.kicker">What players say</p>
+      <div class="reviews__head">
+        <h2 class="section-title" data-i18n-html="reviews.title">Rated by the players<br />who train with Navid.</h2>
+        <a class="rating" href="https://maps.google.com/?cid=13575638450780959700" target="_blank" rel="noopener">
+          <b>4.9</b>
+          <span><i aria-hidden="true">★★★★★</i><small data-i18n="reviews.count">119 Google reviews · The Padel Project</small></span>
+        </a>
+      </div>
+      <p class="reviews__note" data-i18n="reviews.note">12 Google reviews mention Coach Navid by name. A few of them:</p>
+      <div class="quotes">
+        <figure class="quote"><blockquote>“Coach Navid is the best coach ever in terms of technicality and experience.”</blockquote><figcaption>Abdulla A. · ★★★★★ · Google</figcaption></figure>
+        <figure class="quote"><blockquote>“Coach Navid is very dedicated and eager to deliver the best practices to reach your padel goals.”</blockquote><figcaption>Saif A. · ★★★★★ · Google</figcaption></figure>
+        <figure class="quote"><blockquote>“Ask for Naveed, will take your game to the next level.”</blockquote><figcaption>Ridha A. H. · ★★★★★ · Google</figcaption></figure>
+        <figure class="quote"><blockquote>“A very good coach if you want to play an even higher level.”</blockquote><figcaption>Google reviewer · ★★★★★ · Google</figcaption></figure>
+        <figure class="quote"><blockquote>“…improve your gaming skill with G.O.A.T coach Navid…”</blockquote><figcaption>Shofikul R. · ★★★★★ · Google</figcaption></figure>
+        <figure class="quote"><blockquote>“…coach Navid, world class coach.”</blockquote><figcaption>A. A. · ★★★★★ · Google</figcaption></figure>
+      </div>
+      <p><a class="place__link" href="https://maps.google.com/?cid=13575638450780959700" target="_blank" rel="noopener" data-i18n="reviews.all">Read all reviews on Google ↗</a></p>
     </section>
 
     <!-- COACH -->
@@ -272,130 +336,27 @@
       </div>
     </section>
 
-    <!-- REVIEWS -->
-    <section id="reviews" class="reviews wrap">
-      <p class="kicker" data-i18n="reviews.kicker">What players say</p>
-      <div class="reviews__head">
-        <h2 class="section-title" data-i18n-html="reviews.title">Rated by the players<br />who train with Navid.</h2>
-        <a class="rating" href="https://maps.google.com/?cid=13575638450780959700" target="_blank" rel="noopener">
-          <b>4.9</b>
-          <span><i aria-hidden="true">★★★★★</i><small data-i18n="reviews.count">119 Google reviews · The Padel Project</small></span>
-        </a>
-      </div>
-      <p class="reviews__note" data-i18n="reviews.note">12 Google reviews mention Coach Navid by name. A few of them:</p>
-      <div class="quotes">
-        <figure class="quote"><blockquote>“Coach Navid is the best coach ever in terms of technicality and experience.”</blockquote><figcaption>Abdulla A. · ★★★★★ · Google</figcaption></figure>
-        <figure class="quote"><blockquote>“Coach Navid is very dedicated and eager to deliver the best practices to reach your padel goals.”</blockquote><figcaption>Saif A. · ★★★★★ · Google</figcaption></figure>
-        <figure class="quote"><blockquote>“Ask for Naveed, will take your game to the next level.”</blockquote><figcaption>Ridha A. H. · ★★★★★ · Google</figcaption></figure>
-        <figure class="quote"><blockquote>“A very good coach if you want to play an even higher level.”</blockquote><figcaption>Google reviewer · ★★★★★ · Google</figcaption></figure>
-        <figure class="quote"><blockquote>“…improve your gaming skill with G.O.A.T coach Navid…”</blockquote><figcaption>Shofikul R. · ★★★★★ · Google</figcaption></figure>
-        <figure class="quote"><blockquote>“…coach Navid, world class coach.”</blockquote><figcaption>A. A. · ★★★★★ · Google</figcaption></figure>
-      </div>
-      <p><a class="place__link" href="https://maps.google.com/?cid=13575638450780959700" target="_blank" rel="noopener" data-i18n="reviews.all">Read all reviews on Google ↗</a></p>
-    </section>
-
-    <!-- LESSONS -->
-    <section id="lessons" class="hero2 hero2--lessons wrap">
-      <div class="hero2__panel">
-        <img class="hero2__photo" src="assets/img/navid-portrait.jpg" alt="Coach Navid Fahandezh on court" data-i18n-alt="hero.alt" width="933" height="1400" loading="lazy" />
-        <img class="hero2__photo hero2__joints" src="assets/img/navid-joints.svg" alt="" aria-hidden="true" width="933" height="1400" />
-        <div class="hero2__copy">
-          <p class="hero2__hey" data-i18n="hero.hey">Hey, I'm Coach Navid</p>
-          <h2 class="display" data-i18n-html="hero.title">Padel<br />Lessons</h2>
-          <p class="hero2__where" data-i18n="hero.year">ABU DHABI · 2026</p>
-        </div>
-        <div class="hero2__side">
-          <p class="hero2__claim" data-i18n="hero.claim">Play smarter. Move better.</p>
-          <p class="hero2__lede" data-i18n-html="hero.lede"></p>
-          <div class="hero__cta">
-            <a class="btn btn--white btn--arrow" href="#book"><span data-i18n="hero.cta">Request a lesson</span><i aria-hidden="true">→</i></a>
-          </div>
-        </div>
-        <ol class="hero2__nums" data-i18n-aria="stats.aria">
-          <li><span>#01</span><b>20+</b> <em data-i18n="stats.years">years of competitive padel</em></li>
-          <li><span>#02</span><b>15+</b> <em data-i18n="stats.coaching">years coaching</em></li>
-          <li><span>#03</span><b>WPT</b> <em data-i18n="stats.wpt">World Padel Tour competitor, 2023</em></li>
-          <li><span>#04</span><b data-i18n="stats.oman">Oman</b> <em data-i18n="stats.omanText">national team coach</em></li>
-        </ol>
-      </div>
-      <div class="countries">
-        <p class="countries__label" data-i18n-html="countries.label">Lessons given in<br />6 countries</p>
-        <ul class="countries__list">
-          <li><span aria-hidden="true">🇪🇸</span><b data-i18n="country.es">SPAIN</b></li>
-          <li><span aria-hidden="true">🇦🇪</span><b data-i18n="country.ae">UAE</b></li>
-          <li><span aria-hidden="true">🇱🇹</span><b data-i18n="country.lt">LITHUANIA</b></li>
-          <li><span aria-hidden="true">🇴🇲</span><b data-i18n="country.om">OMAN</b></li>
-          <li><span aria-hidden="true">🇹🇷</span><b data-i18n="country.tr">TURKEY</b></li>
-          <li><span aria-hidden="true">🇵🇭</span><b data-i18n="country.ph">PHILIPPINES</b></li>
-        </ul>
+    <!-- QUESTIONS -->
+    <section id="faq" class="faq wrap">
+      <h2 class="section-title" data-i18n-html="faq.title">Before you order.</h2>
+      <div class="faq__list">
+        <details><summary data-i18n="faq.q1"></summary><p data-i18n-html="faq.a1"></p></details>
+        <details><summary data-i18n="faq.q2"></summary><p data-i18n-html="faq.a2"></p></details>
+        <details><summary data-i18n="faq.q3"></summary><p data-i18n-html="faq.a3"></p></details>
+        <details><summary data-i18n="faq.q4"></summary><p data-i18n-html="faq.a4"></p></details>
+        <details><summary data-i18n="faq.q5"></summary><p data-i18n-html="faq.a5"></p></details>
+        <details><summary data-i18n="faq.q6"></summary><p data-i18n-html="faq.a6"></p></details>
+        <details><summary data-i18n="faq.q7"></summary><p data-i18n-html="faq.a7"></p></details>
       </div>
     </section>
 
-    <!-- LESSONS ON REQUEST (the booking calendar is kept in git history) -->
-    <section id="book" class="request wrap">
-      <p class="kicker" data-i18n="req.kicker">Private coaching</p>
-      <h2 class="request__title" data-i18n-html="req.title">Availability<br />on request.</h2>
-      <p class="request__text" data-i18n="req.text"></p>
-      <div class="request__cta">
-        <a class="btn btn--white btn--arrow" data-wa="msg.lesson" href="mailto:navid@thepadelbeast.com" target="_blank" rel="noopener"><span data-i18n="req.cta">Request a lesson</span><i aria-hidden="true">→</i></a>
-        <a class="place__link" data-mail="msg.lesson" href="mailto:navid@thepadelbeast.com">navid@thepadelbeast.com</a>
+    <!-- IN PERSON: the full page is /lessons -->
+    <section id="lessons" class="where wrap">
+      <p class="kicker" data-i18n="ip.kicker">In person</p>
+      <div class="places places--slim">
+        <a class="place" href="/lessons"><h3 data-i18n="contact.lesson">Private lesson</h3><p data-i18n="ip.lesson"></p><span class="place__link" data-i18n="ip.more">See lessons →</span></a>
+        <a class="place" href="/lessons#hire"><h3 data-i18n="contact.hire">Personal coaching, worldwide</h3><p data-i18n="ip.hire"></p><span class="place__link" data-i18n="ip.moreHire">See coaching →</span></a>
       </div>
-    </section>
-
-    <!-- PERSONAL COACHING, WORLDWIDE -->
-    <section id="hire" class="where wrap">
-      <p class="kicker" data-i18n="hire.kicker">Personal coaching · worldwide</p>
-      <div class="promo">
-        <div>
-          <h2 class="section-title" data-i18n-html="hire.title">Hire me.<br />I’ll travel to you.</h2>
-          <p class="promo__text" data-i18n="hire.text"></p>
-          <p><a class="place__link" data-mail="msg.hire" href="mailto:navid@thepadelbeast.com">navid@thepadelbeast.com</a></p>
-        </div>
-        <a class="btn btn--white btn--arrow" data-mail="msg.hire" href="mailto:navid@thepadelbeast.com"><span data-i18n="hire.cta">Email Navid</span><i aria-hidden="true">→</i></a>
-      </div>
-    </section>
-
-    <!-- WHERE -->
-    <section id="where" class="where wrap">
-      <p class="kicker" data-i18n="where.kicker">where we play</p>
-      <h2 class="section-title" data-i18n-html="where.title">The Padel Project,<br />Musaffah.</h2>
-      <div class="gallery">
-        <img src="assets/img/club-courts.jpg" alt="Courts at The Padel Project, Musaffah" width="1100" height="825" loading="lazy" />
-        <img class="is-joints" src="assets/img/court-joints.jpg" alt="Player on court at The Padel Project, with joint lines like in Navid’s video analysis" width="982" height="1474" loading="lazy" />
-        <img src="assets/img/club-lounge.jpg" alt="Lounge at The Padel Project" width="825" height="1100" loading="lazy" />
-      </div>
-      <div class="places">
-        <article class="place">
-          <span class="place__city" data-i18n="where.city">musaffah · abu dhabi</span>
-          <h3>The Padel Project</h3>
-          <p data-i18n="where.text"></p>
-          <p><a class="place__link" href="https://maps.google.com/?cid=13575638450780959700" target="_blank" rel="noopener" data-i18n="where.map">Open in Google Maps ↗</a></p>
-        </article>
-        <article class="place">
-          <span class="place__city" data-i18n="where.hoursCity">Private lessons</span>
-          <h3 data-i18n="where.hoursTitle">On request</h3>
-          <p data-i18n="where.reqText"></p>
-        </article>
-      </div>
-    </section>
-
-    <!-- COMING SOON -->
-    <section id="soon" class="where wrap">
-      <p class="kicker" data-i18n="soon.kicker">coming soon</p>
-      <h2 class="section-title" data-i18n-html="soon.title">next stops<br />on tour.</h2>
-      <div class="places">
-        <article class="place place--soon">
-          <span class="place__city" data-i18n="soon.ltCity">lithuania · klaipeda &amp; palanga</span>
-          <h3 data-i18n="soon.ltTitle">Back for Christmas</h3>
-          <p data-i18n="soon.ltText"></p>
-        </article>
-        <article class="place place--soon">
-          <span class="place__city" data-i18n="soon.omCity">oman</span>
-          <h3 data-i18n="soon.omTitle">Padel Addicts</h3>
-          <p data-i18n="soon.omText"></p>
-        </article>
-      </div>
-      <p class="where__dates"><a class="place__link" data-wa="msg.tour" hidden target="_blank" rel="noopener" data-i18n="soon.cta">Get on the list on WhatsApp ↗</a></p>
     </section>
 
     <!-- CONTACT: each link opens a different ready-made message (contact.js) -->
@@ -405,8 +366,6 @@
       <p class="promo__text" data-i18n="contact.text"></p>
       <ul class="contacts">
         <li><b>Shot Improvement</b><span><a data-wa="msg.send.quick" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.send.quick" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
-        <li><b>Match Report <em class="plan__tag plan__tag--soon" data-i18n="va.soon.tag">Soon available</em></b><span><a data-wa="msg.soon.match" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.soon.match" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
-        <li><b>Progress Plan <em class="plan__tag plan__tag--soon" data-i18n="va.soon.tag">Soon available</em></b><span><a data-wa="msg.soon.progress" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.soon.progress" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
         <li><b data-i18n="contact.lesson">Private lesson</b><span><a data-wa="msg.lesson" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.lesson" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
         <li><b data-i18n="contact.hire">Personal coaching, worldwide</b><span><a data-wa="msg.hire" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.hire" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
         <li><b data-i18n="contact.question">A question</b><span><a data-wa="msg.question" hidden target="_blank" rel="noopener">WhatsApp ↗</a><a data-mail="msg.question" href="mailto:navid@thepadelbeast.com" data-i18n="contact.email">Email ↗</a></span></li>
@@ -414,6 +373,8 @@
       <p class="contacts__direct"><a class="place__link" data-wa="msg.question" href="https://wa.me/971561677227" target="_blank" rel="noopener">+971 56 167 7227</a> <a class="place__link" data-mail="msg.question" href="mailto:navid@thepadelbeast.com">navid@thepadelbeast.com</a></p>
       <p class="contacts__note" data-i18n-html="contact.va.note"></p>
     </section>
+    <!-- phones: the order button stays in reach -->
+    <div class="orderbar" data-orderbar><span data-from></span><a class="btn btn--lime" href="#plans" data-i18n="home.cta">Order your analysis</a></div>
   </main>
 
   <footer class="foot wrap">
@@ -424,7 +385,8 @@
     </a>
     <p data-i18n-html="foot.text"></p>
     <p class="foot__links">
-      <a href="/me">My profile</a>
+      <a href="/me" data-i18n="nav.me">My profile</a>
+      <a href="/lessons" data-i18n="nav.lessons">Lessons</a>
       <a data-wa="msg.question" hidden target="_blank" rel="noopener">WhatsApp</a>
       <a data-mail="msg.question" href="mailto:navid@thepadelbeast.com">navid@thepadelbeast.com</a>
       <a href="https://instagram.com/navidff" target="_blank" rel="noopener">Instagram @navidff</a>
