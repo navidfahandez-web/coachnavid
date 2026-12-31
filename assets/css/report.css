@@ -145,6 +145,9 @@ a.rp__time:hover { background: var(--accent); color: #fff; }
 
 /* ---------- players' login (me.html) ---------- */
 .me { max-width: 520px; padding: 48px 0 80px; }
+.me [hidden] { display: none !important; }
+.me__show { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.me__show input { width: 18px; height: 18px; margin: 0; }
 .me__box { margin-top: 22px; display: grid; gap: 12px; }
 .me__box .pill { justify-self: start; background: transparent; color: var(--ink); cursor: pointer; }
 

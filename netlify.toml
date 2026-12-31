@@ -39,7 +39,7 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
-# Players' login (WhatsApp code)
+# Players' login (WhatsApp number + password)
 [[redirects]]
   from = "/me"
   to = "/me.html"

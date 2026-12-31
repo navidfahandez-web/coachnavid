@@ -103,14 +103,21 @@ function renderLessons() {
   if (lessons.some((l) => l.status === 'processing' || l.status === 'pdf')) pollTimer = setTimeout(loadPlayer, 4000);
 }
 
-// Opens WhatsApp with the player's private profile link already typed; Navid checks it and sends it
-function accessLink() {
-  const url = `${location.origin}/player/${player.token}`;
-  const text = digits(player.phone).startsWith('370')
-    ? `Sveiki, ${player.firstName}! Tai jūsų asmeninis žaidėjo profilis: ${url}\n\nJame rasite savo ataskaitas, pažangą ir kitą tikslą. Išsaugokite šią nuorodą ir niekam jos nesiųskite.`
-    : `Hi ${player.firstName}! This is your private player profile: ${url}\n\nYou will find your reports, your progress and your next focus there. Save the link and keep it for yourself.`;
-  return `https://wa.me/${digits(player.phone)}?text=${encodeURIComponent(text)}`;
+// Makes a one-time link where the player chooses a password, and opens WhatsApp with it already typed;
+// Navid checks it and sends it. Also the way back in for a player who forgot the password.
+async function sendAccess() {
+  const tab = window.open('', '_blank'); // opened on the tap itself, or phones block it
+  try {
+    const r = await request('/api/admin/player-access', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: player.phone, firstName: player.firstName, lastName: player.lastName }) });
+    const text = digits(player.phone).startsWith('370')
+      ? `Sveiki, ${player.firstName}! Čia jūsų žaidėjo profilis. Atidarykite šią nuorodą ir susikurkite slaptažodį: ${r.url}\n\nVėliau prisijunkite adresu ${location.origin}/me su savo WhatsApp numeriu ir slaptažodžiu. Nuoroda galioja ${r.days} dienas, niekam jos nesiųskite.`
+      : `Hi ${player.firstName}! This is for your player profile. Open this link and choose your password: ${r.url}\n\nNext time, log in at ${location.origin}/me with your WhatsApp number and your password. The link works for ${r.days} days. Please don't share it.`;
+    const wa = `https://wa.me/${digits(player.phone)}?text=${encodeURIComponent(text)}`;
+    if (tab) tab.location.href = wa; else location.href = wa;
+    if (!player.token) loadPlayer().catch(() => {});
+  } catch (err) { tab?.close(); toast(esc(err.message)); }
 }
+document.addEventListener('click', (e) => { if (e.target.closest('[data-access]')) sendAccess(); });
 
 async function loadPlayer() {
   const r = await request(`/api/admin/lessons?phone=${encodeURIComponent(phone)}`, { headers });
@@ -121,7 +128,7 @@ async function loadPlayer() {
   $('[data-phone]').textContent = player.phone;
   $('[data-links]').innerHTML = `
     ${player.token ? `<a class="btn btn--ghost" href="/player/${esc(player.token)}" target="_blank" rel="noopener">📈 Progress page ↗</a>` : ''}
-    ${player.token ? `<a class="btn btn--lime" href="${accessLink()}" target="_blank" rel="noopener">📲 Send access link</a>` : ''}
+    ${player.token || player.firstName ? '<button class="btn btn--lime" type="button" data-access>📲 Send login link</button>' : ''}
     <a class="btn btn--ghost" href="/admin/glasswall?phone=${encodeURIComponent(player.phone)}">＋ GlassWall</a>
     <a class="btn btn--ghost" href="https://wa.me/${digits(player.phone)}" target="_blank" rel="noopener">WhatsApp ↗</a>`;
   $('[data-ai-info]').textContent = !r.ai.summarize ? '⚠️ Add ANTHROPIC_API_KEY in Netlify to create summaries.'

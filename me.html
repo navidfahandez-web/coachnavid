@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>My reports · Coach Navid</title>
+  <meta name="referrer" content="no-referrer" />
+  <title>My profile · Coach Navid</title>
   <meta name="theme-color" content="#121212" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,31 +23,35 @@
     <nav class="nav__links"><a class="pill" href="/analysis">Video analysis</a></nav>
   </header>
   <main class="wrap me">
-    <p class="kicker">My reports</p>
+    <p class="kicker">My profile</p>
     <h1 class="rp__title">Your reports &amp; progress.</h1>
 
     <div class="panel me__box" data-saved hidden>
       <p>Welcome back, <b data-name></b>!</p>
-      <a class="btn btn--lime btn--block" data-open>Open my reports →</a>
+      <a class="btn btn--lime btn--block" data-open>Open my profile →</a>
       <button class="pill" type="button" data-logout>Not you? Log out</button>
     </div>
 
-    <form class="panel form me__box" data-step="phone" novalidate>
-      <p class="panel__sub field--full">Enter the WhatsApp number you sent your videos from. We’ll send you a 6-digit code — no password needed.</p>
-      <label class="field field--full">WhatsApp number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" value="+971 " required /></label>
-      <p class="form__error field--full" data-error hidden></p>
-      <button class="btn btn--lime" type="submit">Send me a code</button>
+    <form class="panel form me__box" data-step="login" novalidate>
+      <p class="panel__sub field--full">Log in with your WhatsApp number and your password.</p>
+      <label class="field field--full">WhatsApp number<input name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="+971 50 123 4567" required /></label>
+      <label class="field field--full">Password<input name="password" type="password" autocomplete="current-password" required /></label>
+      <label class="me__show field--full"><input type="checkbox" data-show /> Show password</label>
+      <p class="form__error field--full" data-error role="alert" hidden></p>
+      <button class="btn btn--lime" type="submit">Open my profile</button>
     </form>
 
-    <form class="panel form me__box" data-step="code" hidden novalidate>
-      <p class="panel__sub field--full">If this number has reports, a code is on its way on WhatsApp. It works for 10 minutes.</p>
-      <label class="field field--full">6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></label>
-      <p class="form__error field--full" data-error hidden></p>
-      <button class="btn btn--lime" type="submit">Open my reports</button>
-      <button class="pill field--full" type="button" data-back>← Use another number</button>
+    <form class="panel form me__box" data-step="setup" hidden novalidate>
+      <p class="panel__sub field--full">Hi <b data-setup-name></b>! Choose a password for your player profile. Only you will know it.</p>
+      <label class="field field--full">Your user (WhatsApp number)<input name="phone" type="tel" autocomplete="username" readonly /></label>
+      <label class="field field--full">New password (at least 8 characters)<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+      <label class="field field--full">Write it again<input name="again" type="password" autocomplete="new-password" required /></label>
+      <label class="me__show field--full"><input type="checkbox" data-show /> Show password</label>
+      <p class="form__error field--full" data-error role="alert" hidden></p>
+      <button class="btn btn--lime" type="submit">Save and open my profile</button>
     </form>
 
-    <p class="note">No code? Coach Navid can send you your reports and PDFs directly on WhatsApp.</p>
+    <p class="note" data-help>First time here, or forgot your password? <a data-ask target="_blank" rel="noopener">Ask Coach Navid for your link on WhatsApp</a>.</p>
   </main>
 </body>
 </html>
