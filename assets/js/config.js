@@ -31,9 +31,17 @@ export const LAUNCH_OFFER = {
   },
 };
 
+// What can be bought today, by plan:
+//   'open'     normal order
+//   'preorder' can be ordered now, the analysis starts when it opens
+//   'soon'     not for sale yet: the button becomes "Tell me when it opens" (payment links are ignored)
+export const STATUS = { quick: 'preorder', match: 'soon', progress: 'soon' };
+
 // What a customer pays today, and where the button goes.
 export function currentPlan(key) {
   const plan = ANALYSIS[key];
   const deal = LAUNCH_OFFER.active ? LAUNCH_OFFER.plans[key] : null;
-  return deal ? { ...plan, ...deal, regular: plan.price } : plan;
+  const status = STATUS[key] ?? 'open';
+  const now = { ...plan, ...(deal ? { ...deal, regular: plan.price } : {}), status };
+  return status === 'soon' ? { ...now, link: '' } : now;
 }

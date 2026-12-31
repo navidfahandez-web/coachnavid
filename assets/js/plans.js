@@ -26,20 +26,25 @@ export function renderPlans() {
     else if (plan.regular) regular.textContent = t('va.offer.regular', { price: plan.regular });
     const btn = card.querySelector('[data-buy]');
     const label = btn.querySelector('span');
-    const ask = t(plan.regular ? 'va.offer.askText' : 'va.askText', { plan: plan.name, price: plan.price });
-    card.querySelector('[data-buy-mail]').href = mailLink(t('va.askSubject', { plan: plan.name }), ask);
-    if (plan.link) {
-      btn.href = plan.link;
-      label.textContent = t('va.pay');
-    } else {
-      btn.href = waLink(ask);
-      label.textContent = t('va.ask');
-    }
+    const soon = plan.status === 'soon';
+    const pre = plan.status === 'preorder';
+    const words = { plan: plan.name, price: plan.price };
+    const ask = t(soon ? 'va.soon.askText' : pre ? 'va.pre.askText' : plan.regular ? 'va.offer.askText' : 'va.askText', words);
+    const mail = card.querySelector('[data-buy-mail]');
+    mail.href = mailLink(t(soon ? 'va.soon.subject' : pre ? 'va.pre.subject' : 'va.askSubject', words), ask);
+    mail.textContent = t(soon ? 'va.soon.mail' : pre ? 'va.pre.mail' : 'va.askMail');
+    card.classList.toggle('place--soon', soon);
+    const tag = card.querySelector('[data-status]');
+    tag.hidden = !soon && !pre;
+    tag.textContent = soon ? t('va.soon.tag') : pre ? t('va.pre.tag') : '';
+    btn.href = plan.link || waLink(ask);
+    label.textContent = t(soon ? 'va.soon.btn' : plan.link ? (pre ? 'va.pre.pay' : 'va.pay') : pre ? 'va.pre.btn' : 'va.ask');
   });
 
   document.querySelectorAll('[data-offer]').forEach((el) => { el.hidden = !LAUNCH_OFFER.active; });
   document.querySelectorAll('[data-from]').forEach((el) => {
-    el.textContent = t('va.from', { price: Math.min(...Object.keys(ANALYSIS).map((k) => currentPlan(k).price)) });
+    const onSale = Object.keys(ANALYSIS).map(currentPlan).filter((p) => p.status !== 'soon');
+    el.textContent = t(onSale.some((p) => p.status === 'open') ? 'va.from' : 'va.pre.from', { price: Math.min(...onSale.map((p) => p.price)) });
   });
 
   // No online payment yet: the first step is a WhatsApp or email request.

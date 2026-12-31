@@ -182,7 +182,10 @@ document.addEventListener('click', (e) => {
 // Names and today's prices come from config.js
 for (const key of Object.keys(ANALYSIS)) {
   const p = currentPlan(key);
-  $(`[name=plan] option[value="${key}"]`).textContent = `${p.name} · AED ${[p, ...Object.values(p.packs ?? {})].map((x) => x.price).join(' / ')}`;
+  const option = $(`[name=plan] option[value="${key}"]`);
+  option.textContent = `${p.name} · AED ${[p, ...Object.values(p.packs ?? {})].map((x) => x.price).join(' / ')}`;
+  // Not open yet: only for people Navid sends a direct link to (/upload?plan=match)
+  if (p.status === 'soon' && new URLSearchParams(location.search).get('plan') !== key) option.remove();
 }
 
 // Preselect the plan from ?plan=match
