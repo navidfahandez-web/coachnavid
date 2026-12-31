@@ -157,6 +157,15 @@ function schema(kind) {
 // Used only if the coaching guide can't be read (normally ctx.method = NAVID_METHOD from learn.mjs)
 const FALLBACK_METHOD = `Coach Navid's method: there is NO "no man's land" — that zone is the TRANSITION AREA and it is taught at every level. A player may stand on the line in the transition area as long as the ball he played before allows it; being closer puts the opponent under pressure to find space and play a good ball, otherwise the player on the line punishes him with a transition shot. Never write "no man's land" and never advise simply to avoid that zone — judge whether the previous ball allowed the player to be there.`;
 
+// Navid's own tactics rules (31 Dec 2026, all levels). Used when watching (pass 1) and when writing (pass 2).
+export const TACTICS = `BACK OF THE COURT: difficult ball (late, far, low, close to the glass, no balance) = a straight ball: simple, low and safe, not a lob, and stay back. Easy ball (in balance, with space) = a lob. Never advise a lob on a difficult ball.
+GOING TO THE NET: only after a deep lob, a chiquita, or a straight ball that passes the opponents. After any other ball, or a short lob, stay back.
+SERVE (not needed at level 1, where the player may stay back): serve, go up, split step when they return, first volley deep, then cover the net and the middle. If the split step or the first volley is the problem, train exactly this.
+RETURN: low risk, because a missed return is a free point. If possible to the server, who is still moving to the net. Play the first 2-3 balls low, then look for the lob.
+AFTER THE OPPONENTS' BANDEJA: play again to the player who hit it, with a chiquita or a straight block. If the partner leaves space, use that space, or play a second lob.
+AFTER YOUR OWN SHORT LOB: go to the side fence on your own side, out of the line of the smash, ready to run for the smash and ready for a fake smash or a fast víbora to the corner, which is only blocked.
+PLAYING TO THE FENCE: only when the opponents' ball allows it and the player has the angle. Without the angle, play deep.`;
+
 function prompt(r, ctx) {
   const lang = languageName(r.lang);
   const kind = KINDS[r.kind];
@@ -190,6 +199,9 @@ ${r.kind === 'match' ? '- A 3-week plan: one week per fix, 2-3 sessions each, us
   net — e.g. a high lob, a slow ball when out of position) and REMOVE time (from the opponent: a fast lob so he can't
   prepare the smash or a comfortable bandeja, a lob down the line because the distance is shorter, moving in and playing
   closer so there is less time between shots). Explain fixes in these terms when time is the reason ("you gave him time…").
+- Navid's TACTICS RULES, for every level. Judge the student's decisions with them, and never give advice that goes against
+  them, also when another text here says something different. Use a rule only when that situation was really seen:
+${TACTICS.split('\n').map((l) => `  · ${l}`).join('\n')}
 - Navid: TIMING is everything — the right moment to squeeze the fingers slightly at contact (his real-life exercise:
   a high five that makes a sound). And the CONTACT POINT: hitting with the sweet spot is mandatory at every level.
   When a mistake comes from late/early timing or a bad contact point, say so explicitly in the fix.
@@ -330,6 +342,8 @@ ${guide.slice(0, 80).map((g) => `- [${g.area}${g.shot && g.shot !== 'general' ? 
 Name a moment after one of these when it fits.
 ` : ''}
 List every clear moment in THIS FILE where the student makes an error that costs or risks the point, or does something notably good.
+In a MATCH also judge the student's DECISIONS with Coach Navid's tactics rules (a wrong choice is an error only if you clearly see it and it costs or risks the point; a right choice is a good moment):
+${TACTICS}
 In a TRAINING video there are no points: judge each repetition on technique, in Navid's order — the choice of shot for that ball, footwork and body position before the hit (behind the ball, side-on), timing, contact point (in front of the body, sweet spot), and recovery after the shot. A moment is a repetition that clearly shows an error (say what it would cost in a match) or a model repetition. Give the second of contact.
 Every training repetition gets a "tip": the one thing that would make it better, even when it is already good — there is always a next step.
 Times count from 0:00 of this file. Describe literally what happens at that second — the coach will jump to it and must see exactly that.
