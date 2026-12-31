@@ -6,10 +6,11 @@
 //   mark { id, ok }             Navid's own yes/no on a clip (no = hidden everywhere)
 //   trim { source, duration }   set a video's real length and remove moments after its end
 //   block-source { source }     a video that can't be trusted: hide all its clips
+//   repair                      make duplicate clip ids unique + reset clips with a mixed-up check (no AI)
 //   run                         restart the job runner
 import { requireAdmin, json } from '../lib/auth.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
-import { PROS, JOBS, STATUS, VIDEOS, PLAYERS, profileKey, playerByName, youtubeId, embedInfo, addJobs, kick, sec } from '../lib/pros.mjs';
+import { PROS, JOBS, STATUS, VIDEOS, PLAYERS, profileKey, playerByName, youtubeId, embedInfo, addJobs, kick, sec, repairClips } from '../lib/pros.mjs';
 
 export default async (req) => {
   const denied = await requireAdmin(req);
@@ -53,6 +54,17 @@ export default async (req) => {
     await updateJSON(VIDEOS, (all) => { all[source] = { ...all[source], blocked: true }; }, {});
     const n = await updateJSON(PROS, (list) => { let k = 0; for (const c of list) if (c.source === source && c.navid !== 'ok') { c.verified = false; c.blocked = true; k += 1; } return k; }, []);
     return json({ ok: true, hidden: n });
+  }
+  if (body.action === 'repair') {
+    const before = await readJSON(PROS, []);
+    await updateJSON('pros/clips-before-repair', (x) => { x.clips ??= before; x.at ??= new Date().toISOString(); }, {}); // first copy is kept
+    const out = await updateJSON(PROS, (list) => repairClips(list), [], 12);
+    for (const p of PLAYERS) { // the best clips named in a technique profile follow their new id
+      const ids = new Map(out.renamed.filter((r) => r.player === p.name).map((r) => [r.from, r.to]));
+      if (!ids.size || !(await readJSON(profileKey(p.id), null))) continue;
+      await updateJSON(profileKey(p.id), (x) => { for (const s of x.shots ?? []) s.best = (s.best ?? []).map((id) => ids.get(id) ?? id); }, {});
+    }
+    return json({ ok: true, ...out });
   }
   if (body.action === 'mark' && body.id) {
     const ok = Boolean(body.ok);

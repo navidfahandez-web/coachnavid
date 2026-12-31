@@ -33,6 +33,36 @@ export const PLAYERS = [
 ];
 export const playerByName = (name) => PLAYERS.find((p) => p.name === name || p.id === name || p.full === name);
 
+// Two players can be found at the same second of one video, so the player is part of the clip id
+export const clipId = (source, player, t) => `${source}-${playerByName(player)?.id ?? player.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Math.round(t * 10)}`;
+export const sameClip = (a, b) => a.id === b.id && a.player === b.player;
+export const isCreditError = (err) => err.status === 402 || err.status === 429 || /credit|quota|billing|exhausted/i.test(err.message);
+
+// One-time clean-up of the clips saved before ids had the player in them (no AI). Changes `list` in place:
+// a second clip with the same id gets a new one, and a clip that got its twin's answers (the looping check
+// left it with dozens of tries) goes back to unchecked. Navid's own marks are never touched.
+export function repairClips(list) {
+  const seen = new Set(), renamed = [], reset = [];
+  for (const c of list) {
+    if ((c.verifyTries ?? 0) > 2 && !c.navid) {
+      const t = Number(c.id.match(/-(\d+)$/)?.[1]) / 10; // the time it was found at
+      if (c.shotListed !== undefined) { c.shot = c.shotListed; c.phases = c.phasesListed ?? {}; }
+      if (c.timed && Number.isFinite(t)) { c.time = fmt(t); c.end = fmt(t + 1.2); }
+      for (const k of ['verified', 'checkedAt', 'blind', 'details', 'timed', 'recheck', 'verifyError', 'verifyTries', 'shotListed', 'phasesListed']) delete c[k];
+      reset.push(c.id);
+    }
+    if (seen.has(c.id)) {
+      const from = c.id;
+      const base = clipId(c.source, c.player, Number(from.match(/-(\d+)$/)?.[1] ?? 0) / 10);
+      c.id = base;
+      for (let n = 2; seen.has(c.id) || list.some((x) => x !== c && x.id === c.id); n++) c.id = `${base}-${n}`;
+      renamed.push({ player: c.player, from, to: c.id });
+    }
+    seen.add(c.id);
+  }
+  return { renamed, reset };
+}
+
 const VERIFY_MODELS = ['gemini-3.8-flash', 'gemini-3.1-pro-preview'];
 const S = (d) => ({ type: 'STRING', description: d });
 export const sec = (t) => String(t ?? '').split(':').map(Number).reduce((a, b) => a * 60 + b, 0);
@@ -198,6 +228,7 @@ export const addJobs = (jobs, front = false) => updateJSON(JOBS, (q) => {
     // already listed: keep its progress, move it to the end (so verify/profile run after new videos)
     q.splice(q.indexOf(same), 1);
     const merged = { ...same, ...j, refine: Boolean(same.refine || j.refine) };
+    delete merged.max; delete merged.checked; // asked again: count from zero
     if (front) q.unshift(merged); else q.push(merged);
   }
 }, []);
