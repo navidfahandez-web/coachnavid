@@ -1,6 +1,7 @@
 // Background: make (or remake) the PDF of a published report — { ref }. Called by publish with the admin key.
 import { isAdmin } from '../lib/auth.mjs';
 import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
+import { owns, readPlayer } from '../lib/players.mjs';
 import { createReportPdf } from '../lib/report-pdf.mjs';
 
 const digits = (p) => String(p ?? '').replace(/\D/g, '');
@@ -13,7 +14,9 @@ export default async (req) => {
   if (!r) return new Response('Not found', { status: 404 });
   try {
     // earlier Match Reports of this player, for the "+1 last time" changes
-    const index = (await readJSON('reports/index', [])).filter((x) => x.status === 'published' && x.phone === digits(r.student.phone) && x.ref !== ref && x.publishedAt < r.publishedAt)
+    const [player, uploads] = [await readPlayer(r.student.phone), await readJSON('uploads/list', [])];
+    const own = (ref) => owns(player, uploads.find((u) => u.ref === ref)); // never the scores of another person on the same number
+    const index = !own(ref) ? [] : (await readJSON('reports/index', [])).filter((x) => x.status === 'published' && x.phone === digits(r.student.phone) && x.ref !== ref && x.publishedAt < r.publishedAt && own(x.ref))
       .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
     const earlier = [];
     for (const x of index) { const e = await readJSON(`reports/by-ref/${x.ref}`); if (e) earlier.push(e); }

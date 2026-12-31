@@ -1,6 +1,7 @@
 // Report builder: coachnavid.com/admin/report?ref=VA0001
 import { request } from './api.js';
-import { AREAS, DRILLS, KINDS, areaScore, SHOTS } from '../../shared/report.js';
+import { AREAS, KINDS, areaScore, maxItems, SHOTS } from '../../shared/report.js';
+import { ALL_DRILLS, MISTAKES, drillsFor, findDrill } from '../../shared/drills.js';
 import { LANGUAGES } from '../../shared/languages.js';
 
 const $ = (s) => document.querySelector(s);
@@ -37,22 +38,46 @@ function fileOptions(kind, selected) {
     list.map((f) => `<option value="${esc(f.id)}" ${f.id === selected ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
 }
 
-const drillOptions = (selected) => `<option value="">Pick from your drill library…</option>` +
-  AREAS.map((a) => `<optgroup label="${esc(a.en)}">${DRILLS.filter((d) => d.area === a.id)
-    .map((d) => `<option ${d.name === selected ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</optgroup>`).join('');
+const drillOption = (d, selected) => `<option value="${esc(d.name)}" ${d.name === selected ? 'selected' : ''}>${esc(d.name)}${d.draft ? ' (draft)' : ''}</option>`;
+const drillOptions = (selected, shot = '') => `<option value="">Pick from your drill library…</option>` +
+  (drillsFor(shot).length ? `<optgroup label="★ For this shot">${drillsFor(shot).map((d) => drillOption(d, selected)).join('')}</optgroup>` : '') +
+  AREAS.map((a) => `<optgroup label="${esc(a.en)}">${ALL_DRILLS.filter((d) => d.area === a.id && !drillsFor(shot).includes(d))
+    .map((d) => drillOption(d, selected)).join('')}</optgroup>`).join('');
+
+const shotOptions = (selected) => `<option value="">Which shot?</option>` +
+  AREAS.map((a) => `<optgroup label="${esc(a.en)}">${a.shots.map((x) => `<option value="${x.id}" ${x.id === selected ? 'selected' : ''}>${esc(x.en)}</option>`).join('')}</optgroup>`).join('');
+
+// Common mistakes of the chosen shot: one tap fills in the error, the fix and the drill
+const mistakeButtons = (shot, i) => (MISTAKES[shot] ?? []).map((m, n) => `<button type="button" class="pill" data-mistake="${n}" data-for="${i}">${esc(m[0])}${findDrill(m[2])?.draft ? ' <small>draft</small>' : ''}</button>`).join('');
+
+// Shot Improvement: Navid rates each shot 1–10, so the player sees it grow from report to report
+function renderRatings() {
+  const kind = val('kind') || report.kind;
+  const box = $('[data-ratings]');
+  box.hidden = kind !== 'quick';
+  if (box.hidden) return;
+  const shots = [...new Set([...document.querySelectorAll('[data-k=shot]')].map((x) => x.value).filter(Boolean))];
+  const old = Object.fromEntries([...box.querySelectorAll('[data-rate]')].map((x) => [x.dataset.rate, x.value]));
+  const score = (id) => old[id] ?? report.shotRatings?.find((x) => x.shot === id)?.score ?? '';
+  box.innerHTML = shots.length ? `<b>Rate the shot</b> <small class="note">1 to 10 for how it looks today. The player sees it grow with every report.</small>
+    ${shots.map((id) => `<label class="rb__rate"><span>${esc(SHOTS.find((x) => x.id === id)?.en)}</span><input type="number" min="1" max="10" step="1" data-rate="${id}" value="${esc(score(id))}" /></label>`).join('')}`
+    : '<small class="note">Choose the shot of each error to rate it and to see its drills first.</small>';
+}
 
 function renderKind() {
   const kind = val('kind') || report.kind;
   const spec = KINDS[kind];
   $('[data-scores-box]').hidden = !spec.scores;
   $('[data-weeks-box]').hidden = !spec.weeks;
-  $('[data-items-title]').textContent = kind === 'match' ? 'Top 3 fixes' : '3 key errors';
+  $('[data-items-title]').textContent = kind === 'match' ? 'Top 3 fixes' : report.shots > 1 ? `Key errors: 3 for each of the ${report.shots} shots` : '3 key errors';
   $('[data-media-title]').textContent = kind === 'match' ? 'Voice-over video (≈10 min on their key moments)' : 'Voice note';
 
-  const items = Array.from({ length: spec.items }, (_, i) => report.items[i] ?? {});
+  const items = Array.from({ length: maxItems(kind, report.shots) }, (_, i) => report.items[i] ?? {});
   $('[data-items]').innerHTML = items.map((it, i) => `
     <fieldset class="rb__item" data-item="${i}">
       <legend>${i + 1}</legend>
+      <label class="field">Shot <select data-k="shot">${shotOptions(it.shot)}</select></label>
+      <div class="rb__mistakes" data-mistakes>${mistakeButtons(it.shot, i)}</div>
       <div class="rb__row">
         <label class="field rb__time">Time <input data-k="time" value="${esc(it.time)}" placeholder="3:12" /></label>
         <label class="field rb__time" title="Where the clip of this fix starts. Empty = 1 second before the time.">Clip from <input data-k="clipStart" value="${esc(it.clipStart ?? '')}" placeholder="auto" /></label>
@@ -63,12 +88,13 @@ function renderKind() {
       <label class="field">What happens <textarea data-k="detail" rows="2" placeholder="What you see in the clip and why it costs points.">${esc(it.detail)}</textarea></label>
       <label class="field">The fix <textarea data-k="fix" rows="2" placeholder="Your cue — how to do it right.">${esc(it.fix)}</textarea></label>
       <div class="rb__row">
-        <label class="field">Drill <select data-drill>${drillOptions(it.drillName)}</select></label>
+        <label class="field">Drill <select data-drill>${drillOptions(it.drillName, it.shot)}</select></label>
         <label class="field">Drill name <input data-k="drillName" value="${esc(it.drillName)}" /></label>
       </div>
       <label class="field">How to do the drill <textarea data-k="drillHow" rows="2">${esc(it.drillHow)}</textarea></label>
       <p><button type="button" class="pill" data-compare-pro="${i}" title="Opens this moment next to a pro's shot, both in slow motion">🎾 Compare with a pro ↗</button></p>
     </fieldset>`).join('');
+  renderRatings();
 
   $('[data-scores]').innerHTML = AREAS.map((a) => {
     const s = report.scores?.[a.id] ?? {};
@@ -205,6 +231,7 @@ function renderAi() {
     : ai.status === 'failed' ? `⚠️ ${ai.error}`
     : ai.status === 'ready' ? `✅ Draft filled in below (${ai.model}, ${new Date(ai.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}). Check every timestamp, score and fix before publishing.`
     : 'The AI watches the student’s video with your framework and fills in this report for you to check.';
+  if (report.shots > 1 && ai.status !== 'running') $('[data-ai-status]').textContent += ` This order has ${report.shots} shots: the AI watches one video at a time and fills in all the boxes again, so write down the first shot before you run the next video.`;
   const notes = $('[data-ai-notes]');
   const checks = ai.checks ?? [];
   const missed = (ai.parts ?? []).filter((p) => p.failed);
@@ -321,7 +348,7 @@ function collect() {
   return {
     kind: val('kind'), lang: val('lang'), headline: val('headline'), summary: val('summary'),
     strengths: val('strengths'), closing: val('closing'), videoFileId: val('videoFileId'), mediaFileId: val('mediaFileId'),
-    items, weeks, scores,
+    items, weeks, scores, shotRatings: [...document.querySelectorAll('[data-rate]')].map((x) => ({ shot: x.dataset.rate, score: x.value })),
     showBreakdown: document.querySelector('[data-show-bd]') ? document.querySelector('[data-show-bd]').checked : report.showBreakdown === true,
     voiceLines: document.querySelector('[data-voice-line]') ? [...document.querySelectorAll('[data-voice-line]')].map((t) => t.value.trim()) : undefined,
   };
@@ -346,15 +373,33 @@ form().addEventListener('input', (e) => {
   }
 });
 form().addEventListener('change', (e) => {
+  if (e.target.matches('[data-k=shot]')) {
+    const box = e.target.closest('[data-item]');
+    box.querySelector('[data-mistakes]').innerHTML = mistakeButtons(e.target.value, box.dataset.item);
+    box.querySelector('[data-drill]').innerHTML = drillOptions(box.querySelector('[data-k=drillName]').value, e.target.value);
+    renderRatings();
+  }
   if (e.target.name === 'kind') {
     report = { ...report, ...collect() }; // keep what's typed while switching
     renderKind();
   }
   if (e.target.matches('[data-drill]')) {
-    const d = DRILLS.find((x) => x.name === e.target.value);
+    const d = findDrill(e.target.value);
     const box = e.target.closest('[data-item]');
     if (d) { box.querySelector('[data-k=drillName]').value = d.name; box.querySelector('[data-k=drillHow]').value = d.how; }
   }
+});
+form().addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mistake]');
+  if (!b) return;
+  const box = b.closest('[data-item]');
+  const set = (k, v) => { box.querySelector(`[data-k=${k}]`).value = v; };
+  const [mistake, cue, drill] = MISTAKES[box.querySelector('[data-k=shot]').value][Number(b.dataset.mistake)];
+  if (box.querySelector('[data-k=fix]').value.trim() && !confirm('This replaces the error, the fix and the drill of this box. Continue?')) return;
+  set('title', mistake); set('fix', cue); set('drillName', drill); set('drillHow', findDrill(drill)?.how ?? '');
+  box.querySelector('[data-drill]').value = drill;
+  dirty = true;
+  $('[data-saved]').textContent = 'Unsaved changes';
 });
 form().addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -371,13 +416,13 @@ $('[data-reload]').addEventListener('click', async () => {
   } catch (err) { toast(esc(err.message)); }
 });
 $('[data-publish]').addEventListener('click', async () => {
-  if (!confirm('Publish this report? The student’s Drive folder will be shared (view only) so the videos play on the report page.')) return;
+  if (!confirm(`Publish this report? The student’s Drive folder will be shared (view only) so the videos play on the report page.${report.publishedAt ? '' : ' The student gets the email with the link right away.'}`)) return;
   try {
     const r = await api('POST', '/publish', collect());
     report = r.report;
     dirty = false;
     const send = [r.email && `<a class="btn btn--lime" href="${esc(r.email)}">Send by email ↗</a>`, `<a href="${esc(r.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp ↗</a>`].filter(Boolean).join(' · ');
-    toast(`Published ✅ Not sent yet: ${send}${r.email ? '' : ' (no email address on this upload)'} · <a href="${esc(r.url)}" target="_blank" rel="noopener">Open report ↗</a> · The PDF is being made — in about a minute it’s on the report page and in admin (PDF ↓ / Send PDF on WhatsApp).`, 600000);
+    toast(`Published ✅ ${r.mailed ? 'Email sent to the student. Send again: ' : 'Not sent yet: '}${send}${r.profile === 'check' ? ' · ⚠️ This phone number already has a profile with another email: check it on the admin page' : ''}${r.email ? '' : ' (no email address on this upload)'} · <a href="${esc(r.url)}" target="_blank" rel="noopener">Open report ↗</a> · The PDF is being made — in about a minute it’s on the report page and in admin (PDF ↓ / Send PDF on WhatsApp).`, 600000);
     $('[data-publish]').textContent = 'Update & send again ↗';
   } catch (err) { toast(esc(err.message)); }
 });

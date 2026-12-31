@@ -534,6 +534,7 @@ body::before { opacity: .12; }
 @media (max-width: 640px) {
   .nav .lockup__text, .nav .lockup__rule { display: none; }
   .nav .pill { padding: 6px 6px 6px 14px; font-size: 13px; }
+  .nav .pill:not(.btn--arrow) { padding: 7px 14px; }
   .nav__links { gap: 10px; }
 }
 

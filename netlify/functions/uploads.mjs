@@ -9,6 +9,7 @@
 //   Once paid: email + WhatsApp to Navid, confirmation email to the customer.
 //   GET  /api/admin/uploads                  (admin) list
 //   POST /api/admin/uploads    { id, action: 'paid' } (admin) → Navid saw the money in Ziina
+//   POST /api/admin/uploads    { id, action: 'link' } (admin) → same person: this email may open the profile of that phone number
 //   POST /api/admin/uploads    { id, action: 'share' } (admin) → view link + email and WhatsApp message for the student
 import { randomBytes } from 'node:crypto';
 import { json, requireAdmin } from '../lib/auth.mjs';
@@ -17,6 +18,7 @@ import { SITE_URL, createFolder, folderUrl, listFolder, rootFolder, shareFolder,
 import { alertCoach } from '../lib/whatsapp.mjs';
 import { EMAIL, mailTo, reportMessage, waTo } from '../lib/deliver.mjs';
 import { mailCoach, mailCustomer } from '../lib/mail.mjs';
+import { linkEmail } from '../lib/players.mjs';
 import { createPayment, paymentState, ziinaOn } from '../lib/ziina.mjs';
 import { currentPlan } from '../../assets/js/config.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
@@ -73,6 +75,14 @@ async function tell(u, jobs) {
   }
 }
 
+// Opens the player's profile for this email; '' when the number already has a profile with another email.
+async function openProfile(u, confirmed = false) {
+  const player = await linkEmail(u, { confirmed });
+  await updateJSON(KEY, (list) => { const x = list.find((y) => y.id === u.id); if (x) x.profile = player ? 'linked' : 'check'; }, []);
+  if (!player) await logActivity({ kind: 'failed', text: `Order ${u.ref}: this phone number already has a player profile without the email ${u.email}. If it is the same person, press “Same person” on the order.` });
+  return player ? `${SITE_URL}/player/${player.token}` : '';
+}
+
 // Moves the order to its new payment state once; only the first call sends the messages.
 async function setPayment(id, payment, byNavid = false) {
   const u = await updateJSON(KEY, (list) => {
@@ -82,12 +92,13 @@ async function setPayment(id, payment, byNavid = false) {
     return { ...x };
   }, []);
   if (!u) return;
-  if (byNavid) return tell(u, { 'confirmation to the customer': () => mailCustomer(u) });
+  const profile = u.payment === 'paid' && u.email ? await openProfile(u).catch((err) => { console.error(`${u.ref} profile: ${err.message}`); return ''; }) : '';
+  if (byNavid) return tell(u, { 'confirmation to the customer': () => mailCustomer(u, profile) });
   const again = u.payment === 'paid' && u.claimedAt; // they said so before, now Ziina confirms it
   await tell(u, {
     'email to Navid': () => mailCoach(u, `${again ? 'Payment confirmed' : 'New order'} ${u.ref}: ${u.itemName}, AED ${u.amount}`, `🎾 ${again ? 'Payment confirmed' : 'New order'} ${u.ref}\n\n${orderText(u)}`),
     'WhatsApp to Navid': () => alertCoach(`New order ${u.ref} from ${u.firstName} ${u.lastName} (${u.itemName}, AED ${u.amount}, ${u.payment === 'paid' ? 'paid' : 'check the payment'})`, `🎾 New order ${u.ref}\n\n${orderText(u)}`),
-    'confirmation to the customer': () => mailCustomer(u),
+    'confirmation to the customer': () => mailCustomer(u, profile),
   });
 }
 
@@ -135,6 +146,10 @@ export default async (req) => {
       if (!u) return json({ error: 'Upload not found.' }, 404);
       if (b.action === 'paid') { // Navid saw the money in Ziina
         if (u.status === 'uploaded' && u.payment) await setPayment(u.id, 'paid', true);
+        return json({ ok: true });
+      }
+      if (b.action === 'link') { // Navid knows this is the same person
+        if (u.email) await openProfile(u, true);
         return json({ ok: true });
       }
       if (b.action !== 'share') return json({ error: 'Unknown action.' }, 400);

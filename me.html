@@ -23,35 +23,51 @@
     <nav class="nav__links"><a class="pill" href="/analysis">Video analysis</a></nav>
   </header>
   <main class="wrap me">
-    <p class="kicker">My profile</p>
-    <h1 class="rp__title">Your reports &amp; progress.</h1>
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button><button type="button" data-lang="lt">LT</button></div>
+    <p class="kicker" data-t="kicker">My profile</p>
+    <h1 class="rp__title" data-t="title">Your orders, reports and progress.</h1>
 
     <div class="panel me__box" data-saved hidden>
-      <p>Welcome back, <b data-name></b>!</p>
-      <a class="btn btn--lime btn--block" data-open>Open my profile →</a>
-      <button class="pill" type="button" data-logout>Not you? Log out</button>
+      <p><span data-t="back">Welcome back,</span> <b data-name></b></p>
+      <a class="btn btn--lime btn--block" data-open data-t="open">Open my profile</a>
+      <button class="pill" type="button" data-logout data-t="logout">Not you? Log out</button>
     </div>
 
-    <form class="panel form me__box" data-step="login" novalidate>
-      <p class="panel__sub field--full">Log in with your WhatsApp number and your password.</p>
-      <label class="field field--full">WhatsApp number<input name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="+971 50 123 4567" required /></label>
-      <label class="field field--full">Password<input name="password" type="password" autocomplete="current-password" required /></label>
-      <label class="me__show field--full"><input type="checkbox" data-show /> Show password</label>
+    <form class="panel form me__box" data-step="link" novalidate>
+      <p class="panel__sub field--full" data-t="linkIntro">Type the email of your order. We send your private link there. No password needed.</p>
+      <label class="field field--full"><span data-t="email">Email of your order</span><input name="email" type="email" inputmode="email" autocomplete="email" required /></label>
       <p class="form__error field--full" data-error role="alert" hidden></p>
-      <button class="btn btn--lime" type="submit">Open my profile</button>
+      <button class="btn btn--lime" type="submit" data-t="linkSend">Send me my link</button>
     </form>
+
+    <div class="panel me__box" data-sent hidden role="status">
+      <h3 data-t="sentTitle">Check your email</h3>
+      <p><span data-t="sent">If this address has a profile, the link arrives in a minute. Look in spam too:</span> <b data-sent-to></b></p>
+      <button class="pill" type="button" data-again data-t="other">Use another email</button>
+    </div>
+
+    <details class="me__more" data-more>
+      <summary data-t="pass">I have a password</summary>
+      <form class="panel form me__box" data-step="login" novalidate>
+        <label class="field field--full"><span data-t="phone">WhatsApp number</span><input name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="+971 50 123 4567" required /></label>
+        <label class="field field--full"><span data-t="password">Password</span><input name="password" type="password" autocomplete="current-password" required /></label>
+        <label class="me__show field--full"><input type="checkbox" data-show /> <span data-t="show">Show password</span></label>
+        <p class="form__error field--full" data-error role="alert" hidden></p>
+        <button class="btn btn--ghost" type="submit" data-t="open">Open my profile</button>
+      </form>
+    </details>
 
     <form class="panel form me__box" data-step="setup" hidden novalidate>
-      <p class="panel__sub field--full">Hi <b data-setup-name></b>! Choose a password for your player profile. Only you will know it.</p>
-      <label class="field field--full">Your user (WhatsApp number)<input name="phone" type="tel" autocomplete="username" readonly /></label>
-      <label class="field field--full">New password (at least 8 characters)<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
-      <label class="field field--full">Write it again<input name="again" type="password" autocomplete="new-password" required /></label>
-      <label class="me__show field--full"><input type="checkbox" data-show /> Show password</label>
+      <p class="panel__sub field--full"><b data-setup-name></b>, <span data-t="setup">choose a password for your player profile. Only you will know it.</span></p>
+      <label class="field field--full"><span data-t="phone">WhatsApp number</span><input name="phone" type="tel" autocomplete="username" readonly /></label>
+      <label class="field field--full"><span data-t="newPass">New password (at least 8 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+      <label class="field field--full"><span data-t="again">Write it again</span><input name="again" type="password" autocomplete="new-password" required /></label>
+      <label class="me__show field--full"><input type="checkbox" data-show /> <span data-t="show">Show password</span></label>
       <p class="form__error field--full" data-error role="alert" hidden></p>
-      <button class="btn btn--lime" type="submit">Save and open my profile</button>
+      <button class="btn btn--lime" type="submit" data-t="save">Save and open my profile</button>
     </form>
 
-    <p class="note" data-help>First time here, or forgot your password? <a data-ask target="_blank" rel="noopener">Ask Coach Navid for your link on WhatsApp</a>.</p>
+    <p class="note" data-help><span data-t="help">No email from us, or another question?</span> <a data-ask target="_blank" rel="noopener" data-t="ask">Message Coach Navid on WhatsApp</a></p>
   </main>
 </body>
 </html>

@@ -435,7 +435,7 @@ ${moments.map((m) => `${m.id} · ${m.time} · ${m.kind} · ${m.area}/${m.shot} �
   }
   draft.items = (draft.items ?? []).map((it) => {
     const m = moments.find((x) => x.id === it.moment) ?? pool[0];
-    return { ...it, time: m.time, seen_at_time: m.what_happens };
+    return { ...it, time: m.time, seen_at_time: m.what_happens, shot: m.shot };
   });
   draft.player_identified = draft.player_identified || who;
   return { draft, model, moments, setting, parts: partLog, duration };
@@ -454,7 +454,7 @@ export function draftToReport(r, d) {
   return {
     ...r,
     headline: d.headline ?? '', summary: d.summary ?? '', strengths: d.strengths ?? '', closing: d.closing ?? '',
-    items: (d.items ?? []).map((i) => ({ time: i.time ?? '', confirmed: false, title: i.title ?? '', detail: i.detail ?? '', fix: i.fix ?? '', drillName: drill(i.drill).name, drillHow: drill(i.drill).how })),
+    items: (d.items ?? []).map((i) => ({ shot: SHOTS.some((s) => s.id === i.shot) ? i.shot : '', time: i.time ?? '', confirmed: false, title: i.title ?? '', detail: i.detail ?? '', fix: i.fix ?? '', drillName: drill(i.drill).name, drillHow: drill(i.drill).how })),
     scores: KINDS[r.kind].scores ? scores : r.scores,
     weeks: KINDS[r.kind].weeks ? (d.weeks ?? []).slice(0, 3) : r.weeks,
     // for the fitness program (shared/fitness.js MOVES → exercises)

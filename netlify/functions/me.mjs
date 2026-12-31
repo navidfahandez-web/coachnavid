@@ -1,4 +1,6 @@
-// "My profile" login for players: WhatsApp number + a password only they know.
+// "My profile" for players. The easy way: their email → we send their private link there.
+//   POST /api/me/link    { email, lang }      → always { ok: true }; the email only goes out when that address has a profile
+// The second way: WhatsApp number + a password only they know.
 //   POST /api/admin/player-access { phone, firstName?, lastName? } (Navid) → { url } one-time link to choose the password
 //   POST /api/me/setup   { setup }            → { firstName, phone } (is this link still good?)
 //   POST /api/me/setup   { setup, password }  → saves the password, { playerToken }
@@ -11,7 +13,10 @@ import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'nod
 import { promisify } from 'node:util';
 import { json, requireAdmin } from '../lib/auth.mjs';
 import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
-import { ensurePlayer, readPlayer } from '../lib/players.mjs';
+import { ensurePlayer, playersByEmail, readPlayer } from '../lib/players.mjs';
+import { EMAIL } from '../lib/deliver.mjs';
+import { mailProfile } from '../lib/mail.mjs';
+import { SITE_URL } from '../lib/google.mjs';
 import { sendLoginCode } from '../lib/whatsapp.mjs';
 
 const CODE_MINUTES = 10;
@@ -101,6 +106,29 @@ async function login(phone, password) {
   return json({ playerToken: player.token, firstName: player.firstName });
 }
 
+const MAX_LINKS_PER_HOUR = 3;
+async function sendLink(b) {
+  const email = String(b.email ?? '').trim().toLowerCase();
+  if (email.length > 120 || !EMAIL.test(email)) return json({ error: 'Please enter a valid email address.', code: 'email' }, 400);
+  const work = async () => {
+    const players = await playersByEmail(email);
+    if (!players.length) return;
+    const allowed = await updateJSON(`login-link/${sha(email)}`, (x) => {
+      x.at = (x.at ?? []).filter((t) => Date.now() - t < 3600e3);
+      if (x.at.length >= MAX_LINKS_PER_HOUR) return false;
+      x.at.push(Date.now());
+      return true;
+    }, {});
+    if (allowed) await mailProfile(email, players.map((p) => ({ name: p.firstName, url: `${SITE_URL}/player/${p.token}` })), b.lang);
+  };
+  // Same answer after the same time, so nobody can find out who is a customer
+  await Promise.all([
+    Promise.race([work().catch(async (err) => { console.error(`profile link: ${err.message}`); await logActivity({ kind: 'failed', text: `A player asked for their profile link and the email was not sent: ${err.message}` }); }), new Promise((r) => setTimeout(r, 4000))]),
+    new Promise((r) => setTimeout(r, 4000)),
+  ]);
+  return json({ ok: true });
+}
+
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const { pathname } = new URL(req.url);
@@ -108,6 +136,7 @@ export default async (req) => {
   let b = {};
   try { b = await req.json(); } catch { return json({ error: 'Invalid request' }, 400); }
   if (!b || typeof b !== 'object') return json({ error: 'Invalid request' }, 400);
+  if (pathname.endsWith('/link')) return sendLink(b);
   if (pathname.endsWith('/setup')) return setPassword(b);
   const phone = phoneOf(b.phone);
   if (!/^\d{8,15}$/.test(phone)) return json({ error: 'Please enter your WhatsApp number with country code.', code: 'phone' }, 400);
@@ -154,4 +183,4 @@ export default async (req) => {
   return json({ error: 'Not found' }, 404);
 };
 
-export const config = { path: ['/api/me/login', '/api/me/setup', '/api/me/code', '/api/me/verify', '/api/admin/player-access'] };
+export const config = { path: ['/api/me/link', '/api/me/login', '/api/me/setup', '/api/me/code', '/api/me/verify', '/api/admin/player-access'] };

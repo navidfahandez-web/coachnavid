@@ -76,3 +76,33 @@
 @media (min-width: 721px) { .pf .pl__tiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } .pf .pl__tile:last-child:nth-child(odd) { grid-column: auto; } }
 .pf-fold > summary { cursor: pointer; font: 700 18px var(--head); padding: 13px 0; border-block: 1px solid var(--line-soft); }
 .pf-fold[open] > summary { margin-bottom: 14px; }
+
+/* my shots + my orders */
+.ps { display: grid; gap: 12px; margin-top: 16px; }
+.ps__shot { border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.ps__shot summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 18px; align-items: center; padding: 18px 20px; cursor: pointer; list-style: none; }
+.ps__shot summary::-webkit-details-marker { display: none; }
+.ps__shot summary > b { font: 700 19px/1.2 var(--head); letter-spacing: -.02em; }
+.ps__score { font: 700 24px/1 var(--head); white-space: nowrap; }
+.ps__score small { font-size: 13px; color: var(--muted); }
+.ps__score em { font: 700 14px var(--mono); color: var(--up); margin-left: 8px; }
+.ps__score em.is-down { color: var(--danger); }
+.ps__steps { display: flex; align-items: flex-end; gap: 4px; height: 36px; }
+.ps__steps i { width: 7px; border-radius: 3px 3px 0 0; background: rgba(243, 242, 234, .22); }
+.ps__steps i:last-child { background: var(--accent); }
+.ps__shot ol { margin: 0; padding: 0 20px 0 42px; display: grid; gap: 14px; }
+.ps__shot li::marker { color: var(--accent); font-weight: 700; }
+.ps__shot li p { margin: 4px 0 0; color: var(--ink-2); }
+.pf .ps__drill { font-size: 14px; }
+.ps__links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 18px 20px 20px; }
+.po { list-style: none; margin: 0 0 18px; padding: 0; }
+.po__row { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.po__row small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.po__state { justify-self: start; font: 600 13px/1.2 var(--mono); padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line-soft); color: var(--ink-2); }
+.is-analysis .po__state { border-color: var(--accent); color: var(--ink); }
+.is-pay .po__state, .is-checking .po__state { border-color: #ffc24b; color: #ffc24b; }
+.is-ready .po__state { border-color: var(--up); color: var(--up); }
+@media (max-width: 640px) {
+  .ps__shot summary { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; } .ps__steps { grid-row: 1 / 3; grid-column: 2; } .ps__score { grid-row: 2; }
+  .po__row { grid-template-columns: minmax(0, 1fr) auto; } .po__state { grid-column: 1 / -1; }
+}

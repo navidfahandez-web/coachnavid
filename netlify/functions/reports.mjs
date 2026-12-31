@@ -3,17 +3,19 @@
 //   PUT  /api/admin/reports/:ref          (admin) save the draft
 //   POST /api/admin/reports/:ref/publish  (admin) publish: share the folder, return the email and WhatsApp message for the student
 //   GET  /api/report/:token               the student's report (drafts only with the admin key, for preview)
+//                                         a second link (coachToken) shows the same report for the student's coach, without profile or history
 //   GET  /api/player/:token               a player's progress: every published report, scores over time
 //   GET  /api/admin/players               (admin) all players with reports
 import { randomBytes } from 'node:crypto';
 import { isAdmin, json, requireAdmin } from '../lib/auth.mjs';
 import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
-import { listFolder, shareFolder } from '../lib/google.mjs';
+import { folderUrl, listFolder, shareFolder } from '../lib/google.mjs';
 import { SITE_URL } from '../lib/google.mjs';
-import { ensurePlayer as savePlayer, externalKey, playerKey, playerTokenKey } from '../lib/players.mjs';
-import { AREAS, KINDS, areaScore, kindForPlan } from '../../shared/report.js';
+import { ensurePlayer as savePlayer, externalKey, linkEmail, owns, playerKey, playerTokenKey } from '../lib/players.mjs';
+import { AREAS, KINDS, SHOTS, areaScore, kindForPlan, maxItems } from '../../shared/report.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
 import { reportMessage } from '../lib/deliver.mjs';
+import { mailReport } from '../lib/mail.mjs';
 import { canAnalyze } from '../lib/video-ai.mjs';
 
 const UPLOADS = 'uploads/list';
@@ -34,9 +36,23 @@ function scoreAverage(scores) {
 }
 
 // Every player (by phone number) gets one private progress link.
-async function ensurePlayer(r) {
-  return (await savePlayer(r.student)).token;
+async function ensurePlayer(r, u) {
+  if (!u.email) return savePlayer(r.student);
+  const player = await linkEmail(u); // null: the number belongs to a profile with another email, Navid decides in admin
+  await updateJSON(UPLOADS, (list) => { const x = list.find((y) => y.ref === u.ref); if (x) x.profile = player ? 'linked' : 'check'; }, []);
+  return player;
 }
+
+// The link for the student's own coach (older reports get theirs the first time they are opened).
+async function coachToken(r) {
+  if (r.coachToken) return r.coachToken;
+  const t = await updateJSON(reportKey(r.ref), (x) => { x.coachToken ??= randomBytes(16).toString('hex'); return x.coachToken; }, {});
+  await updateJSON(tokenKey(t), (x) => { Object.assign(x, { ref: r.ref, coach: true }); }, {});
+  return t;
+}
+
+// Where an order stands, in the player's words
+const orderState = (u) => (u.reportToken || u.sharedAt ? 'ready' : u.payment === 'waiting' ? 'pay' : ['claimed', 'later'].includes(u.payment) ? 'checking' : 'analysis');
 
 // Published reports of one player, oldest first.
 async function playerReports(phone) {
@@ -53,12 +69,12 @@ async function playerReports(phone) {
 function blankReport(u) {
   const kind = kindForPlan(u.plan);
   return {
-    ref: u.ref, token: randomBytes(16).toString('hex'), kind, plan: u.plan,
+    ref: u.ref, token: randomBytes(16).toString('hex'), kind, plan: u.plan, shots: u.shots ?? 1,
     lang: isLanguage(u.language) ? u.language : digits(u.phone).startsWith('370') ? 'lt' : 'en', status: 'draft',
     student: { firstName: u.firstName, lastName: u.lastName, phone: u.phone },
     folderId: u.folderId, studentNotes: u.notes ?? '',
     headline: '', summary: '', strengths: '', closing: '',
-    items: [], scores: {}, weeks: [], videoFileId: null, mediaFileId: null,
+    items: [], shotRatings: [], scores: {}, weeks: [], videoFileId: null, mediaFileId: null,
     createdAt: new Date().toISOString(), updatedAt: null, publishedAt: null,
   };
 }
@@ -67,11 +83,17 @@ function blankReport(u) {
 // A field left out of the save keeps its stored value (a partial save must never wipe the draft).
 function sanitize(r, given) {
   const b = { ...given };
-  for (const k of ['kind', 'lang', 'headline', 'summary', 'strengths', 'closing', 'items', 'weeks', 'videoFileId', 'mediaFileId']) if (!(k in b)) b[k] = r[k];
+  for (const k of ['kind', 'lang', 'headline', 'summary', 'strengths', 'closing', 'items', 'shotRatings', 'weeks', 'videoFileId', 'mediaFileId']) if (!(k in b)) b[k] = r[k];
   const keepScores = !('scores' in b);
   const kind = KINDS[b.kind] ? b.kind : r.kind;
   const spec = KINDS[kind];
-  const items = (Array.isArray(b.items) ? b.items : []).slice(0, spec.items).map((i) => ({
+  const limit = maxItems(kind, r.shots);
+  const shotId = (v) => (SHOTS.some((s) => s.id === v) ? v : '');
+  const rated = new Set();
+  const shotRatings = (Array.isArray(b.shotRatings) ? b.shotRatings : []).map((x) => ({ shot: shotId(x?.shot), score: Math.round(Number(x?.score)) }))
+    .filter((x) => x.shot && x.score >= 1 && x.score <= 10 && !rated.has(x.shot) && rated.add(x.shot)).slice(0, 6);
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, limit).map((i) => ({
+    shot: shotId(i?.shot),
     time: line(i?.time, 12), confirmed: i?.confirmed === true || i?.confirmed === 'true', clipStart: line(i?.clipStart, 12), clipLen: Number(i?.clipLen) > 0 ? Math.min(8, Number(i.clipLen)) : null, title: line(i?.title), detail: str(i?.detail, 600),
     fix: str(i?.fix, 600), drillName: line(i?.drillName, 80), drillHow: str(i?.drillHow, 600),
   }));
@@ -95,24 +117,28 @@ function sanitize(r, given) {
   return {
     ...r, kind, lang: isLanguage(b.lang) ? b.lang : 'en',
     headline: line(b.headline, 140), summary: str(b.summary, 1500), strengths: str(b.strengths, 800), closing: str(b.closing, 800),
-    items, scores: keepScores ? r.scores ?? {} : scores, weeks, videoFileId: fileId(b.videoFileId), mediaFileId: fileId(b.mediaFileId),
+    items, shotRatings, scores: keepScores ? r.scores ?? {} : scores, weeks, videoFileId: fileId(b.videoFileId), mediaFileId: fileId(b.mediaFileId),
     // one voice-over line per fix (spoken in Navid's Higgsfield voice, then laid on the fix clip)
     // Navid's choice: show the AI's shot breakdown (marked pictures) on the student's report
     showBreakdown: 'showBreakdown' in b ? b.showBreakdown === true : r.showBreakdown === true,
-    voiceLines: (Array.isArray(b.voiceLines) ? b.voiceLines : r.voiceLines ?? []).slice(0, spec.items).map((t) => str(t, 300)),
+    voiceLines: (Array.isArray(b.voiceLines) ? b.voiceLines : r.voiceLines ?? []).slice(0, limit).map((t) => str(t, 300)),
     updatedAt: new Date().toISOString(),
   };
 }
 
 const saveReport = async (r) => {
-  await updateJSON(reportKey(r.ref), (x) => { Object.keys(x).forEach((k) => delete x[k]); Object.assign(x, r); }, {});
+  await updateJSON(reportKey(r.ref), (x) => { const keep = x.coachToken; Object.keys(x).forEach((k) => delete x[k]); Object.assign(x, r, keep ? { coachToken: keep } : {}); }, {});
   await updateJSON(tokenKey(r.token), (x) => { x.ref = r.ref; }, {});
 };
 
 // What the student's page needs (no phone number, no folder id).
 async function publicView(r) {
-  const index = await readJSON(INDEX, []);
-  const earlier = index.filter((x) => x.status === 'published' && x.ref !== r.ref && x.phone === digits(r.student.phone) &&
+  const uploads = await readJSON(UPLOADS, []);
+  const upload = (ref) => uploads.find((u) => u.ref === ref);
+  const player = await readJSON(playerKey(digits(r.student.phone)));
+  const mine = owns(player, upload(r.ref)); // else this phone number belongs to somebody else's profile
+  const index = mine ? await readJSON(INDEX, []) : [];
+  const earlier = index.filter((x) => x.status === 'published' && x.ref !== r.ref && x.phone === digits(r.student.phone) && owns(player, upload(x.ref)) &&
     (!r.publishedAt || x.publishedAt < r.publishedAt)).sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
   const history = [];
   for (const x of earlier.slice(-6)) {
@@ -120,13 +146,21 @@ async function publicView(r) {
     if (e) history.push({ token: e.token, kind: e.kind, headline: e.headline, publishedAt: e.publishedAt, scores: e.scores });
   }
   const { student, folderId, studentNotes, ai, clips, ...rest } = r; // ai notes and raw clips are for Navid only
-  const player = await readJSON(playerKey(digits(student.phone)));
   // the shot breakdown pictures, only when Navid ticked "show on the student's report"
   const breakdown = r.showBreakdown && ai?.breakdown?.length ? ai.breakdown.map((s) => ({
     index: s.index, time: s.time, title: s.title,
     phases: s.phases.map((p) => ({ name: p.name, time: p.time, caption: p.caption, img: `/api/report-frame?token=${r.token}&img=${encodeURIComponent(p.img.split('/').pop())}&v=${encodeURIComponent(ai.breakdownAt ?? '')}` })),
   })) : null;
-  return { ...rest, breakdown, student: { firstName: student.firstName, lastName: student.lastName }, history, playerToken: player?.token ?? null };
+  return { ...rest, breakdown, student: { firstName: student.firstName, lastName: student.lastName }, history, playerToken: mine ? player?.token ?? null : null,
+    coachToken: r.status === 'published' ? await coachToken(r) : null };
+}
+
+// The same report for the student's own coach: nothing that leads to the profile or to older reports.
+async function coachView(r, token) {
+  const v = await publicView(r);
+  for (const k of ['token', 'coachToken', 'playerToken', 'pdfFileId', 'voiceLines', 'plan', 'closing']) delete v[k];
+  const own = (img) => img.replace(`token=${r.token}`, `token=${token}`);
+  return { ...v, history: [], coachView: true, breakdown: v.breakdown?.map((s) => ({ ...s, phases: s.phases.map((p) => ({ ...p, img: own(p.img) })) })) ?? null };
 }
 
 export default async (req, context) => {
@@ -139,7 +173,7 @@ export default async (req, context) => {
     const pointer = await readJSON(tokenKey(token));
     const r = pointer && await readJSON(reportKey(pointer.ref));
     if (!r || (r.status !== 'published' && !isAdmin(req))) return json({ error: 'Report not found.' }, 404);
-    return json(await publicView(r));
+    return json(pointer.coach ? await coachView(r, token) : await publicView(r));
   }
 
   if (pathname.startsWith('/api/player/')) {
@@ -147,16 +181,24 @@ export default async (req, context) => {
     const pointer = /^[a-f0-9]{32}$/.test(token) && await readJSON(playerTokenKey(token));
     if (!pointer) return json({ error: 'Player not found.' }, 404);
     const player = await readJSON(playerKey(pointer.phone));
-    const reports = await playerReports(pointer.phone);
+    const uploads = (await readJSON(UPLOADS, [])).filter((u) => digits(u.phone) === pointer.phone);
+    const allowed = (ref) => owns(player, uploads.find((u) => u.ref === ref));
+    const reports = (await playerReports(pointer.phone)).filter((r) => allowed(r.ref));
     // what the player told us on the upload form (their newest upload that has it)
-    const mine = (await readJSON(UPLOADS, [])).filter((u) => digits(u.phone) === pointer.phone && u.status !== 'started').reverse();
+    const mine = uploads.filter((u) => u.status !== 'started' && owns(player, u)).reverse();
     return json({
       firstName: player.firstName, lastName: player.lastName,
-      dominantEye: mine.find((u) => u.dominantEye)?.dominantEye ?? '', model: mine.find((u) => u.model)?.model ?? '', plan: mine[0]?.plan ?? '',
+      dominantEye: mine.find((u) => u.dominantEye)?.dominantEye ?? '', model: mine.find((u) => u.model)?.model ?? '', plan: mine[0]?.plan ?? '', lang: mine[0]?.site ?? '',
+      orders: mine.map((u) => ({
+        ref: u.ref, item: u.itemName || u.planName, amount: u.amount ?? null, at: u.uploadedAt ?? u.createdAt, state: orderState(u),
+        reportToken: u.reportToken ?? null, folder: !u.reportToken && u.sharedAt ? folderUrl(u.folderId) : null,
+        pay: orderState(u) === 'pay' && u.uploadId && Date.now() - Date.parse(u.createdAt) < 14 * 864e5 ? `/upload?order=${u.uploadId}` : null,
+      })),
       reports: reports.map((r) => ({
         token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
         scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? scoreAverage(r.scores) : null,
-        fixes: r.items.filter((i) => i.title).map((i) => i.title), fixText: r.items.find((i) => i.title)?.fix ?? '', pdfFileId: r.pdfFileId ?? null,
+        fixes: r.items.filter((i) => i.title).map((i) => i.title), fixText: r.items.find((i) => i.title)?.fix ?? '',
+        shotRatings: r.shotRatings ?? [], items: r.items.filter((i) => i.title).map(({ shot, title, fix, drillName, drillHow }) => ({ shot: shot ?? '', title, fix, drillName, drillHow })), pdfFileId: r.pdfFileId ?? null,
       })),
       external: await readJSON(externalKey(pointer.phone), []),
       lessons: (await readJSON(`lessons/${pointer.phone}`, [])).filter((l) => l.status === 'ready')
@@ -195,6 +237,7 @@ export default async (req, context) => {
 
   if (req.method === 'GET') {
     if (!r) { r = blankReport(u); await saveReport(r); }
+    if (r.shots === undefined) r = await updateJSON(reportKey(ref), (x) => { x.shots = u.shots ?? 1; return { ...x }; }, {}); // reports from before the packs
     const files = await listFolder(u.folderId).then((x) => x.files ?? []).catch(() => []);
     const external = (await readJSON(externalKey(digits(u.phone)), [])).slice(-3).reverse();
     return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, email: u.email ?? '', dominantEye: u.dominantEye, model: u.model, language: u.language ? languageName(u.language) : '' }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
@@ -265,7 +308,7 @@ export default async (req, context) => {
     const first = !r.publishedAt;
     r = { ...r, status: 'published', publishedAt: r.publishedAt ?? new Date().toISOString() };
     await saveReport(r);
-    await ensurePlayer(r);
+    const player = await ensurePlayer(r, u);
     await updateJSON(INDEX, (list) => {
       const x = list.find((y) => y.ref === r.ref);
       const entry = { ref: r.ref, token: r.token, phone: digits(r.student.phone), kind: r.kind, status: 'published', publishedAt: r.publishedAt };
@@ -283,7 +326,14 @@ export default async (req, context) => {
       body: JSON.stringify({ ref: r.ref }),
     }).catch((err) => logActivity({ kind: 'failed', text: `Report ${r.ref}: PDF not started — ${err.message}` }));
     const send = reportMessage(u, { lang: r.lang, kindName: KINDS[r.kind].name, url: reportUrl(r.token) });
-    return json({ ok: true, report: r, pdfPending: true, url: reportUrl(r.token), ...send });
+    // The first time the student gets it by email straight away; after a correction Navid decides
+    let mailed = false;
+    if (first && u.email) {
+      try { await mailReport(u, send); mailed = true; await logActivity({ kind: 'sent', text: `Report ${r.ref}: email to the student sent.` }); } catch (err) {
+        await logActivity({ kind: 'failed', text: `Report ${r.ref}: email to the student not sent — ${err.message}` });
+      }
+    }
+    return json({ ok: true, report: r, pdfPending: true, url: reportUrl(r.token), whatsapp: send.whatsapp, email: send.email, mailed, profile: u.email && !player ? 'check' : 'linked' });
   }
 
   return json({ error: 'Not found' }, 404);

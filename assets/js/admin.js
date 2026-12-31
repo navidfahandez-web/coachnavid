@@ -380,6 +380,7 @@ async function loadDrive() {
         <div class="bk__actions">
           <a class="btn btn--ghost" href="${esc(u.folderUrl)}" target="_blank" rel="noopener">Open folder ↗</a>
           ${u.status === 'uploaded' ? `<a class="btn ${u.reportToken ? 'btn--ghost' : 'btn--lime'}" href="/admin/report?ref=${encodeURIComponent(u.ref)}">${u.reportToken ? '✏️ Edit report' : '✏️ Write report'}</a>` : ''}
+          ${u.profile === 'check' ? `<button class="btn btn--ghost" data-link-upload="${esc(u.id)}" title="This phone number already has a player profile without this email">⚠️ Same person? Open the profile for ${esc(u.email)}</button>` : ''}
           ${u.status === 'uploaded' && u.payment && u.payment !== 'paid' ? `<button class="btn btn--ghost" data-paid-upload="${esc(u.id)}">Payment received</button>` : ''}
           ${u.reportToken ? `<a class="btn btn--ghost" href="/report/${esc(u.reportToken)}" target="_blank" rel="noopener">View report ↗</a>` : ''}
           ${u.reportMail ? `<a class="btn btn--ghost" href="${esc(u.reportMail)}">Email report ↗</a>` : ''}
@@ -398,6 +399,13 @@ document.addEventListener('click', async (e) => {
   if (paidBtn && confirm(`Did you see the money for ${paidBtn.dataset.paidUpload} in Ziina? The customer gets a "payment confirmed" email.`)) {
     try {
       await request('/api/admin/uploads', { method: 'POST', headers: { 'x-admin-key': password }, body: JSON.stringify({ id: paidBtn.dataset.paidUpload, action: 'paid' }) });
+      loadDrive();
+    } catch (err) { toast(esc(err.message)); }
+  }
+  const linkBtn = e.target.closest('[data-link-upload]');
+  if (linkBtn && confirm('Is this the same player? This email will then open the profile of this phone number, with all its reports.')) {
+    try {
+      await request('/api/admin/uploads', { method: 'POST', headers: { 'x-admin-key': password }, body: JSON.stringify({ id: linkBtn.dataset.linkUpload, action: 'link' }) });
       loadDrive();
     } catch (err) { toast(esc(err.message)); }
   }

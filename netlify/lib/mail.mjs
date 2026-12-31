@@ -31,6 +31,8 @@ const WORDS = {
     claimed: 'Thank you! Your order and your video have arrived. Navid checks your payment and then starts your analysis.',
     later: 'Thank you! Your order and your video have arrived. Navid will contact you about the payment.',
     order: 'Your order', ref: 'Reference', total: 'Total',
+    profile: 'Follow your order and your progress on your private page (keep this link for yourself):',
+    link: { subject: 'Your player profile', text: 'Here is your private link. It opens your orders, your reports and your progress:', keep: 'Keep this link for yourself: anyone who has it can open your profile. You didn’t ask for it? Then just ignore this email.' },
     next: 'What happens next: Navid watches your video and sends your analysis to this email address.',
     quick: 'What happens next: Navid watches your video and sends your analysis to this email address within 24 hours of receiving your video and payment.',
     help: 'Questions? Reply to this email or message Navid on WhatsApp: {phone}',
@@ -42,6 +44,8 @@ const WORDS = {
     claimed: '¡Gracias! Ya tenemos tu pedido y tu video. Navid comprueba tu pago y empieza tu análisis.',
     later: '¡Gracias! Ya tenemos tu pedido y tu video. Navid te escribirá para el pago.',
     order: 'Tu pedido', ref: 'Referencia', total: 'Total',
+    profile: 'Sigue tu pedido y tu progreso en tu página privada (guarda este enlace para ti):',
+    link: { subject: 'Tu perfil de jugador', text: 'Aquí tienes tu enlace privado. Abre tus pedidos, tus informes y tu progreso:', keep: 'Guarda este enlace para ti: cualquiera que lo tenga puede abrir tu perfil. ¿No lo has pedido? Ignora este email.' },
     next: 'Qué pasa ahora: Navid mira tu video y envía tu análisis a este email.',
     quick: 'Qué pasa ahora: Navid mira tu video y envía tu análisis a este email en 24 horas desde que recibe tu video y tu pago.',
     help: '¿Preguntas? Responde a este email o escribe a Navid por WhatsApp: {phone}',
@@ -53,20 +57,34 @@ const WORDS = {
     claimed: 'Ačiū! Gavome jūsų užsakymą ir video. Navid patikrins mokėjimą ir pradės analizę.',
     later: 'Ačiū! Gavome jūsų užsakymą ir video. Navid susisieks su jumis dėl mokėjimo.',
     order: 'Jūsų užsakymas', ref: 'Numeris', total: 'Iš viso',
+    profile: 'Užsakymą ir savo pažangą sekite savo privačiame puslapyje (nuoroda skirta tik jums):',
+    link: { subject: 'Jūsų žaidėjo profilis', text: 'Štai jūsų privati nuoroda. Joje rasite savo užsakymus, ataskaitas ir pažangą:', keep: 'Nuoroda skirta tik jums: ją turintis žmogus gali atidaryti jūsų profilį. Neprašėte? Tiesiog nekreipkite dėmesio į šį laišką.' },
     next: 'Kas toliau: Navid peržiūrės jūsų video ir atsiųs analizę šiuo el. paštu.',
     quick: 'Kas toliau: Navid peržiūrės jūsų video ir atsiųs analizę šiuo el. paštu per 24 valandas nuo video ir mokėjimo gavimo.',
     help: 'Turite klausimų? Atsakykite į šį laišką arba parašykite Navid per WhatsApp: {phone}',
   },
 };
-export function confirmation(u) {
+// Only letters in the name: this goes to an address a visitor typed in, so no links can be slipped in
+const plainName = (s) => String(s ?? '').replace(/[^\p{L}\p{M}' -]/gu, '').trim().slice(0, 40);
+export function confirmation(u, profile = '') {
   const w = WORDS[u.site] ?? WORDS.en;
-  // Only letters in the name: this goes to an address a visitor typed in, so no links can be slipped in
-  const name = u.firstName.replace(/[^\p{L}\p{M}' -]/gu, '').trim().slice(0, 40);
+  const name = plainName(u.firstName);
   const text = [
     w.hi.replace('{name}', name), '', w[u.payment], '',
     `${w.order}: ${u.itemName}`, `${w.total}: AED ${u.amount}`, `${w.ref}: ${u.ref}`, '',
-    u.plan === 'quick' ? w.quick : w.next, '', w.help.replace('{phone}', HELP), '', 'Coach Navid', 'https://coachnavid.com',
+    u.plan === 'quick' ? w.quick : w.next, '', ...(profile ? [w.profile, profile, ''] : []), w.help.replace('{phone}', HELP), '', 'Coach Navid', 'https://coachnavid.com',
   ].join('\n');
   return { subject: `Coach Navid · ${w.subject[u.payment]} · ${u.ref}`, text };
 }
-export const mailCustomer = (u) => send({ to: u.email, ...confirmation(u), replyTo: COACH_EMAIL });
+export const mailCustomer = (u, profile) => send({ to: u.email, ...confirmation(u, profile), replyTo: COACH_EMAIL });
+
+// "My profile": the private link, only to the email that belongs to the profile.
+export function profileMail(links, site) {
+  const w = WORDS[site] ?? WORDS.en;
+  const text = [w.link.text, '', ...links.flatMap((l) => [...(links.length > 1 ? [plainName(l.name)] : []), l.url, '']), w.link.keep, '', w.help.replace('{phone}', HELP), '', 'Coach Navid'].join('\n');
+  return { subject: `Coach Navid · ${w.link.subject}`, text };
+}
+export const mailProfile = (to, links, site) => send({ to, ...profileMail(links, site), replyTo: COACH_EMAIL });
+
+// "Your analysis is ready", the first time Navid publishes the report.
+export const mailReport = (u, { subject, text }) => send({ to: u.email, subject, text: `${text}\n${HELP}`, replyTo: COACH_EMAIL });

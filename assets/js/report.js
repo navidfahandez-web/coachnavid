@@ -1,6 +1,7 @@
 // Student's video analysis report: coachnavid.com/report/<token>
-import { AREAS, KINDS, toSeconds } from '../../shared/report.js';
+import { AREAS, KINDS, SHOTS, toSeconds } from '../../shared/report.js';
 import { dirOf, localeOf, reportLabels } from '../../shared/languages.js';
+import { coachMessage, coachWords } from '../../shared/coach-message.js';
 import { demoReport } from '../../shared/demo.js';
 
 const $ = (s) => document.querySelector(s);
@@ -39,6 +40,12 @@ function scorecard(r, L) {
     </section>`;
 }
 
+// The shot's name above its fixes, when the report covers more than one shot
+function shotName(i, r) {
+  const s = new Set(r.items.map((x) => x.shot).filter(Boolean)).size > 1 && SHOTS.find((x) => x.id === i.shot);
+  return s ? `<span class="rp__shot">${esc(s[r.lang] ?? s.en)}</span>` : '';
+}
+
 function items(r, L) {
   const list = r.items.filter((i) => i.title);
   if (!list.length) return '';
@@ -53,7 +60,7 @@ function items(r, L) {
         return `<li class="rp__item">
           <div class="rp__num">${n + 1}</div>
           <div>
-            ${time}
+            ${shotName(i, r)}${time}
             <h3>${esc(i.title)}</h3>
             ${i.detail ? para(i.detail) : ''}
             ${i.fix ? `<div class="rp__fix"><b>${L.fix}</b>${para(i.fix)}</div>` : ''}
@@ -74,36 +81,63 @@ function breakdown(r, item) {
   </div>`;
 }
 
-// Stage 1: the report goes to the student's own coach — priorities at a glance + easy sharing
-function coachBox(r, L) {
-  const list = r.items.filter((i) => i.title);
-  if (!list.length) return '';
+// The player's own coach: a ready message they can change, copy and send
+function coachBox(r) {
+  if (r.coachView || !r.items.some((i) => i.title)) return '';
+  const w = coachWords(r.lang);
   return `
-    <section class="rp__sec rp__coach">
-      <h2 class="rp__h">${L.coach}</h2>
-      <p class="note">${L.coachIntro}</p>
-      <table class="rp__coach-table">
-        <thead><tr><th>#</th><th>${L.moment}</th><th>${L.mistake}</th><th>${L.cue}</th><th>${L.drill}</th></tr></thead>
-        <tbody>${list.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.time)}</td><td>${esc(i.title)}</td><td>${esc((i.fix ?? '').split(/\n/)[0])}</td><td>${esc(i.drillName)}</td></tr>`).join('')}</tbody>
-      </table>
-      <div class="rp__share rp__noprint">
-        <a class="btn btn--lime" data-coach-wa target="_blank" rel="noopener">${L.send}</a>
-        <button class="btn btn--ghost" type="button" data-coach-share hidden>${L.share}</button>
-        <button class="btn btn--ghost" type="button" data-coach-copy>${L.copy}</button>
+    <section class="rp__sec rp__coach rp__noprint" id="coach">
+      <h2 class="rp__h">${w.title}</h2>
+      <p class="note">${w.intro}</p>
+      <div class="cm">
+        ${w.own ? '' : `<label class="field cm__who">${w.who} <small class="field__opt">${w.whoHint}</small><input data-cm-who maxlength="40" autocomplete="off" /></label>`}
+        <div class="cm__size" role="group" aria-label="${w.message}"><button type="button" class="pill" data-cm-size="short" aria-pressed="true">${w.short}</button><button type="button" class="pill" data-cm-size="full" aria-pressed="false">${w.full}</button></div>
+        <label class="field cm__text">${w.message}<textarea data-cm-text rows="14" dir="auto"></textarea></label>
+        <div class="rp__share">
+          <button class="btn btn--lime" type="button" data-cm-copy>${w.copy}</button>
+          <a class="btn btn--ghost" data-cm-wa target="_blank" rel="noopener">${w.wa}</a>
+          <a class="btn btn--ghost" data-cm-mail>${w.mail}</a>
+        </div>
+        <p class="form__fine">${w.note}</p>
       </div>
     </section>`;
 }
 
-function wireCoach(r, L) {
-  const url = location.origin + location.pathname;
-  const list = r.items.filter((i) => i.title).map((i, n) => `${n + 1}) ${i.title}${i.drillName ? ` — ${i.drillName}` : ''}`).join('; ');
-  const msg = L.coachMsg.replace('{url}', url).replace('{list}', list);
-  const wa = $('[data-coach-wa]');
-  if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  const sh = $('[data-coach-share]');
-  if (sh && navigator.share) { sh.hidden = false; sh.onclick = () => navigator.share({ title: document.title, text: msg, url }).catch(() => {}); }
-  const cp = $('[data-coach-copy]');
-  if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(url); cp.textContent = L.copied; } catch { prompt('Link', url); } };
+function wireCoach(r) {
+  const box = $('[data-cm-text]');
+  if (!box) return;
+  const w = coachWords(r.lang);
+  const url = `${location.origin}/report/${r.coachToken ?? token}`;
+  let full = false, typed = false;
+  const links = () => {
+    box.style.height = 'auto';
+    box.style.height = `${box.scrollHeight + 4}px`; // the whole message is visible
+    $('[data-cm-wa]').href = `https://wa.me/?text=${encodeURIComponent(box.value)}`;
+    $('[data-cm-mail]').href = `mailto:?subject=${encodeURIComponent(w.subject)}&body=${encodeURIComponent(box.value.replace(/\n/g, '\r\n'))}`;
+  };
+  const write = () => {
+    const coach = $('[data-cm-who]')?.value ?? '';
+    // After the player changed the text, a new coach name only changes the first line
+    if (typed) box.value = [coachMessage({ items: r.items, lang: r.lang, url, coach, full }).split('\n')[0], ...box.value.split('\n').slice(1)].join('\n');
+    else box.value = coachMessage({ items: r.items, lang: r.lang, url, coach, full });
+    links();
+  };
+  box.addEventListener('input', () => { typed = true; links(); });
+  $('[data-cm-who]')?.addEventListener('input', write);
+  document.querySelectorAll('[data-cm-size]').forEach((b) => b.addEventListener('click', () => {
+    full = b.dataset.cmSize === 'full'; typed = false;
+    document.querySelectorAll('[data-cm-size]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    write();
+  }));
+  const copy = $('[data-cm-copy]');
+  let timer;
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand('copy'); }
+    copy.textContent = w.copied;
+    clearTimeout(timer);
+    timer = setTimeout(() => { copy.textContent = w.copy; }, 2500);
+  });
+  write();
 }
 
 function render(r) {
@@ -132,6 +166,7 @@ function render(r) {
 
   $('[data-report]').innerHTML = `
     ${r.status !== 'published' ? `<p class="rp__draft">${L.draft}</p>` : ''}
+    ${r.coachView ? `<p class="rp__draft">${esc(coachWords(r.lang).seen.replace('{name}', () => r.student.firstName))} <a href="/analysis">${esc(coachWords(r.lang).seenCta)} →</a></p>` : ''}
     ${r.example ? '<p class="rp__draft">📋 Example report — this is what you receive. <a href="/analysis#plans">Get your own analysis →</a></p>' : ''}
     <section class="rp__hero">
       <p class="kicker">${L.report} · ${esc(kindName)} · ${esc(r.ref)}</p>
@@ -146,17 +181,18 @@ function render(r) {
     ${items(r, L)}
     ${media}
     ${weeks}
-    ${coachBox(r, L)}
+    ${coachBox(r)}
     ${r.closing ? `<section class="rp__sec rp__closing"><h2 class="rp__h">${L.closing}</h2>${para(r.closing)}<p class="rp__sign">— Coach Navid</p></section>` : ''}
     ${r.playerToken ? `<div class="rp__progress rp__noprint"><p>📈 ${L.progress}</p><a class="btn btn--lime" href="/player/${esc(r.playerToken)}">${L.progressCta}</a></div>` : ''}
     <div class="rp__cta rp__noprint">
       <button class="btn btn--lime" type="button" data-pdf>${L.pdf}</button>
-      <a class="btn btn--ghost" href="/#book">${L.book}</a>
+      ${r.coachView ? '' : `<a class="btn btn--ghost" href="/#book">${L.book}</a>`}
     </div>
     ${history}`;
-  wireCoach(r, L);
+  wireCoach(r);
+  if (location.hash === '#coach') $('#coach')?.scrollIntoView({ behavior: 'instant' });
   pdfUrl = r.pdfFileId ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(r.pdfFileId)}` : null;
-  document.querySelectorAll('[data-pdf]').forEach((b) => { b.hidden = false; b.textContent = b.closest('nav') ? 'PDF' : L.pdf; });
+  document.querySelectorAll('[data-pdf]').forEach((b) => { b.hidden = false; b.textContent = b.closest('nav') ? 'PDF' : r.coachView ? coachWords(r.lang).print : L.pdf; });
 }
 
 // Real PDF file when the site made one (published reports); otherwise the browser's Save as PDF.

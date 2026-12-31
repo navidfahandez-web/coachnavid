@@ -1,9 +1,9 @@
 // Example player with 10 reports (7 Match Reports, 3 Shot Improvement) — shown at
 // /player/demo and /report/demo-1 … demo-10 so people can see what they get.
 // Clearly labelled as an example; not a real student.
-import { DRILLS } from './report.js';
+import { findDrill } from './drills.js';
 
-const drill = (name) => DRILLS.find((d) => d.name === name) ?? { name, how: '' };
+const drill = (name) => findDrill(name) ?? { name, how: '' };
 const item = (time, title, detail, fix, drillName) => ({ time, title, detail, fix, drillName, drillHow: drill(drillName).how });
 
 // [date, kind, headline, scores (ground, volley, overhead, position, tactics, partner) | null, items]
@@ -54,7 +54,7 @@ const ROWS = [
     item('31:40', 'Waiting for the mistake', 'Good patience — now add the attack when the ball is high.', 'High ball at the net = víbora or smash, no waiting.', 'Smash decision drill'),
   ]],
   ['2026-11-07', 'match', 'Ready for competition', [7, 8, 7, 7, 7, 8], [
-    item('5:48', 'Second serve too safe', 'The second serve sits up and gets attacked.', 'Same routine, aim the glass, add slice.', 'Back-wall exits'),
+    item('5:48', 'Second serve too safe', 'The second serve sits up and gets attacked.', 'Same routine, aim the glass, add slice.', 'Same serve, same routine'),
     item('20:15', 'Por 3 attempts too early', 'You try por 3 from balls that are not short enough.', 'Only por 3 inside the service box.', 'Smash decision drill'),
     item('44:02', 'Talk more on big points', 'Communication dips at 30–30 and deuce.', 'Call every ball on big points — louder, not quieter.', 'Call every ball'),
   ]],
@@ -62,6 +62,8 @@ const ROWS = [
 
 const AREA_IDS = ['ground', 'volley', 'overhead', 'position', 'tactics', 'partner'];
 // A few shots per area, improving report by report (m = index of the Match Report)
+// The shot of each Shot Improvement report, with Navid's rating that day
+const QUICK_SHOT = { 1: ['bandeja', 4], 4: ['vibora', 3], 7: ['block_volley', 6] };
 const DEMO_SHOTS = {
   ground: { fh_after: [4, 5, 5, 6, 6, 7, 7], bh_before: [6, 6, 7, 7, 7, 7, 8], chiquita: [3, 3, 4, 5, 5, 6, 7], lob: [4, 5, 5, 5, 6, 6, 7] },
   volley: { fh_volley: [6, 6, 6, 7, 7, 7, 8], low_volley: [4, 4, 5, 6, 6, 7, 7], block_volley: [5, 5, 5, 5, 6, 7, 8] },
@@ -87,7 +89,8 @@ export const DEMO_REPORTS = ROWS.map(([date, kind, headline, scores, items], i) 
     : 'This is an example report. One clip, one shot, three clear corrections — with a drill for each.',
   strengths: 'Quick hands at the net, great energy, and you clearly listen — the fixes from the last report are already showing.',
   scores: scores ? Object.fromEntries(AREA_IDS.map((id, n) => [id, { score: scores[n], note: NOTES[id], shots: demoShots(id, ROWS.slice(0, i + 1).filter((x) => x[1] === 'match').length - 1) }])) : {},
-  items,
+  items: items.map((x) => ({ ...x, shot: QUICK_SHOT[i]?.[0] ?? '' })),
+  shotRatings: QUICK_SHOT[i] ? [{ shot: QUICK_SHOT[i][0], score: QUICK_SHOT[i][1] }] : [],
   weeks: kind === 'match' ? [
     { focus: items[0].title, plan: `2 × 45 min: ${items[0].drillName}, then 15 min of points using it.` },
     { focus: items[1].title, plan: `2 × 45 min: ${items[1].drillName} + 20 min match play.` },
@@ -134,11 +137,16 @@ export function demoPlayer() {
   return {
     firstName: DEMO_PLAYER.firstName, lastName: DEMO_PLAYER.lastName, example: true,
     dominantEye: 'right', model: 'navid', plan: 'progress',
+    orders: [
+      { ref: 'EX11', item: 'Shot Improvement', amount: 99, at: '2026-11-20T10:00:00Z', state: 'analysis', reportToken: null },
+      { ref: 'EX08', item: 'Shot Improvement', amount: 99, at: '2026-10-09T10:00:00Z', state: 'ready', reportToken: 'demo-8' },
+      { ref: 'EX05', item: 'Shot Improvement', amount: 99, at: '2026-08-13T10:00:00Z', state: 'ready', reportToken: 'demo-5' },
+    ],
     external: DEMO_GLASSWALL,
     reports: DEMO_REPORTS.map((r) => ({
       token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
       scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? avg(r.scores) : null,
-      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '',
+      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '', shotRatings: r.shotRatings, items: r.items,
     })),
   };
 }

@@ -1,5 +1,5 @@
 // Player progress: coachnavid.com/player/<token> — every report, averages and charts.
-import { AREAS, KINDS } from '../../shared/report.js';
+import { AREAS, KINDS, SHOTS } from '../../shared/report.js';
 import { demoPlayer } from '../../shared/demo.js';
 
 const $ = (s) => document.querySelector(s);
@@ -11,6 +11,9 @@ const mean = (v) => (v.length ? round1(v.reduce((s, n) => s + n, 0) / v.length) 
 
 const T = {
   en: {
+    my: 'My shots', myNote: 'Navid rates your shot in every report. Send the same shot again after a few weeks to see it change.', rated: 'Your rating today', noRate: 'In analysis', workOn: 'Work on', drill: 'Drill',
+    orders: 'My orders', state: { pay: 'Payment open', checking: 'Checking your payment', analysis: 'Navid is on it', ready: 'Ready' }, stateNote: { analysis: 'You get an email when it is ready.', checking: 'Navid checks it and then starts.' },
+    openReport: 'Open report', openFolder: 'Open folder', payNow: 'Finish payment', again: 'Send your next shot', coach: 'Message for my coach', welcome: 'Your first report will appear here.', welcomeText: 'You get an email when it is ready. Then you see your fixes, your drills and your rating on this page.',
     title: 'Your progress', reports: 'Reports', now: 'Current average', change: 'Since first report',
     overall: 'Overall average (Match Reports)', areas: 'Progress by area',
     timeline: 'All your reports', fixes: 'Fixes', open: 'Open', table: 'Show the numbers', report: 'Report',
@@ -24,7 +27,27 @@ const T = {
     shots: 'Shots', first: 'First', latest: 'Latest', lesson: 'Lesson with Navid', nextFocus: 'Next focus',
     gw: 'GlassWall AI — stats over time', gwNote: 'From GlassWall’s court-camera AI analysis of your matches.', gwFocus: 'Latest GlassWall focus areas', gwEntry: 'GlassWall AI analysis', gwCount: 'GlassWall analyses', since: 'since first',
   },
+  es: {
+    my: 'Mis golpes', myNote: 'Navid puntúa tu golpe en cada informe. Envía el mismo golpe unas semanas después y mira cómo cambia.', rated: 'Tu nota de hoy', noRate: 'En análisis', workOn: 'A trabajar', drill: 'Ejercicio',
+    orders: 'Mis pedidos', state: { pay: 'Pago pendiente', checking: 'Comprobando tu pago', analysis: 'Navid está en ello', ready: 'Listo' }, stateNote: { analysis: 'Recibirás un email cuando esté listo.', checking: 'Navid lo comprueba y empieza.' },
+    openReport: 'Abrir informe', openFolder: 'Abrir carpeta', payNow: 'Terminar el pago', again: 'Envía tu próximo golpe', coach: 'Mensaje para mi entrenador', welcome: 'Tu primer informe aparecerá aquí.', welcomeText: 'Recibirás un email cuando esté listo. Entonces verás aquí tus correcciones, tus ejercicios y tu nota.',
+    title: 'Tu progreso', reports: 'Informes', now: 'Media actual', change: 'Desde el primer informe',
+    overall: 'Media general (Match Report)', areas: 'Progreso por área',
+    timeline: 'Todos tus informes', fixes: 'Correcciones', open: 'Abrir', table: 'Ver los números', report: 'Informe',
+    grow: 'Tus gráficos crecen con cada Match Report.', none: 'Todavía no hay notas de Match Report. Tus gráficos empiezan con el primero.',
+    best: 'Mayor mejora', avg: 'media',
+    profile: 'Perfil de jugador', only: 'Solo una cosa', then: 'Después', parts: 'Técnica, táctica y más', keyNow: 'Ahora', keyFirst: 'Primer informe',
+    log: 'Mejoras registradas', logUp: 'mejoras más', nowLabel: 'AHORA', firstLabel: 'PRIMERO', shotsUp: 'Golpes mejorados',
+    pillars: { technique: 'Técnica', tactics: 'Táctica', movement: 'Movimiento', team: 'Juego en pareja', physical: 'Físico' },
+    eye: { right: 'Ojo dominante: derecho', left: 'Ojo dominante: izquierdo', unclear: 'Ojo dominante sin definir' }, model: 'Comparado con', plan: 'Progress Plan',
+    rule: 'Un buen golpe es el que puedes <em>repetir siempre.</em>',
+    shots: 'Golpes', first: 'Primero', latest: 'Último', lesson: 'Clase con Navid', nextFocus: 'Próximo objetivo',
+    gw: 'GlassWall AI: datos en el tiempo', gwNote: 'Del análisis con IA de las cámaras de pista de GlassWall.', gwFocus: 'Últimos puntos de GlassWall', gwEntry: 'Análisis de GlassWall AI', gwCount: 'Análisis de GlassWall', since: 'desde el primero',
+  },
   lt: {
+    my: 'Mano smūgiai', myNote: 'Navid įvertina jūsų smūgį kiekvienoje ataskaitoje. Po kelių savaičių atsiųskite tą patį smūgį ir pamatysite pokytį.', rated: 'Šiandienos įvertinimas', noRate: 'Analizuojama', workOn: 'Tobulinti', drill: 'Pratimas',
+    orders: 'Mano užsakymai', state: { pay: 'Neapmokėta', checking: 'Tikrinamas mokėjimas', analysis: 'Navid analizuoja', ready: 'Paruošta' }, stateNote: { analysis: 'Kai bus paruošta, gausite el. laišką.', checking: 'Navid patikrins ir pradės.' },
+    openReport: 'Atidaryti ataskaitą', openFolder: 'Atidaryti aplanką', payNow: 'Užbaigti mokėjimą', again: 'Siųsti kitą smūgį', coach: 'Žinutė treneriui', welcome: 'Čia atsiras jūsų pirmoji ataskaita.', welcomeText: 'Kai ji bus paruošta, gausite el. laišką. Tada čia matysite pataisymus, pratimus ir įvertinimą.',
     title: 'Jūsų pažanga', reports: 'Ataskaitos', now: 'Dabartinis vidurkis', change: 'Nuo pirmos ataskaitos',
     overall: 'Bendras vidurkis (Match Report)', areas: 'Pažanga pagal sritis',
     timeline: 'Visos jūsų ataskaitos', fixes: 'Pataisymai', open: 'Atidaryti', table: 'Rodyti skaičius', report: 'Ataskaita',
@@ -40,7 +63,7 @@ const T = {
   },
 };
 
-const day = (iso, lang) => new Date(iso).toLocaleDateString(lang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: 'short' });
+const day = (iso, lang) => new Date(iso).toLocaleDateString({ lt: 'lt-LT', es: 'es-ES' }[lang] ?? 'en-GB', { day: 'numeric', month: 'short' });
 
 // ---------- line chart (single series, fixed 0–10 scale, SVG) ----------
 // points: [{ label, value, tip }]
@@ -94,9 +117,55 @@ const raceRow = (name, first, now, n, L) => {
     <div class="pf-bar"><i style="width:${now * 10}%"></i>${n > 1 ? `<u style="left:${first * 10}%"></u>` : ''}</div></div>`;
 };
 
+// ---------- my shots: every shot from Shot Improvement (and its scores in Match Reports), first → now ----------
+function myShots(d, lang, L) {
+  const by = new Map();
+  const add = (id) => { if (!by.has(id)) by.set(id, { id, pts: [], fixes: [], token: null }); return by.get(id); };
+  for (const r of d.reports) {
+    for (const x of r.shotRatings ?? []) add(x.shot).pts.push(x.score);
+    if (r.kind === 'match') for (const a of AREAS) for (const s of a.shots) { const v = r.scores?.[a.id]?.shots?.[s.id]?.score; if (Number.isFinite(v)) add(s.id).pts.push(v); }
+    for (const id of new Set((r.items ?? []).map((i) => i.shot).filter(Boolean))) {
+      const s = add(id); s.fixes = r.items.filter((i) => i.shot === id); s.token = r.token; s.at = r.publishedAt;
+    }
+  }
+  const list = [...by.values()].filter((s) => s.fixes.length).sort((a, b) => b.at.localeCompare(a.at));
+  if (!list.length) return '';
+  return `<section class="rp__sec">
+    <h2 class="rp__h">${L.my}</h2>
+    <p class="note">${L.myNote}</p>
+    <div class="ps">${list.map((s, n) => {
+      const info = SHOTS.find((x) => x.id === s.id); const name = info?.[lang] ?? info?.en ?? s.id;
+      const first = s.pts[0], now = s.pts.at(-1), up = s.pts.length > 1 ? round1(now - first) : 0;
+      return `<details class="ps__shot" ${n ? '' : 'open'}><summary>
+          <b>${esc(name)}</b>
+          ${s.pts.length ? `<span class="ps__score">${fmt(now)}<small>/10</small>${up ? `<em class="${up < 0 ? 'is-down' : ''}">${up > 0 ? '▲ +' : '▼ '}${fmt(up)}</em>` : ''}</span>` : ''}
+          ${s.pts.length ? `<span class="ps__steps" aria-hidden="true">${s.pts.map((v) => `<i style="height:${v * 10}%"></i>`).join('')}</span>` : ''}
+        </summary>
+        <ol>${s.fixes.map((f) => `<li><b>${esc(f.title)}</b><p>${esc(f.fix)}</p>${f.drillName ? `<p class="ps__drill"><b>${L.drill}: ${esc(f.drillName)}</b> ${esc(f.drillHow)}</p>` : ''}</li>`).join('')}</ol>
+        <p class="ps__links"><a class="pill" href="/report/${esc(s.token)}">${L.openReport}</a><a class="pill" href="/report/${esc(s.token)}#coach">${L.coach}</a></p>
+      </details>`;
+    }).join('')}</div>
+  </section>`;
+}
+
+// ---------- my orders ----------
+function orders(d, lang, L) {
+  if (!d.orders?.length) return '';
+  const open = d.orders.filter((o) => o.state !== 'ready'), done = d.orders.filter((o) => o.state === 'ready');
+  return `<section class="rp__sec">
+    <h2 class="rp__h">${L.orders}</h2>
+    <ul class="po">${[...open, ...done].map((o) => `<li class="po__row is-${esc(o.state)}">
+      <span class="po__state">${L.state[o.state]}</span>
+      <div><b>${esc(o.item)}</b><small>${esc(o.ref)} · ${esc(day(o.at, lang))}${o.amount ? ` · AED ${esc(o.amount)}` : ''}</small>${L.stateNote[o.state] ? `<small>${L.stateNote[o.state]}</small>` : ''}</div>
+      ${o.reportToken ? `<a class="pill" href="/report/${esc(o.reportToken)}">${L.openReport}</a>` : o.pay ? `<a class="pill pill--lime" href="${esc(o.pay)}">${L.payNow}</a>` : o.folder ? `<a class="pill" href="${esc(o.folder)}" target="_blank" rel="noopener">${L.openFolder}</a>` : ''}
+    </li>`).join('')}</ul>
+    <a class="btn btn--lime" href="/upload">${L.again} →</a>
+  </section>`;
+}
+
 function render(d) {
-  const lang = d.reports.at(-1)?.lang ?? 'en';
-  const L = T[lang] ?? T.en;
+  const lang = [d.reports.at(-1)?.lang, d.lang].find((l) => T[l]) ?? 'en';
+  const L = T[lang];
   document.documentElement.lang = lang;
   document.title = `${L.title} · ${d.firstName} · Coach Navid`;
 
@@ -203,7 +272,7 @@ function render(d) {
             <tr class="pl__total"><th>${L.avg}</th>${matches.map((r) => `<td>${fmt(r.average)}</td>`).join('')}<td><b>${fmt(mean(matches.map((r) => r.average)))}</b></td></tr>
           </tbody>
         </table></div>
-      </details>` : (d.external?.length ? '' : `<p class="note">${L.none}</p>`);
+      </details>` : '';
 
   // GlassWall (external AI) — every stat charted over time, plus the latest focus areas
   const unitText = (m) => (m.unit === '%' ? '%' : m.unit ? ` ${m.unit}` : '');
@@ -283,7 +352,9 @@ function render(d) {
       </div>
       ${last ? gauge(last.average, first !== last ? first.average : null, L) : ''}
     </section>
-    ${focus}${tiles}${pillars}${improvements}${charts}${shotTable}
+    ${focus}${d.reports.length ? '' : `<section class="pf-focus"><h2>${L.welcome}</h2><p>${L.welcomeText}</p></section>`}
+    ${myShots(d, lang, L)}${orders(d, lang, L)}
+    ${d.reports.length > 1 ? tiles : ''}${pillars}${improvements}${charts}${shotTable}
     <p class="pf-rule">${L.rule}</p>
     ${glasswall}${timeline}`;
 }

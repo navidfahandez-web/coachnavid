@@ -266,3 +266,25 @@ a.rp__time:hover { background: var(--accent); color: #fff; }
 .rp__coach-table th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .rp__share { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 @media (max-width: 640px) { .rp__coach-table thead { display: none; } .rp__coach-table tr { display: grid; grid-template-columns: 28px 1fr; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line-soft); } .rp__coach-table td { border: 0; padding: 0; } .rp__coach-table td:nth-child(n+3) { grid-column: 2; } }
+
+/* message for the player's own coach */
+.cm { display: grid; gap: 14px; margin-top: 14px; padding: 20px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.cm__who { max-width: 340px; }
+.cm__size { display: flex; flex-wrap: wrap; gap: 8px; }
+.cm__size .pill, .rb__mistakes .pill { background: transparent; color: var(--ink); cursor: pointer; }
+.cm__size .pill[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 91, 31, .16); }
+.cm__text textarea { min-height: 300px; font-size: 16px; line-height: 1.5; }
+.cm .rp__share { margin-top: 0; }
+.rp__shot { display: inline-block; margin: 0 8px 6px 0; padding: 4px 10px; border-radius: 99px; background: rgba(255, 91, 31, .16); font-size: 13px; font-weight: 700; }
+@media (max-width: 640px) { .cm { padding: 16px; } .cm .btn { width: 100%; } }
+.rb__mistakes { display: flex; flex-wrap: wrap; gap: 6px; }
+.rb__mistakes:empty { display: none; }
+.rb__mistakes .pill { font-size: 13px; }
+.rb__mistakes small { color: #ffc24b; }
+.rb__ratings { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.rb__ratings[hidden] { display: none; }
+.rb__rate { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 420px; }
+.rb__rate input { width: 74px; font: inherit; font-size: 16px; color: var(--ink); background: #111; border: 1.5px solid var(--line-soft); border-radius: var(--radius-sm); padding: 8px 10px; }
+.me .lang { margin-bottom: 18px; }
+.me__more { margin-top: 16px; }
+.me__more summary { cursor: pointer; color: var(--ink-2); padding: 10px 0; }
