@@ -29,14 +29,14 @@ export const LADDERS = [
     [3, 4, 'Quality', 'Turns with the ball on side-to-back exits and recovers with a high lob.'],
     [5, 6, 'Accuracy', 'Reads both double-wall exits (side–back and back–side) and chooses where to play.'],
     [7, 8, 'Speed', 'Solves fast balls into the corner, and decides early: before the glass or after it.'],
-    [9, 10, 'Under pressure', 'Keeps a difficult corner ball safe with a straight, low ball; with space and balance, plays a deep lob and the pair takes the net.'],
+    [9, 10, 'Under pressure', 'Turns a difficult corner ball into a good lob or a low ball that lets the pair take the net.'],
   ] },
   { shots: ['lob'], status: 'approved', steps: [
     [2, 2, 'Consistency', 'High lob to earn time, contact in front, ball in play.'],
     [3, 4, 'Quality', 'High and deep, before and after the glass, and moves up with the partner behind a good lob.'],
     [5, 6, 'Accuracy', 'Cross, middle or down the line, over the player he chooses.'],
     [7, 8, 'Speed', 'Fast lob, and the lob down the line, to remove time from the opponent’s overhead.'],
-    [9, 10, 'Under pressure', 'Hides the lob until contact, and chooses well: lob on the easy ball, straight ball on the difficult one.'],
+    [9, 10, 'Under pressure', 'Hides the lob until contact and plays it well from difficult balls.'],
   ] },
   { shots: ['chiquita'], status: 'approved', steps: [
     [3, 4, 'Consistency', 'One simple slow chiquita to the feet from an easy ball.'],

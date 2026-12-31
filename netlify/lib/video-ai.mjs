@@ -157,8 +157,8 @@ function schema(kind) {
 // Used only if the coaching guide can't be read (normally ctx.method = NAVID_METHOD from learn.mjs)
 const FALLBACK_METHOD = `Coach Navid's method: there is NO "no man's land" — that zone is the TRANSITION AREA and it is taught at every level. A player may stand on the line in the transition area as long as the ball he played before allows it; being closer puts the opponent under pressure to find space and play a good ball, otherwise the player on the line punishes him with a transition shot. Never write "no man's land" and never advise simply to avoid that zone — judge whether the previous ball allowed the player to be there.`;
 
-// Navid's own tactics rules (31 Dec 2026, all levels). Used when watching (pass 1) and when writing (pass 2).
-export const TACTICS = `BACK OF THE COURT: difficult ball (late, far, low, close to the glass, no balance) = a straight ball: simple, low and safe, not a lob, and stay back. Easy ball (in balance, with space) = a lob. Never advise a lob on a difficult ball.
+// Navid's own tactics rules (31 Dec 2026). Used when watching (pass 1) and when writing (pass 2).
+export const TACTICS = `BACK OF THE COURT: easy ball (in balance, with space) = a lob. Difficult ball (late, far, low, close to the glass, no balance): BASIC players (levels 1-3) play a straight ball, simple, low and safe, and stay back; never advise them a lob on a difficult ball. From level 4 the player can also play a high lob on a difficult ball, to earn time.
 GOING TO THE NET: only after a deep lob, a chiquita, or a straight ball that passes the opponents. After any other ball, or a short lob, stay back.
 SERVE (not needed at level 1, where the player may stay back): serve, go up, split step when they return, first volley deep, then cover the net and the middle. If the split step or the first volley is the problem, train exactly this.
 RETURN: low risk, because a missed return is a free point. If possible to the server, who is still moving to the net. Play the first 2-3 balls low, then look for the lob.
@@ -199,7 +199,7 @@ ${r.kind === 'match' ? '- A 3-week plan: one week per fix, 2-3 sessions each, us
   net — e.g. a high lob, a slow ball when out of position) and REMOVE time (from the opponent: a fast lob so he can't
   prepare the smash or a comfortable bandeja, a lob down the line because the distance is shorter, moving in and playing
   closer so there is less time between shots). Explain fixes in these terms when time is the reason ("you gave him time…").
-- Navid's TACTICS RULES, for every level. Judge the student's decisions with them, and never give advice that goes against
+- Navid's TACTICS RULES, for every level unless the rule says otherwise. Judge the student's decisions with them, and never give advice that goes against
   them, also when another text here says something different. Use a rule only when that situation was really seen:
 ${TACTICS.split('\n').map((l) => `  · ${l}`).join('\n')}
 - Navid: TIMING is everything — the right moment to squeeze the fingers slightly at contact (his real-life exercise:
