@@ -356,6 +356,8 @@ async function loadDrive() {
       : st.connected
         ? `<p>✅ Uploads go to <b>${esc(st.email)}</b> → <i>Coach Navid – Video analysis</i></p>
            <p class="note">Storage: ${gbs(q.usage)} of ${gbs(q.limit)} used${pct !== null ? ` (${pct}%)` : ''}${pct > 80 ? ' — <b>time to upgrade storage</b>' : ''}</p>
+           ${st.mail ? `<p>✅ Order emails are sent from <b>${esc(st.email)}</b></p>` : `<p>⚠️ Order emails are off. Connect again and tick <b>Send email on your behalf</b>.</p>
+           <button class="btn btn--lime" type="button" data-drive-connect>Connect Google again</button>`}
            <button class="pill" type="button" data-drive-disconnect>Disconnect</button>`
         : `<p>Google Drive isn’t connected${st.error ? ` (${esc(st.error)})` : ''}.</p>
            <button class="btn btn--lime" type="button" data-drive-connect>Connect Google Drive</button>`;
@@ -363,7 +365,7 @@ async function loadDrive() {
     $('[data-count="uploads"]').textContent = list.length ? `(${list.length})` : '';
     $('[data-uploads]').innerHTML = list.length ? list.map((u) => `
       <article class="bk bk--${u.status === 'uploaded' ? 'pending' : 'expired'}">
-        <div class="bk__when"><b>${esc(u.ref)}</b><span>${esc(u.planName)}</span></div>
+        <div class="bk__when"><b>${esc(u.ref)}</b><span>${esc(u.itemName || u.planName)}</span></div>
         <div class="bk__who">
           <b>${esc(u.firstName)} ${esc(u.lastName)}</b>
           <span><a href="https://wa.me/${digits(u.phone)}" target="_blank" rel="noopener">${esc(u.phone)}</a></span>
@@ -372,12 +374,13 @@ async function loadDrive() {
           ${u.languageName ? `<span class="bk__notes">🗣 Analysis in: ${esc(u.languageName)}</span>` : ''}
           ${u.dominantEye ? `<span class="bk__notes">👁 Dominant eye: ${u.dominantEye === 'unclear' ? 'not clear' : esc(u.dominantEye)}</span>` : ''}
           ${u.notes ? `<span class="bk__notes">📝 ${esc(u.notes)}</span>` : ''}
-          <small>${u.status === 'uploaded' ? `${u.fileCount} file${u.fileCount > 1 ? 's' : ''} · ${gbs(u.totalBytes)}` : 'upload not finished'} · Payment: ${esc(u.paymentRef || 'not given')} · ${esc(ago(u.createdAt))}</small>
+          <small>${u.status === 'uploaded' ? `${u.fileCount} file${u.fileCount > 1 ? 's' : ''} · ${gbs(u.totalBytes)}` : 'upload not finished'} · Payment: ${esc(u.payment ? { new: 'not yet', waiting: '⏳ not paid yet', claimed: '⚠️ says paid, check Ziina', later: '⚠️ send the payment details', paid: `✅ paid${u.paidBy ? ' (checked by you)' : ''}` }[u.payment] + ` · AED ${u.amount}` : u.paymentRef || 'not given')} · ${esc(ago(u.createdAt))}</small>
         </div>
         <span class="bk__badge">${u.reportToken ? 'report ready' : u.sharedAt ? 'delivered' : u.status === 'uploaded' ? 'to analyse' : 'incomplete'}</span>
         <div class="bk__actions">
           <a class="btn btn--ghost" href="${esc(u.folderUrl)}" target="_blank" rel="noopener">Open folder ↗</a>
           ${u.status === 'uploaded' ? `<a class="btn ${u.reportToken ? 'btn--ghost' : 'btn--lime'}" href="/admin/report?ref=${encodeURIComponent(u.ref)}">${u.reportToken ? '✏️ Edit report' : '✏️ Write report'}</a>` : ''}
+          ${u.status === 'uploaded' && u.payment && u.payment !== 'paid' ? `<button class="btn btn--ghost" data-paid-upload="${esc(u.id)}">Payment received</button>` : ''}
           ${u.reportToken ? `<a class="btn btn--ghost" href="/report/${esc(u.reportToken)}" target="_blank" rel="noopener">View report ↗</a>` : ''}
           ${u.reportMail ? `<a class="btn btn--ghost" href="${esc(u.reportMail)}">Email report ↗</a>` : ''}
           ${u.pdfFileId ? `<a class="btn btn--ghost" href="https://drive.google.com/uc?export=download&id=${esc(u.pdfFileId)}">PDF ↓</a>
@@ -391,6 +394,13 @@ async function loadDrive() {
 }
 
 document.addEventListener('click', async (e) => {
+  const paidBtn = e.target.closest('[data-paid-upload]');
+  if (paidBtn && confirm(`Did you see the money for ${paidBtn.dataset.paidUpload} in Ziina? The customer gets a "payment confirmed" email.`)) {
+    try {
+      await request('/api/admin/uploads', { method: 'POST', headers: { 'x-admin-key': password }, body: JSON.stringify({ id: paidBtn.dataset.paidUpload, action: 'paid' }) });
+      loadDrive();
+    } catch (err) { toast(esc(err.message)); }
+  }
   if (e.target.closest('[data-drive-connect]')) {
     try {
       const { url } = await request('/api/admin/google/start', { method: 'POST', headers: { 'x-admin-key': password } });

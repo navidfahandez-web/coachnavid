@@ -198,3 +198,11 @@ Every player with a published report, a lesson or a GlassWall analysis has a pri
 It uses the look of the analysis videos (`assets/css/profile.css`): race gauge, the one thing to work on, technique / tactics / movement bars
 (white mark = first Match Report), the improvements recorded report by report, charts and all reports. Dominant eye, chosen model and plan come from the newest upload.
 Login: WhatsApp number + password on `/me`. **📲 Send login link** on `/admin/player` opens WhatsApp with a one-time link (7 days) where the player chooses the password; send a new one if they forget it. Passwords are stored only as salted scrypt hashes (`login-pass/<phone>`). The private `/player/<token>` link still opens the profile without a password. The older WhatsApp code login still exists in the API but is not shown (needs a working WhatsApp Cloud API connection).
+
+## Order flow (video analysis)
+Form and upload first, payment last. `netlify/functions/uploads.mjs` keeps the order, `netlify/lib/ziina.mjs` makes and
+checks the payment, `netlify/lib/mail.mjs` emails Navid and the customer. Netlify environment variables:
+- Emails go out through the Google account connected on the admin page: enable **Gmail API** in the Google Cloud project,
+  then admin page → **Connect Google again** and tick "Send email on your behalf". No key needed.
+- `ZIINA_API_KEY`: automatic payment check. Without it the fixed links in `assets/js/config.js` are used and Navid checks payments himself
+  (admin page → "Payment received" sends the customer the confirmation). `ZIINA_TEST=1`: test payments only.

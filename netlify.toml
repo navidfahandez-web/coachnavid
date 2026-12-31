@@ -1,5 +1,7 @@
 [build]
   publish = "."
+  # new file addresses at every publish, so phones never use old saved scripts
+  command = "python3 scripts/stamp.py"
 
 [functions]
   directory = "netlify/functions"

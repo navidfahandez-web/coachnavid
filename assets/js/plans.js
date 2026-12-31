@@ -1,4 +1,4 @@
-// Plan cards (homepage and video analysis page): today's prices, payment or request links.
+// Plan cards (homepage and video analysis page): today's prices and the links that start an order.
 import { ANALYSIS, LAUNCH_OFFER, currentPlan } from './config.js';
 import { mailLink, waLink } from './contact.js';
 import { t } from './i18n.js';
@@ -38,8 +38,10 @@ export function renderPlans() {
     const tag = card.querySelector('[data-status]');
     tag.hidden = !soon && !pre;
     tag.textContent = soon ? t('va.soon.tag') : pre ? t('va.pre.tag') : '';
-    btn.href = plan.link || waLink(ask);
-    label.textContent = t(soon ? 'va.soon.btn' : plan.link ? (pre ? 'va.pre.pay' : 'va.pay') : pre ? 'va.pre.btn' : 'va.ask');
+    // The order starts with the upload form; the payment comes last, on that page
+    btn.href = soon ? waLink(ask) : `/upload?plan=${card.dataset.plan}${pack ? `&shots=${shots}` : ''}`;
+    btn.target = soon ? '_blank' : '';
+    label.textContent = t(soon ? 'va.soon.btn' : pre ? 'va.pre.btn' : 'va.start');
   });
 
   document.querySelectorAll('[data-offer]').forEach((el) => { el.hidden = !LAUNCH_OFFER.active; });
@@ -47,10 +49,4 @@ export function renderPlans() {
     const onSale = Object.keys(ANALYSIS).map(currentPlan).filter((p) => p.status !== 'soon');
     el.textContent = t(onSale.some((p) => p.status === 'open') ? 'va.from' : 'va.pre.from', { price: Math.min(...onSale.map((p) => p.price)) });
   });
-
-  // No online payment yet: the first step is a WhatsApp or email request.
-  if (Object.keys(ANALYSIS).every((key) => !currentPlan(key).link)) {
-    document.querySelector('[data-i18n="va.t1"]').textContent = t('va.ask.t1');
-    document.querySelector('[data-i18n="va.p1"]').textContent = t('va.ask.p1');
-  }
 }

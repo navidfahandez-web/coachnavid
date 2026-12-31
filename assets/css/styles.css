@@ -682,6 +682,12 @@ body::before { opacity: .12; }
 .upload__status { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--ink-2); min-height: 1em; }
 .upload__form.is-busy input, .upload__form.is-busy select, .upload__form.is-busy textarea { opacity: .6; pointer-events: none; }
 .upload__done { min-height: 0; }
+.upload__done.status { padding: 28px 22px; }
+.upload__steps { list-style: none; counter-reset: step; display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0; padding: 0; font-size: 14px; color: var(--muted); }
+.upload__steps li { counter-increment: step; }
+.upload__steps li::before { content: counter(step) "."; margin-right: 6px; }
+.upload__steps li[aria-current] { color: var(--accent); font-weight: 600; }
+[data-upload-pay][hidden], [data-shots][hidden] { display: none; }
 .form__fine a { color: var(--accent); }
 .va-upload-cta { margin-top: 26px; align-items: center; gap: 22px; }
 .va-examples { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-top: 26px; }

@@ -1,5 +1,5 @@
-// Video upload page: creates the student's Drive folder, then uploads each file
-// straight to Google Drive in chunks (resumable, with a progress bar).
+// Order page: 1. details and video (each file goes straight to Google Drive in chunks,
+// resumable, with a progress bar)  2. payment on Ziina  3. confirmation.
 import { applyStatic, getLang, setLang, t } from './i18n.js';
 import { ANALYSIS, currentPlan } from './config.js';
 import { renderContacts } from './contact.js';
@@ -74,11 +74,15 @@ $('[name=files]').addEventListener('change', renderFiles);
 // Shot Improvement = one shot, one video, up to 5 minutes
 const QUICK_SECONDS = 5 * 60 + 15; // a little room for phones that round up
 const isQuick = () => $('[name=plan]').value === 'quick';
+const shots = () => (isQuick() ? Number($('[name=shots]').value) : 1);
 function showLimits() {
   const hint = $('[data-files-hint]');
-  hint.dataset.i18n = isQuick() ? 'up.quickHint' : 'up.filesHint';
-  hint.textContent = t(hint.dataset.i18n);
-  $('[name=files]').multiple = !isQuick();
+  hint.textContent = isQuick() ? t(shots() > 1 ? 'up.packHint' : 'up.quickHint', { n: shots() }) : t('up.filesHint');
+  $('[name=files]').multiple = !isQuick() || shots() > 1;
+  $('[data-shots]').hidden = !isQuick();
+  $('[name=shots]').disabled = !isQuick();
+  const { price, packs } = currentPlan('quick');
+  for (const o of $('[name=shots]').options) o.textContent = `${t(`va.pack.${o.value}`)} · AED ${packs?.[o.value]?.price ?? price}`;
 }
 // Length in seconds, or null when this browser can't read the video (then we let it through)
 function videoLength(file) {
@@ -94,6 +98,7 @@ function videoLength(file) {
   });
 }
 $('[name=plan]').addEventListener('change', showLimits);
+$('[name=shots]').addEventListener('change', showLimits);
 
 $('[data-upload-form]').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -103,8 +108,9 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
   err.hidden = true;
   if (!files.length) { err.textContent = t('up.err.nofile'); err.hidden = false; return; }
   if (isQuick()) {
-    const problem = files.length > 1 ? 'up.err.quickFiles' : (await videoLength(files[0])) > QUICK_SECONDS ? 'up.err.quickLong' : null;
-    if (problem) { err.textContent = t(problem); err.hidden = false; return; }
+    const long = (await Promise.all(files.map(videoLength))).some((s) => s > QUICK_SECONDS);
+    const problem = files.length !== shots() ? (shots() > 1 ? 'up.err.packFiles' : 'up.err.quickFiles') : long ? 'up.err.quickLong' : null;
+    if (problem) { err.textContent = t(problem, { n: shots() }); err.hidden = false; return; }
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) { err.textContent = t('up.err.email'); err.hidden = false; $('[name=email]').focus(); return; }
   if (!f.dominantEye) { err.textContent = t('up.err.eye'); err.hidden = false; $('.eye-help').open = true; $('[name=dominantEye]').focus(); return; }
@@ -126,9 +132,9 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
   addEventListener('beforeunload', guard);
 
   try {
-    const { uploadId, ref } = await api('/api/uploads/start', {
+    const { uploadId } = await api('/api/uploads/start', {
       firstName: f.firstName, lastName: f.lastName, phone: f.phone, email: f.email, plan: f.plan,
-      paymentRef: f.paymentRef, dominantEye: f.dominantEye, model: f.model, language: f.language, notes: f.notes, company: f.company,
+      shots: shots(), site: getLang(), dominantEye: f.dominantEye, model: f.model, language: f.language, notes: f.notes, company: f.company,
       consentAI: Boolean(f.consentAI), consentPromo: Boolean(f.consentPromo),
     });
     for (const file of files) {
@@ -137,13 +143,10 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
       done += file.size;
       show(0);
     }
-    await api('/api/uploads/done', { uploadId });
+    const order = await api('/api/uploads/done', { uploadId });
     removeEventListener('beforeunload', guard);
-    $('[data-upload-form]').hidden = true;
-    $('[data-upload-done]').hidden = false;
-    $('[data-done-ref]').textContent = ref;
-    $('[data-done-text]').dataset.i18n = isQuick() ? 'up.doneQuick' : 'up.doneText';
-    $('[data-done-text]').textContent = t($('[data-done-text]').dataset.i18n);
+    showOrder(uploadId, order);
+    scrollTo({ top: 0, behavior: 'smooth' });
   } catch (error) {
     removeEventListener('beforeunload', guard);
     const key = { name: 'up.err.name', phone: 'up.err.phone', email: 'up.err.email', plan: 'up.err.plan', size: 'up.err.size', type: 'up.err.type', drive: 'up.err.drive' }[error.code];
@@ -153,8 +156,84 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
   }
 });
 
+// ---------- payment and confirmation ----------
+// An order that is not paid yet is remembered in this browser, so it can be finished after
+// closing the page. The payment page also brings the customer back with ?order=…
+const OPEN = 'cn-open-order';
+const remember = (id) => { try { if (id) localStorage.setItem(OPEN, id); else localStorage.removeItem(OPEN); } catch { /* private mode */ } };
+let current = null; // { id, ...order }
+
+function showOrder(id, order) {
+  current = { id, ...order };
+  remember(order.payment === 'waiting' ? id : null);
+  renderOrder();
+}
+
+function renderOrder() {
+  if (!current) return;
+  const o = current;
+  const waiting = o.payment === 'waiting';
+  $('[data-upload-form]').hidden = true;
+  $('.upload__lede').hidden = true;
+  $('.upload h1').hidden = true;
+  $('[data-upload-pay]').hidden = !waiting;
+  $('[data-upload-done]').hidden = waiting;
+  [...$('[data-order-steps]').children].forEach((li, i) => {
+    if (i === (waiting ? 1 : 2)) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+  if (waiting) {
+    $('[data-pay-item]').textContent = o.item;
+    $('[data-pay-amount]').textContent = `AED ${o.amount}`;
+    $('[data-pay-ref]').textContent = o.ref;
+    $('[data-pay-text]').textContent = t(o.checked ? 'up.payChecked' : 'up.payLink', { price: o.amount });
+    $('[data-pay-link]').href = o.pay;
+    $('[data-pay-link]').target = o.checked ? '' : '_blank'; // our own payment page comes back here by itself
+    return;
+  }
+  $('[data-done-title]').textContent = t(o.payment === 'paid' ? 'up.paidTitle' : 'up.doneTitle');
+  $('[data-done-ref]').textContent = o.ref;
+  $('[data-done-text]').textContent = `${t(`up.done.${o.payment}`)} ${t(o.plan === 'quick' ? 'up.doneQuick' : 'up.doneText')}`;
+}
+
+$('[data-pay-done]').addEventListener('click', async (e) => {
+  const err = $('[data-pay-error]');
+  err.hidden = true;
+  e.target.disabled = true;
+  try {
+    // With a payment page made for this order Ziina tells us; with a fixed link Navid checks it
+    const order = await api(current.checked ? '/api/uploads/order' : '/api/uploads/paid', { uploadId: current.id });
+    showOrder(current.id, order);
+    if (order.payment === 'waiting') { err.textContent = t('up.err.notPaid'); err.hidden = false; }
+  } catch (error) {
+    err.textContent = `${t('up.err.order')} (${error.message})`;
+    err.hidden = false;
+  }
+  e.target.disabled = false;
+});
+
+async function resumeOrder() {
+  const back = new URLSearchParams(location.search).get('order');
+  if (back) history.replaceState(null, '', location.pathname); // keep the private order key out of the address bar
+  let id = back;
+  try { id ||= localStorage.getItem(OPEN); } catch { /* private mode */ }
+  if (!id) return;
+  try {
+    let order = await api('/api/uploads/order', { uploadId: id });
+    // Just back from paying: Ziina can need a few seconds
+    for (let i = 0; back && order.payment === 'waiting' && i < 2; i++) {
+      await new Promise((r) => setTimeout(r, 2500));
+      order = await api('/api/uploads/order', { uploadId: id });
+    }
+    showOrder(id, order);
+    if (back && order.payment === 'waiting') { $('[data-pay-error]').textContent = t('up.err.notPaid'); $('[data-pay-error]').hidden = false; }
+  } catch {
+    if (!back) remember(null); // too old or gone: start a new order
+  }
+}
+
 function render() {
   applyStatic();
+  renderOrder();
   showLimits();
   document.title = t('up.meta');
   renderFallback();
@@ -191,7 +270,7 @@ document.addEventListener('click', (e) => {
 for (const key of Object.keys(ANALYSIS)) {
   const p = currentPlan(key);
   const option = $(`[name=plan] option[value="${key}"]`);
-  option.textContent = `${p.name} · AED ${[p, ...Object.values(p.packs ?? {})].map((x) => x.price).join(' / ')}`;
+  option.textContent = p.packs ? p.name : `${p.name} · AED ${p.price}`;
   // Not open yet: only for people Navid sends a direct link to (/upload?plan=match)
   if (p.status === 'soon' && new URLSearchParams(location.search).get('plan') !== key) option.remove();
 }
@@ -199,4 +278,7 @@ for (const key of Object.keys(ANALYSIS)) {
 // Preselect the plan from ?plan=match
 const plan = new URLSearchParams(location.search).get('plan');
 if (plan && $(`[name=plan] option[value="${CSS.escape(plan)}"]`)) $('[name=plan]').value = plan;
+const wanted = new URLSearchParams(location.search).get('shots');
+if (['1', '2', '3'].includes(wanted)) $('[name=shots]').value = wanted;
 render();
+resumeOrder();

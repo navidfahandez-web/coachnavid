@@ -9,7 +9,8 @@ const env = (k) => (process.env[k] ?? '').trim();
 
 export const SITE_URL = 'https://coachnavid.com';
 export const REDIRECT_URI = `${SITE_URL}/api/google/callback`;
-export const SCOPES = ['https://www.googleapis.com/auth/drive.file'];
+const SEND_MAIL = 'https://www.googleapis.com/auth/gmail.send'; // can send, can never read the mailbox
+export const SCOPES = ['https://www.googleapis.com/auth/drive.file', SEND_MAIL];
 const ROOT_FOLDER_NAME = 'Coach Navid – Video analysis';
 
 export const isConfigured = () => Boolean(env('GOOGLE_CLIENT_ID') && env('GOOGLE_CLIENT_SECRET'));
@@ -45,7 +46,7 @@ export async function exchangeCode(code) {
   const t = await tokenRequest({ code, grant_type: 'authorization_code', redirect_uri: REDIRECT_URI });
   if (!t.refresh_token) throw new Error('Google did not return a refresh token. Remove the app’s access in your Google account and connect again.');
   await store().setJSON('google/tokens', {
-    refresh_token: t.refresh_token, access_token: t.access_token, expires_at: Date.now() + (t.expires_in - 60) * 1000,
+    refresh_token: t.refresh_token, access_token: t.access_token, expires_at: Date.now() + (t.expires_in - 60) * 1000, scope: t.scope ?? '',
   });
 }
 
@@ -72,6 +73,18 @@ async function accessToken() {
   return fresh.access_token;
 }
 
+// ---- Gmail: order emails ----
+export const mailAllowed = async () => Boolean((await store().get('google/tokens', { type: 'json' }))?.scope?.split(' ').includes(SEND_MAIL));
+export async function gmailSend(message) {
+  if (!(await mailAllowed())) throw new Error('Gmail is not connected yet: admin page → Connect Google again');
+  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw: Buffer.from(message, 'utf8').toString('base64url') }),
+  });
+  if (!res.ok) throw new Error(`Gmail: ${(await res.json().catch(() => ({}))).error?.message || res.status}`);
+}
+
 // ---- Drive API ----
 export async function drive(path, init = {}) {
   const res = await fetch(`https://www.googleapis.com/drive/v3/${path}`, {
@@ -87,7 +100,7 @@ export async function status() {
   if (!isConfigured()) return { configured: false, connected: false };
   try {
     const about = await drive('about?fields=user(emailAddress),storageQuota(limit,usage)');
-    return { configured: true, connected: true, email: about.user?.emailAddress, quota: about.storageQuota };
+    return { configured: true, connected: true, email: about.user?.emailAddress, mail: await mailAllowed(), quota: about.storageQuota };
   } catch (err) {
     return { configured: true, connected: false, error: err.code === 'not-connected' ? null : err.message };
   }
