@@ -4,6 +4,7 @@ import { applyStatic, setLang, t } from './i18n.js';
 import { ANALYSIS, currentPlan } from './config.js';
 import { renderContacts } from './contact.js';
 import { getSetup, setSetup } from './setup.js';
+import { LANGUAGES } from '../../shared/languages.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -126,7 +127,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
   try {
     const { uploadId, ref } = await api('/api/uploads/start', {
       firstName: f.firstName, lastName: f.lastName, phone: f.phone, plan: f.plan,
-      paymentRef: f.paymentRef, dominantEye: f.dominantEye, model: f.model, notes: f.notes, company: f.company,
+      paymentRef: f.paymentRef, dominantEye: f.dominantEye, model: f.model, language: f.language, notes: f.notes, company: f.company,
       consentAI: Boolean(f.consentAI), consentPromo: Boolean(f.consentPromo),
     });
     for (const file of files) {
@@ -169,6 +170,9 @@ $('[name=plan]').addEventListener('change', renderFallback);
 const chosen = getSetup();
 if (chosen.eye) $('[name=dominantEye]').value = chosen.eye;
 if (chosen.model) $('[name=model]').value = chosen.model;
+$('[name=language]').append(...Object.entries(LANGUAGES).map(([id, l]) => new Option(l.own, id)));
+$('[name=language]').value = LANGUAGES[chosen.language] ? chosen.language : getLang();
+$('[name=language]').addEventListener('change', (e) => { setSetup({ language: e.target.value }); renderContacts(); });
 $('[name=dominantEye]').addEventListener('change', (e) => { setSetup({ eye: e.target.value }); renderContacts(); });
 $('[name=model]').addEventListener('change', (e) => { setSetup({ model: e.target.value }); renderContacts(); });
 

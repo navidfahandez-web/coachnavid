@@ -1,8 +1,12 @@
 // Coach Navid PDF design (lesson summaries and video-analysis reports), modelled on the
 // Padel Beast session report: dark cover with contents, then one cream page per section
 // with a big condensed title, pills, dash lists and a dark "key concept" box. Coach Navid colours.
+import { dirOf, localeOf } from '../../shared/languages.js';
+
 const SITE_URL = 'https://coachnavid.com';
 
+// Arabic and Hindi need their own letters; joined scripts must not be spaced out
+const NOTO = { ar: '&family=Noto+Sans+Arabic:wght@400;600;700', hi: '&family=Noto+Sans+Devanagari:wght@400;600;700' };
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const img = (name) => `${SITE_URL}/assets/img/${name}`;
@@ -11,18 +15,18 @@ const CSS = `
 @page { size: A4; margin: 0; }
 :root { --ink: #0d0d0e; --ink2: #3b3a37; --muted: #77746d; --orange: #ff5b1f; --orange-deep: #c63d10; --cream: #f6efe4; --card: #fffaf3; --line: #e3d9ca; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-html, body { margin: 0; background: var(--cream); color: var(--ink); font: 400 11.5pt/1.5 'Inter', sans-serif; }
+html, body { margin: 0; background: var(--cream); color: var(--ink); font: 400 11.5pt/1.5 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; }
 .cover { height: 297mm; background: var(--ink); color: var(--cream); padding: 22mm 22mm 18mm; display: flex; flex-direction: column; align-items: center; text-align: center; page-break-after: always; position: relative; overflow: hidden; }
 .cover::before { content: ''; position: absolute; inset: -40% -20% auto auto; width: 120%; height: 80%; background: radial-gradient(closest-side, rgba(255,91,31,.28), transparent); }
 .cover__top { font-size: 8.5pt; letter-spacing: .38em; color: #b9b3a8; text-transform: uppercase; position: relative; }
 .cover__logo { width: 62mm; margin: 26mm 0 16mm; position: relative; }
-.cover__name { font-family: 'Anton', sans-serif; font-size: 46pt; line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: 0; position: relative; }
+.cover__name { font-family: 'Anton', 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; font-size: 46pt; line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: 0; position: relative; }
 .cover__name em { font-style: normal; color: var(--orange); }
 .cover__sub { font-size: 13pt; letter-spacing: .04em; margin: 8mm 0 1mm; color: #e9e2d6; position: relative; }
 .cover__sub2 { font-size: 10.5pt; color: #a29c91; letter-spacing: .03em; position: relative; }
 .toc { width: 100%; margin-top: 12mm; border-top: 1px solid #34322f; text-align: left; position: relative; }
 .toc div { display: grid; grid-template-columns: 22mm 1fr; padding: 4.2mm 0; border-bottom: 1px solid #34322f; font-size: 10.5pt; letter-spacing: .14em; text-transform: uppercase; }
-.toc b { font-family: 'Anton', sans-serif; color: var(--orange); font-weight: 400; font-size: 13pt; letter-spacing: 0; }
+.toc b { font-family: 'Anton', 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; color: var(--orange); font-weight: 400; font-size: 13pt; letter-spacing: 0; }
 .cover__by { margin-top: auto; padding-top: 8mm; font-size: 9pt; letter-spacing: .38em; color: #b9b3a8; text-transform: uppercase; position: relative; }
 .cover__by b { color: var(--cream); }
 
@@ -31,8 +35,8 @@ html, body { margin: 0; background: var(--cream); color: var(--ink); font: 400 1
 .head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5mm; border-bottom: 1.4px solid var(--orange); margin-bottom: 11mm; }
 .head img { width: 13mm; }
 .head span { font-size: 8pt; letter-spacing: .3em; color: var(--ink2); text-transform: uppercase; }
-.num { font-family: 'Anton', sans-serif; color: var(--orange); font-size: 22pt; line-height: 1; }
-h1 { font-family: 'Anton', sans-serif; font-weight: 400; font-size: 44pt; line-height: 1.02; text-transform: uppercase; margin: 1mm 0 2mm; letter-spacing: .005em; }
+.num { font-family: 'Anton', 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; color: var(--orange); font-size: 22pt; line-height: 1; }
+h1 { font-family: 'Anton', 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; font-weight: 400; font-size: 44pt; line-height: 1.02; text-transform: uppercase; margin: 1mm 0 2mm; letter-spacing: .005em; }
 .sub { font-size: 13pt; letter-spacing: .18em; color: var(--ink2); text-transform: uppercase; margin: 0 0 7mm; }
 .pills { display: flex; flex-wrap: wrap; gap: 3mm; margin-bottom: 8mm; }
 .pill { background: var(--orange); color: #fff; border-radius: 999px; padding: 2mm 5mm; font-size: 8.5pt; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
@@ -44,20 +48,20 @@ p { margin: 0 0 3mm; }
 .dash li { position: relative; padding-left: 10mm; margin-bottom: 2.4mm; }
 .dash li::before { content: ''; position: absolute; left: 0; top: .72em; width: 6mm; height: 1.6px; background: var(--orange); }
 .key { background: var(--ink); color: var(--cream); border-left: 2.2mm solid var(--orange); border-radius: 3mm; padding: 7mm 9mm; margin: 8mm 0; break-inside: avoid; }
-.key small { display: block; font-family: 'Anton', sans-serif; color: var(--orange); font-size: 12pt; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 2mm; }
+.key small { display: block; font-family: 'Anton', 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; color: var(--orange); font-size: 12pt; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 2mm; }
 .key p { font-size: 12.5pt; font-weight: 600; margin: 0; line-height: 1.45; }
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin: 4mm 0; }
 .card { background: var(--card); border-radius: 3mm; border-top: 1.6mm solid var(--orange); padding: 5mm 6mm; break-inside: avoid; }
-.card b { display: block; font-family: 'Anton', sans-serif; font-weight: 400; font-size: 14pt; text-transform: uppercase; letter-spacing: .01em; margin-bottom: 1.5mm; }
+.card b { display: block; font-family: 'Anton', 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; font-weight: 400; font-size: 14pt; text-transform: uppercase; letter-spacing: .01em; margin-bottom: 1.5mm; }
 .card p { color: var(--ink2); font-size: 10.5pt; margin: 0; }
 .card .tag { font-size: 8pt; letter-spacing: .2em; color: var(--orange-deep); font-weight: 700; text-transform: uppercase; }
 .focus { list-style: none; padding: 0; margin: 0; }
 .focus li { display: grid; grid-template-columns: 12mm 1fr; padding: 2.5mm 0; font-size: 12.5pt; }
-.focus b { font-family: 'Anton', sans-serif; color: var(--orange); font-weight: 400; }
+.focus b { font-family: 'Anton', 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; color: var(--orange); font-weight: 400; }
 .bars { display: grid; gap: 4mm; }
 .bar { break-inside: avoid; }
 .bar__top { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
-.bar__top b { font-family: 'Anton', sans-serif; font-weight: 400; font-size: 18pt; color: var(--orange); }
+.bar__top b { font-family: 'Anton', 'Inter', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif; font-weight: 400; font-size: 18pt; color: var(--orange); }
 .bar__top b small { font-family: 'Inter'; font-size: 9pt; color: var(--muted); }
 .bar__track { height: 2.6mm; background: var(--line); border-radius: 99px; position: relative; margin: 1.5mm 0; }
 .bar__track i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--orange-deep), var(--orange)); border-radius: 99px; }
@@ -87,9 +91,9 @@ export const block = {
 export function doc({ top, first, last, sub, sub2, by, header, sections, footLeft = 'Navid Fahandezh · Padel Beast', footRight = 'coachnavid.com', lang = 'en' }) {
   const list = sections.filter((s) => s && s.body && s.body.trim());
   const total = ROMAN[list.length - 1] ?? list.length;
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<style>${CSS}</style></head><body>
+  return `<!doctype html><html lang="${lang}" dir="${dirOf(lang)}"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700${NOTO[lang] ?? ''}&display=swap" rel="stylesheet">
+<style>${CSS}${NOTO[lang] ? '\n* { letter-spacing: 0 !important; } h1, .cover__name { line-height: 1.25 !important; }' : ''}</style></head><body>
 <section class="cover">
   <div class="cover__top">${esc(top)}</div>
   <img class="cover__logo" src="${img('padel-beast-logo.png')}" alt="Padel Beast">
@@ -113,4 +117,4 @@ ${list.map((s, i) => `<section class="page">
 
 export const splitName = (p) => ({ first: p.firstName ?? '', last: p.lastName ?? '' });
 export const longDate = (iso, lang) => new Date(`${String(iso).slice(0, 10)}T12:00:00Z`)
-  .toLocaleDateString(lang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  .toLocaleDateString(localeOf(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

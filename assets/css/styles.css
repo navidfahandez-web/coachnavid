@@ -757,3 +757,7 @@ body::before { opacity: .12; }
   .chain { grid-template-columns: 1fr; }
 }
 @media (max-width: 1120px) { .nav__links { gap: 16px; } }
+/* language of the analysis: full-width card below the two choices */
+.setup__card--full { grid-column: 1 / -1; }
+.setup__picks--lang { grid-template-columns: repeat(7, 1fr); }
+@media (max-width: 860px) { .setup__picks--lang { grid-template-columns: repeat(2, 1fr); } }

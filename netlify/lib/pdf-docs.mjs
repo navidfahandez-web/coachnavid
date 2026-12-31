@@ -1,6 +1,7 @@
 // The two Coach Navid PDFs, built with pdf-design: lesson summaries and video-analysis reports.
 // Pure functions (no server imports) so they can be previewed in a browser.
 import { AREAS, KINDS, SHOTS } from '../../shared/report.js';
+import { isLanguage, reportLabels } from '../../shared/languages.js';
 import { block, doc, esc, longDate } from './pdf-design.mjs';
 
 const T = {
@@ -31,7 +32,13 @@ const T = {
     plan: 'Treniruočių planas', planSub: 'Trys savaitės', week: 'Savaitė', final: 'Paskutinis žodis', finalSub: 'Nuo trenerio',
   },
 };
-const tr = (lang) => T[lang] ?? T.en;
+const tr = (lang) => {
+  if (T[lang]) return T[lang];
+  if (!isLanguage(lang)) return T.en;
+  const L = reportLabels(lang); // the headings that are translated; no English subtitles under them
+  return { ...T.en, reportDoc: L.report, by: ['', L.by], summary: L.summary, summarySub: '', strengths: L.strengths, fix: L.fix, theFix: L.fix,
+    whatHappens: L.whatHappens, drill: L.drill, watch: L.watch, final: L.closing, finalSub: '' };
+};
 const shotName = (id, lang) => { const s = SHOTS.find((x) => x.id === id); return s ? (s[lang] ?? s.en) : id; };
 const upper = (s) => String(s ?? '').toUpperCase();
 

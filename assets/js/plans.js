@@ -2,6 +2,7 @@
 import { ANALYSIS, LAUNCH_OFFER, currentPlan } from './config.js';
 import { mailLink, waLink } from './contact.js';
 import { t } from './i18n.js';
+import { setupWords } from './setup.js';
 
 let shots = 1; // Shot Improvement: 1, 2 or 3 shots in one order
 document.addEventListener('click', (e) => {
@@ -28,7 +29,7 @@ export function renderPlans() {
     const label = btn.querySelector('span');
     const soon = plan.status === 'soon';
     const pre = plan.status === 'preorder';
-    const words = { plan: plan.name, price: plan.price };
+    const words = { ...setupWords(), plan: plan.name, price: plan.price };
     const ask = t(soon ? 'va.soon.askText' : pre ? 'va.pre.askText' : plan.regular ? 'va.offer.askText' : 'va.askText', words);
     const mail = card.querySelector('[data-buy-mail]');
     mail.href = mailLink(t(soon ? 'va.soon.subject' : pre ? 'va.pre.subject' : 'va.askSubject', words), ask);

@@ -1,5 +1,6 @@
 // Student's video analysis report: coachnavid.com/report/<token>
-import { AREAS, KINDS, REPORT_LABELS, toSeconds } from '../../shared/report.js';
+import { AREAS, KINDS, toSeconds } from '../../shared/report.js';
+import { dirOf, localeOf, reportLabels } from '../../shared/languages.js';
 import { demoReport } from '../../shared/demo.js';
 
 const $ = (s) => document.querySelector(s);
@@ -68,7 +69,7 @@ function items(r, L) {
 function breakdown(r, item) {
   const s = (r.breakdown ?? []).find((x) => r.items[x.index] === item);
   if (!s) return '';
-  return `<div class="rp__bd"><b>${r.lang === 'lt' ? 'Smūgis po fazę' : 'Your shot, phase by phase'}</b>
+  return `<div class="rp__bd"><b>${reportLabels(r.lang).phases}</b>
     <div class="rp__bd-row">${s.phases.map((p) => `<figure><a href="${esc(p.img)}" target="_blank" rel="noopener"><img src="${esc(p.img)}" alt="${esc(p.name)} ${esc(p.time)}" loading="lazy" /></a><figcaption><b>${esc(p.name)}</b> · ${esc(p.time)}${p.caption ? `<br />${esc(p.caption)}` : ''}</figcaption></figure>`).join('')}</div>
   </div>`;
 }
@@ -106,11 +107,12 @@ function wireCoach(r, L) {
 }
 
 function render(r) {
-  const L = REPORT_LABELS[r.lang] ?? REPORT_LABELS.en;
+  const L = reportLabels(r.lang);
   document.documentElement.lang = r.lang;
+  $('[data-report]').dir = dirOf(r.lang);
   document.title = `${L.report} · ${r.student.firstName} · Coach Navid`;
   const kindName = KINDS[r.kind]?.name ?? '';
-  const date = new Date(r.publishedAt || r.updatedAt || r.createdAt).toLocaleDateString(r.lang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date(r.publishedAt || r.updatedAt || r.createdAt).toLocaleDateString(localeOf(r.lang), { day: 'numeric', month: 'long', year: 'numeric' });
   const media = r.mediaFileId ? `
     <section class="rp__sec">
       <h2 class="rp__h">${r.kind === 'match' ? L.voiceover : L.voice}</h2>

@@ -30,6 +30,11 @@ export async function renderToDrive(html, name, folderId, replaceId = null) {
   return id;
 }
 
+// Anton (bundled) only has Latin letters: other scripts in a title get their own font
+const NOTO_LINK = '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@700&family=Noto+Sans+Arabic:wght@700&family=Noto+Sans+Devanagari:wght@700&display=swap" rel="stylesheet">';
+const otherScript = (html) => /[\u0370-\u1CFF]/.test(html);
+const withLetters = (html) => (otherScript(html) ? html.replaceAll('Anton,sans-serif', "Anton,Inter,'Noto Sans Arabic','Noto Sans Devanagari',sans-serif").replaceAll('Arial,sans-serif', "Arial,Inter,'Noto Sans Arabic','Noto Sans Devanagari',sans-serif") : html);
+
 // Small PNGs (transparent background) from HTML snippets — e.g. text labels for video clips.
 export async function renderPngs(snippets, { fontsCss = '' } = {}) {
   const browser = await puppeteer.launch({
@@ -42,7 +47,7 @@ export async function renderPngs(snippets, { fontsCss = '' } = {}) {
     await page.setViewport({ width: 1400, height: 2000 }); // wide captions (reels) must not be cut at 800 px
     const out = [];
     for (const html of snippets) {
-      await page.setContent(`<!doctype html><html><head>${fontsCss}<style>html,body{margin:0;background:transparent}</style></head><body><span id="l" style="display:inline-block">${html}</span></body></html>`, { waitUntil: 'load', timeout: 20000 });
+      await page.setContent(`<!doctype html><html><head>${fontsCss}${otherScript(html) ? NOTO_LINK : ''}<style>html,body{margin:0;background:transparent}</style></head><body><span id="l" style="display:inline-block">${withLetters(html)}</span></body></html>`, { waitUntil: 'load', timeout: 20000 });
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]));
       out.push(Buffer.from(await (await page.$('#l')).screenshot({ omitBackground: true })));
     }
@@ -64,7 +69,7 @@ export async function renderJpegs(htmls, width = 720) {
     await page.setViewport({ width, height: 1200, deviceScaleFactor: 1 });
     const out = [];
     for (const html of htmls) {
-      await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
+      await page.setContent(otherScript(html) ? withLetters(html).replace('<head>', `<head>${NOTO_LINK}`) : html, { waitUntil: 'load', timeout: 30000 });
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]));
       out.push(Buffer.from(await (await page.$('#card')).screenshot({ type: 'jpeg', quality: 85 })));
     }

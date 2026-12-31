@@ -14,11 +14,13 @@ function render() {
 }
 
 document.addEventListener('click', (e) => {
-  const pick = e.target.closest('[data-eye], [data-model]');
+  const pick = e.target.closest('[data-eye], [data-model], [data-language]');
   if (pick) {
-    setSetup(pick.dataset.eye ? { eye: pick.dataset.eye } : { model: pick.dataset.model });
+    const { eye, model, language } = pick.dataset;
+    setSetup(eye ? { eye } : model ? { model } : { language });
     renderSetup();
     renderContacts(); // the messages carry the choice
+    renderPlans();
     return;
   }
   const b = e.target.closest('[data-lang]');

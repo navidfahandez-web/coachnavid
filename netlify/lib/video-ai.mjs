@@ -6,6 +6,7 @@
 // Needs GEMINI_VIDEO_KEY in Netlify (aistudio.google.com → Get API key, on a paid/billing-enabled
 // project so student videos aren't used for training). The Netlify AI Gateway can't take big files.
 import { AREAS, DRILLS, KINDS, SHOTS } from '../../shared/report.js';
+import { languageName } from '../../shared/languages.js';
 import { MOVES } from '../../shared/fitness.js';
 import { downloadRange, drive } from './google.mjs';
 
@@ -157,7 +158,7 @@ function schema(kind) {
 const FALLBACK_METHOD = `Coach Navid's method: there is NO "no man's land" — that zone is the TRANSITION AREA and it is taught at every level. A player may stand on the line in the transition area as long as the ball he played before allows it; being closer puts the opponent under pressure to find space and play a good ball, otherwise the player on the line punishes him with a transition shot. Never write "no man's land" and never advise simply to avoid that zone — judge whether the previous ball allowed the player to be there.`;
 
 function prompt(r, ctx) {
-  const lang = r.lang === 'lt' ? 'Lithuanian' : 'English';
+  const lang = languageName(r.lang);
   const kind = KINDS[r.kind];
   return `You are the video-analysis assistant of Coach Navid Fahandezh, a padel coach (Technical Director of Padel Beast).
 Watch this ${r.kind === 'match' ? 'match' : 'clip'} of his student ${r.student.firstName} ${r.student.lastName} and write the FIRST DRAFT of a "${kind.name}" report. Navid checks and corrects everything before the student sees it, so be specific and honest rather than polished.
@@ -172,7 +173,7 @@ ${AREAS.map((a) => `  ${a.id} (${a.en}): ${a.shots.map((s) => `${s.id}=${s.en}`)
 - ${kind.items} ${r.kind === 'match' ? 'fixes' : 'errors'}: the ones that would win the most points, each with a timestamp of a clear example, what happens, the fix as a short coaching cue, and the best drill from this library:
 ${DRILLS.map((d) => `  - ${d.name}: ${d.how}`).join('\n')}
 ${r.kind === 'match' ? '- A 3-week plan: one week per fix, 2-3 sessions each, using the drills.' : ''}
-- Use padel vocabulary (bandeja, víbora, chiquita, por 3, salida de pared…). Write to the student as "you", warm and direct, in ${lang}.
+- Use padel vocabulary (bandeja, víbora, chiquita, por 3, salida de pared…). Write to the student as "you", warm and direct, in ${lang}${lang === 'English' ? '' : ' (everything the student reads: headline, summary, strengths, fixes, drills, closing; keep the padel words as they are; write seen_at_time, player_identified and confidence_notes in English, they are for Navid)'}.
 - Timestamps must point at real moments in the video, counted from 0:00 of this file. Before you write a time,
   check what the student is doing at exactly that second and write it in seen_at_time. If that action is not the
   error you describe, find the right moment or pick a different error. Every timestamp will be checked by watching

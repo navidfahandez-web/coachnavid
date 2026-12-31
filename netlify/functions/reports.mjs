@@ -12,6 +12,7 @@ import { listFolder, shareFolder } from '../lib/google.mjs';
 import { SITE_URL } from '../lib/google.mjs';
 import { ensurePlayer as savePlayer, externalKey, playerKey, playerTokenKey } from '../lib/players.mjs';
 import { AREAS, KINDS, areaScore, kindForPlan } from '../../shared/report.js';
+import { isLanguage, languageName, reportLabels } from '../../shared/languages.js';
 import { canAnalyze } from '../lib/video-ai.mjs';
 
 const UPLOADS = 'uploads/list';
@@ -52,7 +53,7 @@ function blankReport(u) {
   const kind = kindForPlan(u.plan);
   return {
     ref: u.ref, token: randomBytes(16).toString('hex'), kind, plan: u.plan,
-    lang: digits(u.phone).startsWith('370') ? 'lt' : 'en', status: 'draft',
+    lang: isLanguage(u.language) ? u.language : digits(u.phone).startsWith('370') ? 'lt' : 'en', status: 'draft',
     student: { firstName: u.firstName, lastName: u.lastName, phone: u.phone },
     folderId: u.folderId, studentNotes: u.notes ?? '',
     headline: '', summary: '', strengths: '', closing: '',
@@ -91,7 +92,7 @@ function sanitize(r, given) {
   const weeks = (Array.isArray(b.weeks) ? b.weeks : []).slice(0, spec.weeks).map((w) => ({ focus: line(w?.focus, 100), plan: str(w?.plan, 800) }));
   const fileId = (v) => (/^[\w-]{10,100}$/.test(String(v ?? '')) ? String(v) : null);
   return {
-    ...r, kind, lang: b.lang === 'lt' ? 'lt' : 'en',
+    ...r, kind, lang: isLanguage(b.lang) ? b.lang : 'en',
     headline: line(b.headline, 140), summary: str(b.summary, 1500), strengths: str(b.strengths, 800), closing: str(b.closing, 800),
     items, scores: keepScores ? r.scores ?? {} : scores, weeks, videoFileId: fileId(b.videoFileId), mediaFileId: fileId(b.mediaFileId),
     // one voice-over line per fix (spoken in Navid's Higgsfield voice, then laid on the fix clip)
@@ -195,7 +196,7 @@ export default async (req, context) => {
     if (!r) { r = blankReport(u); await saveReport(r); }
     const files = await listFolder(u.folderId).then((x) => x.files ?? []).catch(() => []);
     const external = (await readJSON(externalKey(digits(u.phone)), [])).slice(-3).reverse();
-    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, dominantEye: u.dominantEye, model: u.model }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
+    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, dominantEye: u.dominantEye, model: u.model, language: u.language ? languageName(u.language) : '' }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
   }
 
   if (!r) return json({ error: 'Open the report first.' }, 400);
@@ -281,9 +282,8 @@ export default async (req, context) => {
       body: JSON.stringify({ ref: r.ref }),
     }).catch((err) => logActivity({ kind: 'failed', text: `Report ${r.ref}: PDF not started — ${err.message}` }));
     const name = r.student.firstName;
-    const text = r.lang === 'lt'
-      ? `Labas, ${name}! 🎥 Jūsų ${KINDS[r.kind].name} video analizė paruošta:\n${reportUrl(r.token)}\n\nKlausimai? Tiesiog atsakykite čia. Treneris Navid`
-      : `Hi ${name}! 🎥 Your ${KINDS[r.kind].name} video analysis is ready:\n${reportUrl(r.token)}\n\nAny questions, just reply here. Coach Navid`;
+    const say = { '{name}': name, '{kind}': KINDS[r.kind].name, '{url}': reportUrl(r.token) };
+    const text = reportLabels(r.lang).ready.replace(/\{(name|kind|url)\}/g, (m) => say[m]);
     return json({ ok: true, report: r, pdfPending: true, url: reportUrl(r.token), whatsapp: `https://wa.me/${digits(r.student.phone)}?text=${encodeURIComponent(text)}` });
   }
 

@@ -1,6 +1,7 @@
 // Report builder: coachnavid.com/admin/report?ref=VA0001
 import { request } from './api.js';
 import { AREAS, DRILLS, KINDS, areaScore, SHOTS } from '../../shared/report.js';
+import { LANGUAGES } from '../../shared/languages.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -283,6 +284,7 @@ function render(data) {
   const about = [
     u.notes && `📝 Student asked: ${u.notes}`,
     u.model && u.model !== 'navid' && `🎯 Compare with: ${u.model[0].toUpperCase()}${u.model.slice(1)}`,
+    u.language && `🗣 Analysis in: ${u.language}`,
     u.dominantEye && `👁 Dominant eye: ${u.dominantEye === 'unclear' ? 'not clear' : u.dominantEye}`,
   ].filter(Boolean);
   $('[data-student-notes]').hidden = !about.length;
@@ -295,6 +297,7 @@ function render(data) {
     ${e.metrics.length ? `<p class="note">${esc(e.metrics.map((m) => `${m.name}: ${m.value}${m.unit === '%' ? '%' : ` ${m.unit}`}`).join(' · '))}</p>` : ''}`).join('');
   $('[data-preview]').href = `/report/${report.token}`;
   $('[data-publish]').textContent = report.status === 'published' ? 'Update & send again ↗' : 'Publish & send ↗';
+  if (!form().elements.lang.options.length) form().elements.lang.append(...Object.entries(LANGUAGES).map(([id, l]) => new Option(l.en, id)));
   for (const k of ['kind', 'lang', 'headline', 'summary', 'strengths', 'closing']) form().elements[k].value = report[k] ?? '';
   renderFiles();
   renderKind();
