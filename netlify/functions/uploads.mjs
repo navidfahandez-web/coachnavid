@@ -24,7 +24,7 @@ import { mailCoach, mailCustomer } from '../lib/mail.mjs';
 import { digits, linkEmail, owns, playerTokenKey, readPlayer } from '../lib/players.mjs';
 import { createPayment, paymentState, ziinaOn } from '../lib/ziina.mjs';
 import { AGAIN, STATUS, againDeal, currentPlan, rewardDeal } from '../../assets/js/config.js';
-import { MACHINES } from '../../shared/machine.js';
+import { MACHINES, MACHINE_ON } from '../../shared/machine.js';
 import { nextReward, rewardTaken } from '../../shared/loyalty.js';
 import { isShot, shotFull } from '../../shared/shots.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
@@ -51,7 +51,7 @@ async function newUpload(b, who, deal) {
     dominantEye: Object.hasOwn(EYES, b.dominantEye) ? b.dominantEye : '',
     model: Object.hasOwn(MODELS, b.model) ? b.model : 'navid',
     language: isLanguage(b.language) ? b.language : 'en',
-    machine: Object.hasOwn(MACHINES, b.machine) ? b.machine : 'no',
+    machine: MACHINE_ON && Object.hasOwn(MACHINES, b.machine) ? b.machine : 'no',
     shot: b.plan === 'quick' && isShot(b.shot) ? b.shot : '',
     notes: clean(b.notes, 400),
     consentAI: true, consentPromo: b.consentPromo === true, consentAt: new Date().toISOString(),

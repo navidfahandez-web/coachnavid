@@ -5,6 +5,7 @@ import { ANALYSIS, currentPlan } from './config.js';
 import { renderContacts } from './contact.js';
 import { getSetup, setSetup } from './setup.js';
 import { LANGUAGES } from '../../shared/languages.js';
+import { MACHINE_ON } from '../../shared/machine.js';
 import { SHOT_GROUPS, isShot, shotFull } from '../../shared/shots.js';
 import { uploadFile } from './drive-upload.js';
 
@@ -37,6 +38,7 @@ let again = new URLSearchParams(location.search).get('again') ?? '';
 // The loyalty reward from the player profile (#reward=…: the part after # never leaves the browser by itself)
 const reward = new URLSearchParams(location.hash.slice(1)).get('reward') ?? '';
 let offer = null, againGone = false;
+$('[data-machine-field]').hidden = !MACHINE_ON;
 async function loadOffer() {
   if (!again && !reward) return;
   try {

@@ -76,8 +76,10 @@ const PLANS = {
   'Volley and lob': ['lowvol-m lob-f', 6, 4, 4],
   'Easy or difficult': ['front-f deep-b front-b deep-f deep-b', 7, 2, 3],
 };
+// The ball machine option is hidden everywhere until Navid has tested the balls on court. Then: true.
+export const MACHINE_ON = false;
 export const MACHINE_DRILLS = Object.keys(PLANS);
-export const hasMachine = (name) => Object.hasOwn(PLANS, name ?? '');
+export const hasMachine = (name) => MACHINE_ON && Object.hasOwn(PLANS, name ?? '');
 export const MACHINES = { no: 'No ball machine', tenniix: 'Tenniix', other: 'Another ball machine' };
 
 const WORDS = {

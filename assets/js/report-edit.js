@@ -2,7 +2,7 @@
 import { request } from './api.js';
 import { uploadFile } from './drive-upload.js';
 import { AREAS, KINDS, MAX_MAIL_VIDEO, SAFE_MAIL_VIDEO, areaScore, maxItems, SHOTS } from '../../shared/report.js';
-import { MACHINES, MACHINE_DRILLS, hasMachine, machineOf } from '../../shared/machine.js';
+import { MACHINES, MACHINE_ON, MACHINE_DRILLS, hasMachine, machineOf } from '../../shared/machine.js';
 import { ALL_DRILLS, MISTAKES, drillsFor, findDrill } from '../../shared/drills.js';
 import { LANGUAGES } from '../../shared/languages.js';
 
@@ -97,7 +97,7 @@ function renderKind() {
         <label class="field">Drill name <input data-k="drillName" value="${esc(it.drillName)}" /></label>
       </div>
       <label class="field">How to do the drill <textarea data-k="drillHow" rows="2">${esc(it.drillHow)}</textarea></label>
-      <label class="field">Ball machine version <select data-k="machine"><option value="">None: this drill needs a partner</option>${MACHINE_DRILLS.map((n) => `<option value="${esc(n)}" ${n === machineOf(it) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="field" ${MACHINE_ON ? '' : 'hidden'}>Ball machine version <select data-k="machine"><option value="">None: this drill needs a partner</option>${MACHINE_DRILLS.map((n) => `<option value="${esc(n)}" ${n === machineOf(it) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <p><button type="button" class="pill" data-compare-pro="${i}" title="Opens this moment next to a pro's shot, both in slow motion">🎾 Compare with a pro ↗</button></p>
     </fieldset>`).join('');
   renderRatings();
