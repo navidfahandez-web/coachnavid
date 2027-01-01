@@ -129,6 +129,16 @@
 .ly h2 { font-size: clamp(1.5rem, 5vw, 2.3rem); line-height: 1.08; margin: 8px 0 0; max-width: 17em; }
 .ly__top p { margin: 8px 0 0; } .ly__top .pf-label { margin: 0; }
 .ly .ly__count { margin: 0; white-space: nowrap; color: var(--muted); } .ly__count b { font: 800 46px/1 var(--head); letter-spacing: -.05em; color: var(--ink); margin-right: 5px; }
+/* fill and legend: points now, out of the points of the next reward */
+.ly .ly__count { display: grid; justify-items: end; } .ly .ly__count b { margin: 0; } .ly__count span { font-size: 13px; }
+.ly__bar { height: 18px; margin-top: 20px; border-radius: 99px; background: rgba(243, 242, 234, .14); overflow: hidden; }
+.ly__bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-glow)); }
+.ly.has-reward .ly__bar { background: rgba(0, 0, 0, .3); } .ly.has-reward .ly__bar i { background: #fff; }
+.ly__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin: 8px 0 0; font-size: 15px; color: var(--ink); } .ly.has-reward .ly__legend, .ly.has-reward .ly__check { color: #fff; }
+.ly .ly__welcome { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 7px 14px 7px 10px; border-radius: 99px; background: rgba(216, 242, 74, .14); color: #d8f24a; font-weight: 700; font-size: 14px; }
+.ly__welcome svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.ly.has-reward .ly__welcome { background: rgba(0, 0, 0, .3); } .ly__check { margin: 10px 0 0; font-size: 14px; }
+.ly__ball.is-welcome:not(.is-done) { border-color: #d8f24a; color: #d8f24a; }
 .ly__path { list-style: none; margin: 24px 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 12px 8px; align-items: center; justify-items: center; }
 .ly__ball { position: relative; width: 100%; max-width: 54px; aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--faint); display: grid; place-items: center; font: 700 14px var(--mono); color: var(--muted); }
 .ly__ball.is-next { border: 2px solid var(--ink); color: var(--ink); }

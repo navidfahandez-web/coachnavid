@@ -16,9 +16,9 @@ const T = {
     last: 'Your last order', lastReport: 'Your last analysis', big: 'Biggest mistake', fix: 'The fix', drill: 'Your drill', good: 'What you do well', numbers: 'Your numbers', also: 'Also in this report', shotScore: 'Shot score', average: 'Average', noScore: 'Navid has not rated this shot yet',
     my: 'My shots', myNote: 'Send a shot and it opens here with Navid’s score. Send it again after a few weeks to see the change.',
     opened: '{n} of {m} shots open', unlock: 'Unlock: send your video', onIt: 'Navid is on it', rated: 'rated {n} times', once: 'First score. Send it again to see your progress.', sendAgain: 'Send it again', from: 'from {a} to {b}', same: 'same as before',
-    loyal: 'Your rewards', videos: ['{n} videos', '1 video'], steps: ['{n} more videos, then video {v} is {what}', '1 more video, then video {v} is {what}'], what: { 50: '50% off', 100: 'free' }, tag: { 50: '50%<small>off</small>', 100: 'FREE' },
+    loyal: 'Your rewards', pts: '{a} of {b} points', more: ['{n} more points to {goal}', '1 more point to {goal}'], goal: { 50: '50% off', 100: 'a free video' }, gift: '+1 welcome point', welcomeSoon: '+1 welcome point with your first order', what: { 50: '50% off', 100: 'free' }, tag: { 50: '50%<small>off</small>', 100: 'FREE' },
     nextIs: 'Your next video is {what}', now50: 'AED {price} instead of AED {full}', now100: 'Nothing to pay. Send your shot.', use: 'Use my reward', done: 'used', open: 'ready', checking: '+{n} when your payment is confirmed',
-    loyalRules: 'Every shot we analyse counts as 1 video, also inside a pack. A reward is for 1 shot in Shot Improvement. It waits for you until you use it.', path: '{n} videos done',
+    loyalRules: 'Every video is 1 point, also inside a pack. Your first order gives you 1 point extra. A reward is for 1 shot in Shot Improvement. It waits for you until you use it.', pointsWord: 'points',
     orders: 'My orders', state: { pay: 'Payment open', checking: 'Checking your payment', analysis: 'Navid is on it', ready: 'Ready' }, stateNote: { analysis: 'You get an email when it is ready.', checking: 'Navid checks it and then starts.' },
     openReport: 'Open report', payNow: 'Finish payment', again: 'Send your next shot', welcome: 'Your first report will appear here.', welcomeText: 'You get an email when it is ready. Then you see your report and your rating on this page.',
     title: 'Your progress', now: 'Current average', change: 'Since first report',
@@ -35,9 +35,9 @@ const T = {
     last: 'Tu último pedido', lastReport: 'Tu último análisis', big: 'El error más grande', fix: 'La corrección', drill: 'Tu ejercicio', good: 'Lo que haces bien', numbers: 'Tus datos', also: 'También en este informe', shotScore: 'Nota del golpe', average: 'Media', noScore: 'Navid todavía no ha puntuado este golpe',
     my: 'Mis golpes', myNote: 'Envía un golpe y se abre aquí con la nota de Navid. Envíalo otra vez unas semanas después y mira cómo cambia.',
     opened: '{n} de {m} golpes abiertos', unlock: 'Desbloquear: envía tu video', onIt: 'Navid está en ello', rated: 'puntuado {n} veces', once: 'Primera nota. Envíalo otra vez para ver tu progreso.', sendAgain: 'Enviarlo otra vez', from: 'de {a} a {b}', same: 'igual que antes',
-    loyal: 'Tus premios', videos: ['{n} videos', '1 video'], steps: ['{n} videos más y el video {v} es {what}', '1 video más y el video {v} es {what}'], what: { 50: 'a mitad de precio', 100: 'gratis' }, tag: { 50: '50%<small>dto.</small>', 100: 'GRATIS' },
+    loyal: 'Tus premios', pts: '{a} de {b} puntos', more: ['{n} puntos más para {goal}', '1 punto más para {goal}'], goal: { 50: 'un 50% de descuento', 100: 'un video gratis' }, gift: '+1 punto de bienvenida', welcomeSoon: '+1 punto de bienvenida con tu primer pedido', what: { 50: 'a mitad de precio', 100: 'gratis' }, tag: { 50: '50%<small>dto.</small>', 100: 'GRATIS' },
     nextIs: 'Tu próximo video es {what}', now50: 'AED {price} en lugar de AED {full}', now100: 'No pagas nada. Envía tu golpe.', use: 'Usar mi premio', done: 'usado', open: 'listo', checking: '+{n} cuando se confirme tu pago',
-    loyalRules: 'Cada golpe que analizamos cuenta como 1 video, también dentro de un pack. El premio es para 1 golpe en Shot Improvement. Te espera hasta que lo uses.', path: '{n} videos hechos',
+    loyalRules: 'Cada video es 1 punto, también dentro de un pack. Tu primer pedido te da 1 punto extra. El premio es para 1 golpe en Shot Improvement. Te espera hasta que lo uses.', pointsWord: 'puntos',
     orders: 'Mis pedidos', state: { pay: 'Pago pendiente', checking: 'Comprobando tu pago', analysis: 'Navid está en ello', ready: 'Listo' }, stateNote: { analysis: 'Recibirás un email cuando esté listo.', checking: 'Navid lo comprueba y empieza.' },
     openReport: 'Abrir informe', payNow: 'Terminar el pago', again: 'Envía tu próximo golpe', welcome: 'Tu primer informe aparecerá aquí.', welcomeText: 'Recibirás un email cuando esté listo. Entonces verás aquí tu informe y tu nota.',
     title: 'Tu progreso', now: 'Media actual', change: 'Desde el primer informe',
@@ -54,9 +54,9 @@ const T = {
     last: 'Paskutinis užsakymas', lastReport: 'Paskutinė analizė', big: 'Didžiausia klaida', fix: 'Kaip taisyti', drill: 'Jūsų pratimas', good: 'Ką darote gerai', numbers: 'Jūsų skaičiai', also: 'Taip pat šioje ataskaitoje', shotScore: 'Smūgio įvertinimas', average: 'Vidurkis', noScore: 'Navid dar neįvertino šio smūgio',
     my: 'Mano smūgiai', myNote: 'Atsiųskite smūgį ir jis čia atsirakins su Navid įvertinimu. Po kelių savaičių atsiųskite dar kartą ir pamatysite pokytį.',
     opened: 'Atrakinta smūgių: {n} iš {m}', unlock: 'Atrakinti: siųsti video', onIt: 'Navid analizuoja', rated: 'įvertinimų: {n}', once: 'Pirmas įvertinimas. Atsiųskite dar kartą ir pamatysite pažangą.', sendAgain: 'Siųsti dar kartą', from: 'nuo {a} iki {b}', same: 'kaip anksčiau',
-    loyal: 'Jūsų dovanos', videos: ['{n} video', '1 video'], steps: ['Dar {n} video, tada {v}-as video {what}', 'Dar 1 video, tada {v}-as video {what}'], what: { 50: 'su 50 % nuolaida', 100: 'nemokamas' }, tag: { 50: '50%<small>nuolaida</small>', 100: '0 AED' },
+    loyal: 'Jūsų dovanos', pts: 'Taškai: {a} iš {b}', more: ['Iki {goal} liko taškų: {n}', 'Iki {goal} liko 1 taškas'], goal: { 50: '50 % nuolaidos', 100: 'nemokamo video' }, gift: '+1 taškas dovanų', welcomeSoon: '+1 taškas dovanų su pirmu užsakymu', what: { 50: 'su 50 % nuolaida', 100: 'nemokamas' }, tag: { 50: '50%<small>nuolaida</small>', 100: '0 AED' },
     nextIs: 'Kitas jūsų video {what}', now50: 'AED {price} vietoj AED {full}', now100: 'Mokėti nereikia. Siųskite smūgį.', use: 'Naudoti dovaną', done: 'panaudota', open: 'paruošta', checking: '+{n}, kai bus patvirtintas mokėjimas',
-    loyalRules: 'Kiekvienas išanalizuotas smūgis yra 1 video, taip pat ir pakete. Dovana skirta 1 smūgiui su Shot Improvement. Ji laukia, kol ją panaudosite.', path: 'Atlikta video: {n}',
+    loyalRules: 'Kiekvienas video yra 1 taškas, taip pat ir pakete. Už pirmą užsakymą gaunate 1 tašką papildomai. Dovana skirta 1 smūgiui su Shot Improvement. Ji laukia, kol ją panaudosite.', pointsWord: 'taškai',
     orders: 'Mano užsakymai', state: { pay: 'Neapmokėta', checking: 'Tikrinamas mokėjimas', analysis: 'Navid analizuoja', ready: 'Paruošta' }, stateNote: { analysis: 'Kai bus paruošta, gausite el. laišką.', checking: 'Navid patikrins ir pradės.' },
     openReport: 'Atidaryti ataskaitą', payNow: 'Užbaigti mokėjimą', again: 'Siųsti kitą smūgį', welcome: 'Čia atsiras jūsų pirmoji ataskaita.', welcomeText: 'Kai ji bus paruošta, gausite el. laišką. Tada čia matysite ataskaitą ir įvertinimą.',
     title: 'Jūsų pažanga', now: 'Dabartinis vidurkis', change: 'Nuo pirmos ataskaitos',
@@ -162,14 +162,16 @@ function lastOrder(d, lang, L, shots) {
   </section>`;
 }
 
-// ---------- rewards: a path of 20 videos, a gift at the end of every 5 ----------
+// ---------- rewards: a bar to the next one, and a path of 20 points with a gift at every 5 ----------
 function loyalty(d, L) {
   const l = d.loyalty;
   if (!l) return '';
   const base = Math.floor(l.count / 20) * 20, ready = l.ready[0];
-  const many = (pair, n, v = {}) => fill(pair[n === 1 ? 1 : 0], { n, ...v });
+  const goal = [...l.ready, l.next].find((x) => x.n > l.count); // the bar runs to this one
+  const left = fill(L.more[goal.n - l.count === 1 ? 1 : 0], { n: goal.n - l.count, goal: L.goal[goal.percent] }), now = fill(L.pts, { a: l.count, b: goal.n });
   const cells = [...Array(20).keys()].map((i) => {
     const n = base + i + 1, gift = rewardAt(n), done = n <= l.count;
+    if (n === 1) return `<li class="ly__ball is-welcome${done ? ' is-done' : ''}" title="${L.gift}"><span>+1</span></li>`;
     if (!gift) return `<li class="ly__ball${done ? ' is-done' : n === l.count + 1 ? ' is-next' : ''}"><span>${n}</span></li>`;
     const isReady = l.ready.some((x) => x.n === n), used = l.used.includes(n);
     return `<li class="ly__gift${used ? ' is-used' : isReady ? ' is-ready' : ''}${gift === 100 ? ' is-free' : ''}"><small>${n}</small><b>${L.tag[gift]}</b>${used ? `<i>✓ ${L.done}</i>` : isReady ? `<i>${L.open}</i>` : ''}</li>`;
@@ -177,12 +179,15 @@ function loyalty(d, L) {
   return `<section class="rp__sec ly${ready ? ' has-reward' : ''}" id="rewards">
     <div class="ly__top">
       <div><p class="pf-label">${L.loyal}</p>
-        <h2>${ready ? fill(L.nextIs, { what: L.what[ready.percent] }) : many(L.steps, l.next.left, { v: l.next.n, what: L.what[l.next.percent] })}</h2>
-        ${ready ? `<p>${fill(L[`now${ready.percent}`], ready)}</p>` : ''}
-        ${l.checking ? `<p class="ly__check">${fill(L.checking, { n: l.checking })}</p>` : ''}</div>
-      <p class="ly__count" aria-label="${esc(many(L.videos, l.count))}"><b>${l.count}</b><span>/ ${base + 20}</span></p>
+        <h2>${ready ? fill(L.nextIs, { what: L.what[ready.percent] }) : left}</h2>
+        ${ready ? `<p>${fill(L[`now${ready.percent}`], ready)}</p>` : ''}</div>
+      <p class="ly__count"><b>${l.count}</b><span>${L.pointsWord}</span></p>
     </div>
-    <ol class="ly__path" aria-label="${esc(fill(L.path, { n: l.count }))}">${cells}</ol>
+    <div class="ly__bar" role="progressbar" aria-valuemin="0" aria-valuemax="${goal.n}" aria-valuenow="${l.count}" aria-label="${esc(now)}"><i style="width:${(l.count / goal.n) * 100}%"></i></div>
+    <p class="ly__legend"><b>${now}</b>${ready && goal !== ready ? `<span>${left}</span>` : ''}</p>
+    ${base === 0 ? `<p class="ly__welcome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5.5-4-3-4 2 0 3 4 3 4s1-4 3-4c2.5 0 2 4-3 4" /></svg>${l.count ? L.gift : L.welcomeSoon}</p>` : ''}
+    ${l.checking ? `<p class="ly__check">${fill(L.checking, { n: l.checking })}</p>` : ''}
+    <ol class="ly__path" aria-hidden="true">${cells}</ol>
     <a class="btn ${ready ? 'ly__use' : 'btn--lime'}" href="${sendUrl(d)}">${ready ? L.use : L.again} →</a>
     <p class="note">${L.loyalRules}</p>
   </section>`;

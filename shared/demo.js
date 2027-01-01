@@ -144,7 +144,7 @@ export function demoPlayer() {
       { ref: 'EX08', item: 'Shot Improvement', amount: 99, at: '2026-10-09T10:00:00Z', state: 'ready', reportToken: 'demo-8' },
       { ref: 'EX05', item: 'Shot Improvement', amount: 99, at: '2026-08-13T10:00:00Z', state: 'ready', reportToken: 'demo-5' },
     ],
-    loyalty: loyaltyState([...DEMO_REPORTS.map((r, i) => ({ ref: r.ref, plan: 'quick', status: 'uploaded', payment: 'paid', ...([4, 9].includes(i) ? { reward: { n: i + 1 } } : {}) })), { ref: 'EX11', plan: 'quick', status: 'uploaded', payment: 'paid' }]),
+    loyalty: loyaltyState([...DEMO_REPORTS.map((r, i) => ({ ref: r.ref, plan: 'quick', status: 'uploaded', payment: 'paid', ...([3, 8].includes(i) ? { reward: { n: i + 2 } } : {}) })), { ref: 'EX11', plan: 'quick', status: 'uploaded', payment: 'paid' }]),
     external: DEMO_GLASSWALL,
     reports: DEMO_REPORTS.map((r) => ({
       token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,

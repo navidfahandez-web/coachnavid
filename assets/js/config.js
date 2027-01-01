@@ -35,7 +35,7 @@ export const LAUNCH_OFFER = {
 // (followup-daily.mjs) with a private link for this discount. Same number of shots as the first order.
 export const AGAIN = { active: true, percent: 25, days: 14 };
 
-// Loyalty (shared/loyalty.js): video 5, 15, 25… is 50% off, video 10, 20, 30… is free. For one shot in Shot Improvement.
+// Loyalty (shared/loyalty.js): at 5, 15, 25… points 50% off, at 10, 20, 30… points free. For one shot in Shot Improvement.
 export const LOYALTY = { active: true };
 
 // Ziina links for the discount prices, one per amount. An empty one: the payment page is made with the Ziina key

@@ -99,7 +99,7 @@ function orderText(u) {
     `Email: ${u.email}`,
     `Order: ${u.itemName} · AED ${u.amount}`,
     `Payment: ${u.amount === 0 ? '🎁 FREE (loyalty reward), nothing to pay' : PAYMENT[u.payment]}`,
-    ...(u.reward ? [`🎁 Loyalty reward: video ${u.reward.n}, ${u.reward.percent === 100 ? 'free' : `${u.reward.percent}% off`}`] : []),
+    ...(u.reward ? [`🎁 Loyalty reward at ${u.reward.n} points: ${u.reward.percent === 100 ? 'free' : `${u.reward.percent}% off`}`] : []),
     ...(u.shot ? [`Shot: ${shotFull(u.shot)}`] : []),
     `Dominant eye: ${EYES[u.dominantEye] ?? '(not given)'}`,
     `Compare with: ${MODELS[u.model] ?? MODELS.navid}`,
@@ -278,7 +278,7 @@ export default async (req) => {
     const deal = reward ?? (first ? againDeal(shots) : shots > 1 ? plan.packs[shots] : plan);
     try {
       const u = await newUpload(b, { firstName, lastName, phone, email }, {
-        shots, itemName: `${PLANS[b.plan]}${shots > 1 ? ` (${shots} shots)` : ''}${first ? ', progress check' : ''}${reward ? `, video ${reward.n}: ${reward.percent === 100 ? 'free' : `${reward.percent}% off`}` : ''}`, amount: deal.price, payLink: deal.link,
+        shots, itemName: `${PLANS[b.plan]}${shots > 1 ? ` (${shots} shots)` : ''}${first ? ', progress check' : ''}${reward ? `, ${reward.n} points: ${reward.percent === 100 ? 'free' : `${reward.percent}% off`}` : ''}`, amount: deal.price, payLink: deal.link,
         ...(first ? { followOf: first.ref } : {}), ...(reward ? { reward: { n: reward.n, percent: reward.percent } } : {}),
         payment: 'new', site: ['en', 'es', 'lt'].includes(b.site) ? b.site : 'en',
       });
