@@ -6,7 +6,7 @@
 //   POST /api/uploads/order    { uploadId } → the same, after asking Ziina if it was paid
 //   POST /api/uploads/paid     { uploadId } → "I have paid" (only for the fixed payment links)
 //   POST /api/ziina/webhook    Ziina: a payment changed
-//   Once paid: email + WhatsApp to Navid, confirmation email to the customer.
+//   Once paid: email to Navid, confirmation email to the customer.
 //   GET  /api/admin/uploads                  (admin) list
 //   POST /api/admin/uploads    { id, action: 'paid' } (admin) → Navid saw the money in Ziina
 //   POST /api/admin/uploads    { id, action: 'link' } (admin) → same person: this email may open the profile of that phone number
@@ -15,7 +15,6 @@ import { randomBytes } from 'node:crypto';
 import { json, requireAdmin } from '../lib/auth.mjs';
 import { logActivity, nextUploadRef, readJSON, updateJSON } from '../lib/store.mjs';
 import { SITE_URL, createFolder, folderUrl, listFolder, rootFolder, shareFolder, startResumableUpload } from '../lib/google.mjs';
-import { alertCoach } from '../lib/whatsapp.mjs';
 import { EMAIL, mailTo, reportMessage, waTo } from '../lib/deliver.mjs';
 import { mailCoach, mailCustomer } from '../lib/mail.mjs';
 import { linkEmail } from '../lib/players.mjs';
@@ -97,7 +96,6 @@ async function setPayment(id, payment, byNavid = false) {
   const again = u.payment === 'paid' && u.claimedAt; // they said so before, now Ziina confirms it
   await tell(u, {
     'email to Navid': () => mailCoach(u, `${again ? 'Payment confirmed' : 'New order'} ${u.ref}: ${u.itemName}, AED ${u.amount}`, `🎾 ${again ? 'Payment confirmed' : 'New order'} ${u.ref}\n\n${orderText(u)}`),
-    'WhatsApp to Navid': () => alertCoach(`New order ${u.ref} from ${u.firstName} ${u.lastName} (${u.itemName}, AED ${u.amount}, ${u.payment === 'paid' ? 'paid' : 'check the payment'})`, `🎾 New order ${u.ref}\n\n${orderText(u)}`),
     'confirmation to the customer': () => mailCustomer(u, profile),
   });
 }
