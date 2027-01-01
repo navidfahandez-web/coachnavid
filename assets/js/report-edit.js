@@ -228,26 +228,24 @@ function renderAi() {
   btn.textContent = ai.status === 'running' ? 'Working…' : ai.status === 'ready' ? 'Make a new AI draft' : 'Make AI draft';
   bar.hidden = ai.status !== 'running';
   bar.querySelector('i').style.width = `${ai.progress ?? 0}%`;
-  $('[data-ai-status]').textContent = !aiAvailable ? 'Needs GEMINI_VIDEO_KEY in Netlify (Google AI Studio key) — see the README.'
-    : ai.status === 'running' ? `${ai.step ?? 'Working…'}${ai.progress && ai.progress < 100 ? ` ${ai.progress}%` : ''} — a full match takes a few minutes; you can leave this page.`
-    : ai.status === 'failed' ? `⚠️ ${ai.error}`
-    : ai.status === 'ready' ? `${ai.pack?.some((p) => p.status === 'failed') ? '⚠️' : '✅'} Draft filled in below (${ai.model}, ${new Date(ai.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}). Check every timestamp, score and fix before publishing.`
-    : 'The AI watches the student’s video with your framework and fills in this report for you to check.';
-  if (report.shots > 1 && ai.status !== 'running') $('[data-ai-status]').textContent += ` This order has ${report.shots} shots: the AI watches the videos one after the other and fills in 3 boxes for each.${ai.status === 'ready' && ai.pack?.length < report.shots ? ` ⚠️ Only ${ai.pack.length} video${ai.pack.length === 1 ? '' : 's'} arrived for ${report.shots} shots.` : ''}`;
+  // Claude prepares the draft from Navid's laptop once the order is paid (no Gemini)
+  const filled = Boolean(report.headline || report.items?.some((i) => i.title));
+  $('[data-ai-status]').textContent = ai.status === 'running' ? `${ai.step ?? 'Working…'}`
+    : filled ? '✅ The draft is filled in below. Check every moment and fix, give your rating, then publish.'
+    : 'Claude starts the draft by itself once the order is paid. Want it sooner? Tell Claude “analyse this order”.';
   const notes = $('[data-ai-notes]');
   const checks = ai.checks ?? [];
   const missed = (ai.parts ?? []).filter((p) => p.failed);
   notes.hidden = ai.status !== 'ready' || !(ai.pack || ai.player || ai.notes || checks.length || missed.length || ai.breakdown || report.items?.some((i) => i.time));
   const pack = (ai.pack ?? []).map((p, i) => `<p class="${p.status === 'failed' ? 'rb__bad' : ''}"><b>Video ${i + 1} (boxes ${i * 3 + 1} to ${i * 3 + 3}): ${esc(p.name)}.</b> ${p.status === 'failed' ? `Not analysed, its boxes weren’t changed: ${esc(p.error)}` : `${p.player ? `Player: ${esc(p.player)}` : ''}${p.notes ? ` <b>Not sure about:</b> ${esc(p.notes)}` : ''}`}</p>`).join('');
   notes.innerHTML = `${pack}${ai.setting === 'training' ? '<p><b>Training video:</b> no points were played, so the AI judged each repetition on technique.</p>' : ''}${missed.length ? `<p class="rb__bad"><b>Not watched:</b> the AI couldn’t watch ${missed.map((p) => `the 5 minutes from ${esc(p.from)}${p.n ? ` of video ${p.n}` : ''}`).join(', ')}, so nothing there is in this draft — check those minutes yourself.</p>` : ''}${ai.player ? `<p><b>Who it analysed:</b> ${esc(ai.player)}</p>` : ''}${ai.notes ? `<p><b>Not sure about:</b> ${esc(ai.notes)}</p>` : ''}
-    ${checks.length ? `<p><b>Moment check</b> (the AI re-watched the seconds around each time):</p>${checks.map((c) => `<p class="${c.ok === false ? 'rb__bad' : ''}">${c.ok === true ? '✅' : c.ok === false ? '⚠️' : '•'} ${c.index !== undefined ? `Fix ${c.index + 1} at ${esc(c.time)} — ` : ''}${c.ok === false ? '<b>doesn’t match.</b> It shows: ' : ''}${esc(c.seen)}</p>`).join('')}
-      <button class="pill" type="button" data-recheck>Re-check moments after changing times</button>` : ''}
+    ${checks.length ? `<p><b>Moment check</b> (the AI re-watched the seconds around each time):</p>${checks.map((c) => `<p class="${c.ok === false ? 'rb__bad' : ''}">${c.ok === true ? '✅' : c.ok === false ? '⚠️' : '•'} ${c.index !== undefined ? `Fix ${c.index + 1} at ${esc(c.time)} — ` : ''}${c.ok === false ? '<b>doesn’t match.</b> It shows: ' : ''}${esc(c.seen)}</p>`).join('')}` : ''}
     ${ai.moments?.length ? `<details class="rb__moments"><summary>All moments the AI found (${ai.moments.length}) — swap a fix for another moment</summary>
       ${ai.moments.map((m) => `<div class="rb__moment">
         <span class="rb__mt">${m.n ? `Video ${m.n} · ` : ''}${esc(m.time)}</span><span>${m.kind === 'error' ? '⚠️' : '👍'} ${esc(m.what_happens)}${m.tip ? ` <i>Tip: ${esc(m.tip)}</i>` : ''}</span>
         <span class="rb__mb">${(report.items ?? []).map((_, k) => m.n && Math.floor(k / 3) + 1 !== m.n ? '' : `<button type="button" class="pill" data-use-moment="${m.id}" data-fix="${k}">Fix ${k + 1}</button>`).join('')}</span>
       </div>`).join('')}</details>` : ''}
-    ${breakdownHtml(ai)}`;
+    ${ai.breakdown?.length ? breakdownHtml(ai) : ''}`;
   loadFrames();
   clearTimeout(aiTimer);
   if (ai.status === 'running' || ai.breakdownStatus === 'running') aiTimer = setTimeout(pollAi, 5000);
@@ -263,7 +261,6 @@ function breakdownHtml(ai) {
     ${(ai.breakdown ?? []).map((s) => `<div class="rb__bd-shot"><p><b>Fix ${s.index + 1} at ${esc(s.time)} — ${esc(s.title)}</b></p>
       <div class="rb__bd-row">${s.phases.map((p) => `<figure><img data-frame="${esc(p.img)}" alt="${esc(p.name)} at ${esc(p.time)}"><figcaption><b>${esc(p.name)}</b> · ${esc(p.time)}</figcaption></figure>`).join('')}</div></div>`).join('')}
     ${ai.breakdown?.length ? `<label class="check"><input type="checkbox" data-show-bd ${report.showBreakdown ? 'checked' : ''} /> Show these pictures on the student’s report (under each fix)</label>` : ''}
-    <button class="pill" type="button" data-breakdown ${running ? 'disabled' : ''}>${ai.breakdown?.length ? 'Make the breakdown again (after changing fix times)' : 'Make the shot breakdown'}</button>
   </div>`;
 }
 const frameUrls = new Map();
