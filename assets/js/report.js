@@ -1,5 +1,5 @@
 // Student's video analysis report: coachnavid.com/report/<token>
-import { AREAS, KINDS, SHOTS, toSeconds } from '../../shared/report.js';
+import { AREAS, KINDS, SHOTS, itemVideo, toSeconds } from '../../shared/report.js';
 import { dirOf, localeOf, reportLabels } from '../../shared/languages.js';
 import { coachMessage, coachWords } from '../../shared/coach-message.js';
 import { demoReport } from '../../shared/demo.js';
@@ -54,8 +54,8 @@ function items(r, L) {
       <h2 class="rp__h">${r.kind === 'match' ? L.fixes : L.errors}</h2>
       <ol class="rp__items">${list.map((i, n) => {
         const sec = toSeconds(i.time);
-        const time = i.time ? (r.videoFileId && sec !== null
-          ? `<a class="rp__time" href="${drive(r.videoFileId)}/view?t=${sec}" target="_blank" rel="noopener">▶ ${L.watch} ${esc(i.time)}</a>`
+        const time = i.time ? (itemVideo(r, i) && sec !== null
+          ? `<a class="rp__time" href="${drive(itemVideo(r, i))}/view?t=${sec}" target="_blank" rel="noopener">▶ ${L.watch} ${esc(i.time)}</a>`
           : `<span class="rp__time">${esc(i.time)}</span>`) : '';
         return `<li class="rp__item">
           <div class="rp__num">${n + 1}</div>
@@ -164,6 +164,8 @@ function render(r) {
       <ul class="rp__history">${r.history.map((h) => `<li><a href="/report/${esc(h.token)}">${esc(KINDS[h.kind]?.name)} · ${new Date(h.publishedAt).toLocaleDateString('en-GB')} — ${esc(h.headline)}</a></li>`).join('')}</ul>
     </section>` : '';
 
+  // a pack: every shot's own video
+  const videos = [...new Set([r.videoFileId, ...(r.items ?? []).filter((i) => i.title).map((i) => i.videoFileId)].filter(Boolean))];
   $('[data-report]').innerHTML = `
     ${r.status !== 'published' ? `<p class="rp__draft">${L.draft}</p>` : ''}
     ${r.coachView ? `<p class="rp__draft">${esc(coachWords(r.lang).seen.replace('{name}', () => r.student.firstName))} <a href="/analysis">${esc(coachWords(r.lang).seenCta)} →</a></p>` : ''}
@@ -174,7 +176,7 @@ function render(r) {
       <p class="rp__for">${L.for ? `${L.for} ` : ''}<b>${esc(r.student.firstName)} ${esc(r.student.lastName)}</b> · ${esc(date)}</p>
       <p class="rp__by">${L.by}</p>
     </section>
-    ${r.videoFileId ? `<section class="rp__sec rp__noprint"><h2 class="rp__h">${L.video}</h2><div class="rp__embed"><iframe src="${drive(r.videoFileId)}/preview" allow="autoplay" allowfullscreen title="${esc(L.video)}"></iframe></div></section>` : ''}
+    ${videos.length ? `<section class="rp__sec rp__noprint"><h2 class="rp__h">${L.video}</h2>${videos.map((id, n) => `<div class="rp__embed"><iframe src="${drive(id)}/preview" allow="autoplay" allowfullscreen loading="${n ? 'lazy' : 'eager'}" title="${esc(L.video)}${videos.length > 1 ? ` ${n + 1}` : ''}"></iframe></div>`).join('')}</section>` : ''}
     ${r.summary ? `<section class="rp__sec"><h2 class="rp__h">${L.summary}</h2>${para(r.summary)}</section>` : ''}
     ${r.strengths ? `<section class="rp__sec rp__good"><h2 class="rp__h">${L.strengths}</h2>${para(r.strengths)}</section>` : ''}
     ${KINDS[r.kind]?.scores ? scorecard(r, L) : ''}

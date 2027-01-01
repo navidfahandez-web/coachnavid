@@ -115,6 +115,8 @@ export const KINDS = {
 };
 // Shot Improvement packs: 3 errors for each shot
 export const maxItems = (kind, shots = 1) => KINDS[kind].items * (kind === 'quick' ? Math.min(3, Math.max(1, Number(shots) || 1)) : 1);
+// A pack has one video per shot: each error box knows its own video (older reports: the report's video)
+export const itemVideo = (r, i) => i?.videoFileId || r.videoFileId || null;
 export const kindForPlan = (plan) => (plan === 'match' ? 'match' : 'quick');
 
 export const DRILLS = [

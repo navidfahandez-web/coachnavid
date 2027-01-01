@@ -28,7 +28,7 @@ export function segments(items) {
     const t = toSeconds(i.time);
     const start = toSeconds(i.clipStart) ?? Math.max(0, t - CLIP.before);
     const length = Math.min(8, Math.max(1, Number(i.clipLen) || CLIP.length));
-    return { n: n + 1, title: i.title, start, length };
+    return { n: n + 1, title: i.title, start, length, video: i.videoFileId };
   });
 }
 
@@ -138,10 +138,9 @@ export async function makeFixClips(videoFileId, items, onStep = async () => {}) 
   const segs = segments(items);
   if (!segs.length) throw new Error('No fixes with a timestamp (m:ss) to make clips from.');
   const dir = mkdtempSync(path.join(tmpdir(), 'clips-'));
-  let proxy = null;
+  const proxies = new Map(); // one per video: a pack has a video for each shot
+  const urlOf = async (id) => { if (!proxies.has(id)) proxies.set(id, await driveProxy(id)); return proxies.get(id).url; };
   try {
-    proxy = await driveProxy(videoFileId);
-    const { url } = proxy;
     const t0 = Date.now();
     const secs = () => `${Math.round((Date.now() - t0) / 1000)} s`;
 
@@ -150,17 +149,20 @@ export async function makeFixClips(videoFileId, items, onStep = async () => {}) 
     const pngs = await renderPngs(segs.flatMap((s) => [label(`${s.n} · ${s.title.toUpperCase()}`, '#ff5b1f'), label(`${s.n} · SLOW MOTION`, '#0d0d0e')]), { fontsCss: labelCss() });
     const labelFile = (i) => { const f = path.join(dir, `l${i}.png`); writeFileSync(f, pngs[i]); return f; };
 
+    // Videos of different shapes (a pack) only join when every piece has the same size
+    const fit = new Set(segs.map((s) => s.video || videoFileId)).size > 1 ? 'scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2' : 'scale=-2:720';
     // One small ffmpeg run per fix: read only those seconds from Drive (HTTP range requests),
     // then normal speed + slow motion with the labels, into a local file.
     const pieces = [];
     for (const [k, s] of segs.entries()) {
       await onStep(`Cutting fix ${k + 1} of ${segs.length}… (${secs()})`);
       const out = path.join(dir, `p${k}.mp4`);
+      const url = await urlOf(s.video || videoFileId);
       await run(['-hide_banner', '-nostdin', '-y', '-loglevel', 'info',
         '-seekable', '1', '-ss', s.start.toFixed(2), '-t', s.length.toFixed(2), '-i', url,
         '-i', labelFile(k * 2), '-i', labelFile(k * 2 + 1),
         '-filter_complex', [
-          '[0:v]fps=30,scale=-2:720,setsar=1,setpts=PTS-STARTPTS,split=2[a][b]',
+          `[0:v]fps=30,${fit},setsar=1,setpts=PTS-STARTPTS,split=2[a][b]`,
           '[a][1:v]overlay=40:main_h-overlay_h-40,format=yuv420p[n]',
           `[b]setpts=${CLIP.slow}*PTS[bs];[bs][2:v]overlay=40:main_h-overlay_h-40,format=yuv420p[s]`,
           '[n][s]concat=n=2:v=1:a=0[out]',
@@ -176,7 +178,7 @@ export async function makeFixClips(videoFileId, items, onStep = async () => {}) 
     await run(['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out], 60000);
     return { mp4: readFileSync(out), seconds: segs.reduce((t, s) => t + s.length * (1 + CLIP.slow), 0), segments: segs };
   } finally {
-    proxy?.close();
+    for (const p of proxies.values()) p.close();
     rmSync(dir, { recursive: true, force: true });
   }
 }

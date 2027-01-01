@@ -8,11 +8,11 @@ import { deleteUpload, uploadBuffer } from '../lib/video-ai.mjs';
 import { toSeconds } from '../../shared/report.js';
 
 export const clipStore = () => getStore({ name: 'compare-clips', consistency: 'strong' });
-export const clipKey = (ref, t) => `${ref}/${String(t).replace(/[^\d:.]/g, '')}`;
+export const clipKey = (ref, t, v = '') => `${ref}/${String(t).replace(/[^\d:.]/g, '')}${v ? `-${v}` : ''}`; // v = the video, for packs
 
 export default async (req) => {
   if (!isAdmin(req)) return new Response('Forbidden', { status: 403 });
-  const { ref, t, probe, inOpts, packets, sheet, parts } = await req.json();
+  const { ref, t, v, probe, inOpts, packets, sheet, parts } = await req.json();
   const store = clipStore();
   if (parts) { // { ref, parts: seconds per part } → only cut the analyser's parts (no AI) and log when each arrives
     const key = `probe/${ref}`;
@@ -78,12 +78,13 @@ export default async (req) => {
   try {
     const r = await readJSON(`reports/by-ref/${ref}`);
     const sec = toSeconds(t);
-    if (!r?.videoFileId || sec === null) throw new Error('No video or time');
-    const mp4 = await cutShot(r.videoFileId, sec - 2, 5); // 2 s before the moment, 3 s after
-    await store.set(clipKey(ref, t), mp4, { metadata: { at: new Date().toISOString() } });
+    const video = (r?.items ?? []).find((i) => v && i.videoFileId === v)?.videoFileId ?? r?.videoFileId;
+    if (!video || sec === null) throw new Error('No video or time');
+    const mp4 = await cutShot(video, sec - 2, 5); // 2 s before the moment, 3 s after
+    await store.set(clipKey(ref, t, v), mp4, { metadata: { at: new Date().toISOString() } });
   } catch (err) {
     console.error(`compare-cut ${ref} ${t}: ${err.message}`);
-    await store.setJSON(`${clipKey(ref, t)}.error`, { error: err.message.replace(/https?:\/\/\S+/g, '<link>').slice(0, 300) });
+    await store.setJSON(`${clipKey(ref, t, v)}.error`, { error: err.message.replace(/https?:\/\/\S+/g, '<link>').slice(0, 300) });
   }
   return new Response('done');
 };

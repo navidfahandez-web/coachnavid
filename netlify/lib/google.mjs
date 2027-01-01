@@ -147,7 +147,7 @@ export async function startResumableUpload({ name, parent, mimeType, size, origi
 }
 
 export const listFolder = (id) =>
-  drive(`files?q=${encodeURIComponent(`'${id}' in parents and trashed = false`)}&fields=files(id,name,size,mimeType)`);
+  drive(`files?q=${encodeURIComponent(`'${id}' in parents and trashed = false`)}&fields=files(id,name,size,mimeType,createdTime)`);
 
 // Anyone with the link can view (used when Navid delivers the analysis).
 export const shareFolder = (id) =>

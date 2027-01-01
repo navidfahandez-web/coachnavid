@@ -26,7 +26,7 @@ async function loadStudent() {
   $('[data-student-label]').textContent = `Student · ${ref} at ${t}`;
   $('[data-status]').textContent = 'Cutting the student’s shot from their video… (about a minute the first time)';
   for (let i = 0; i < 40; i++) {
-    const res = await fetch(`/api/admin/compare/clip?ref=${encodeURIComponent(ref)}&t=${encodeURIComponent(t)}${i === 0 ? '&start=1' : ''}`, { headers: H });
+    const res = await fetch(`/api/admin/compare/clip?ref=${encodeURIComponent(ref)}&t=${encodeURIComponent(t)}${params.get('v') && params.get('ref') === ref && params.get('t') === t ? `&v=${encodeURIComponent(params.get('v'))}` : ''}${i === 0 ? '&start=1' : ''}`, { headers: H });
     if (res.status === 200) {
       student.src = URL.createObjectURL(await res.blob());
       student.playbackRate = speed;

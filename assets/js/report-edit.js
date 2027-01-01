@@ -35,6 +35,7 @@ function fileOptions(kind, selected) {
   const want = kind === 'video' ? (f) => /^video\//.test(f.mimeType) : (f) => /^(audio|video)\//.test(f.mimeType);
   const list = files.filter(want);
   return `<option value="">${list.length ? '— choose —' : '— no files yet —'}</option>` +
+    (selected && !list.some((f) => f.id === selected) ? `<option value="${esc(selected)}" selected>Current video (the folder list didn’t load)</option>` : '') + // never lose the choice on save
     list.map((f) => `<option value="${esc(f.id)}" ${f.id === selected ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
 }
 
@@ -76,6 +77,7 @@ function renderKind() {
   $('[data-items]').innerHTML = items.map((it, i) => `
     <fieldset class="rb__item" data-item="${i}">
       <legend>${i + 1}</legend>
+      ${kind === 'quick' && report.shots > 1 ? `<label class="field">Video of this shot <select data-k="videoFileId">${fileOptions('video', it.videoFileId || report.ai?.pack?.[Math.floor(i / 3)]?.id || report.videoFileId)}</select></label>` : ''}
       <label class="field">Shot <select data-k="shot">${shotOptions(it.shot)}</select></label>
       <div class="rb__mistakes" data-mistakes>${mistakeButtons(it.shot, i)}</div>
       <div class="rb__row">
@@ -229,20 +231,21 @@ function renderAi() {
   $('[data-ai-status]').textContent = !aiAvailable ? 'Needs GEMINI_VIDEO_KEY in Netlify (Google AI Studio key) — see the README.'
     : ai.status === 'running' ? `${ai.step ?? 'Working…'}${ai.progress && ai.progress < 100 ? ` ${ai.progress}%` : ''} — a full match takes a few minutes; you can leave this page.`
     : ai.status === 'failed' ? `⚠️ ${ai.error}`
-    : ai.status === 'ready' ? `✅ Draft filled in below (${ai.model}, ${new Date(ai.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}). Check every timestamp, score and fix before publishing.`
+    : ai.status === 'ready' ? `${ai.pack?.some((p) => p.status === 'failed') ? '⚠️' : '✅'} Draft filled in below (${ai.model}, ${new Date(ai.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}). Check every timestamp, score and fix before publishing.`
     : 'The AI watches the student’s video with your framework and fills in this report for you to check.';
-  if (report.shots > 1 && ai.status !== 'running') $('[data-ai-status]').textContent += ` This order has ${report.shots} shots: the AI watches one video at a time and fills in all the boxes again, so write down the first shot before you run the next video.`;
+  if (report.shots > 1 && ai.status !== 'running') $('[data-ai-status]').textContent += ` This order has ${report.shots} shots: the AI watches the videos one after the other and fills in 3 boxes for each.${ai.status === 'ready' && ai.pack?.length < report.shots ? ` ⚠️ Only ${ai.pack.length} video${ai.pack.length === 1 ? '' : 's'} arrived for ${report.shots} shots.` : ''}`;
   const notes = $('[data-ai-notes]');
   const checks = ai.checks ?? [];
   const missed = (ai.parts ?? []).filter((p) => p.failed);
-  notes.hidden = ai.status !== 'ready' || !(ai.player || ai.notes || checks.length || missed.length || ai.breakdown || report.items?.some((i) => i.time));
-  notes.innerHTML = `${ai.setting === 'training' ? '<p><b>Training video:</b> no points were played, so the AI judged each repetition on technique.</p>' : ''}${missed.length ? `<p class="rb__bad"><b>Not watched:</b> the AI couldn’t watch ${missed.map((p) => `the 5 minutes from ${esc(p.from)}`).join(', ')}, so nothing there is in this draft — check those minutes yourself.</p>` : ''}${ai.player ? `<p><b>Who it analysed:</b> ${esc(ai.player)}</p>` : ''}${ai.notes ? `<p><b>Not sure about:</b> ${esc(ai.notes)}</p>` : ''}
+  notes.hidden = ai.status !== 'ready' || !(ai.pack || ai.player || ai.notes || checks.length || missed.length || ai.breakdown || report.items?.some((i) => i.time));
+  const pack = (ai.pack ?? []).map((p, i) => `<p class="${p.status === 'failed' ? 'rb__bad' : ''}"><b>Video ${i + 1} (boxes ${i * 3 + 1} to ${i * 3 + 3}): ${esc(p.name)}.</b> ${p.status === 'failed' ? `Not analysed, its boxes weren’t changed: ${esc(p.error)}` : `${p.player ? `Player: ${esc(p.player)}` : ''}${p.notes ? ` <b>Not sure about:</b> ${esc(p.notes)}` : ''}`}</p>`).join('');
+  notes.innerHTML = `${pack}${ai.setting === 'training' ? '<p><b>Training video:</b> no points were played, so the AI judged each repetition on technique.</p>' : ''}${missed.length ? `<p class="rb__bad"><b>Not watched:</b> the AI couldn’t watch ${missed.map((p) => `the 5 minutes from ${esc(p.from)}${p.n ? ` of video ${p.n}` : ''}`).join(', ')}, so nothing there is in this draft — check those minutes yourself.</p>` : ''}${ai.player ? `<p><b>Who it analysed:</b> ${esc(ai.player)}</p>` : ''}${ai.notes ? `<p><b>Not sure about:</b> ${esc(ai.notes)}</p>` : ''}
     ${checks.length ? `<p><b>Moment check</b> (the AI re-watched the seconds around each time):</p>${checks.map((c) => `<p class="${c.ok === false ? 'rb__bad' : ''}">${c.ok === true ? '✅' : c.ok === false ? '⚠️' : '•'} ${c.index !== undefined ? `Fix ${c.index + 1} at ${esc(c.time)} — ` : ''}${c.ok === false ? '<b>doesn’t match.</b> It shows: ' : ''}${esc(c.seen)}</p>`).join('')}
       <button class="pill" type="button" data-recheck>Re-check moments after changing times</button>` : ''}
     ${ai.moments?.length ? `<details class="rb__moments"><summary>All moments the AI found (${ai.moments.length}) — swap a fix for another moment</summary>
       ${ai.moments.map((m) => `<div class="rb__moment">
-        <span class="rb__mt">${esc(m.time)}</span><span>${m.kind === 'error' ? '⚠️' : '👍'} ${esc(m.what_happens)}${m.tip ? ` <i>Tip: ${esc(m.tip)}</i>` : ''}</span>
-        <span class="rb__mb">${(report.items ?? []).map((_, k) => `<button type="button" class="pill" data-use-moment="${m.id}" data-fix="${k}">Fix ${k + 1}</button>`).join('')}</span>
+        <span class="rb__mt">${m.n ? `Video ${m.n} · ` : ''}${esc(m.time)}</span><span>${m.kind === 'error' ? '⚠️' : '👍'} ${esc(m.what_happens)}${m.tip ? ` <i>Tip: ${esc(m.tip)}</i>` : ''}</span>
+        <span class="rb__mb">${(report.items ?? []).map((_, k) => m.n && Math.floor(k / 3) + 1 !== m.n ? '' : `<button type="button" class="pill" data-use-moment="${m.id}" data-fix="${k}">Fix ${k + 1}</button>`).join('')}</span>
       </div>`).join('')}</details>` : ''}
     ${breakdownHtml(ai)}`;
   loadFrames();
@@ -435,6 +438,7 @@ document.addEventListener('click', (e) => {
   const box = document.querySelector(`[data-item="${b.dataset.fix}"]`);
   if (!m || !box) return;
   box.querySelector('[data-k=time]').value = m.time;
+  if (m.video && box.querySelector('[data-k=videoFileId]')) box.querySelector('[data-k=videoFileId]').value = m.video;
   box.querySelector('[data-k=clipStart]').value = '';
   box.querySelector('[data-k=confirmed]').checked = false;
   const detail = box.querySelector('[data-k=detail]');
@@ -484,8 +488,8 @@ else api('GET').then(render).catch((err) => { $('[data-status]').textContent = e
 
 // "Compare with a pro": this fix's moment next to a pro shot of the same kind (shot from the AI moment
 // at that time, else guessed from the fix title)
-function shotFor(time, title) {
-  const m = (report.ai?.moments ?? []).find((x) => x.time === time && x.shot && x.shot !== 'none');
+function shotFor(time, title, video) {
+  const m = (report.ai?.moments ?? []).find((x) => x.time === time && (!x.video || !video || x.video === video) && x.shot && x.shot !== 'none');
   if (m) return m.shot;
   const t = String(title ?? '').toLowerCase();
   const hit = SHOTS.find((s) => t.includes(s.id.replace(/_/g, ' ')) || t.includes(s.en.toLowerCase().split(/[ (:]/)[0]));
@@ -497,6 +501,7 @@ document.addEventListener('click', (e) => {
   const box = b.closest('[data-item]');
   const time = box.querySelector('[data-k=time]').value.trim();
   if (!time) { toast('Give this fix a time first.'); return; }
-  const shot = shotFor(time, box.querySelector('[data-k=title]').value);
-  window.open(`/admin/compare?ref=${encodeURIComponent(report.ref)}&t=${encodeURIComponent(time)}${shot ? `&shot=${encodeURIComponent(shot)}` : ''}`, '_blank', 'noopener');
+  const video = box.querySelector('[data-k=videoFileId]')?.value ?? '';
+  const shot = shotFor(time, box.querySelector('[data-k=title]').value, video);
+  window.open(`/admin/compare?ref=${encodeURIComponent(report.ref)}&t=${encodeURIComponent(time)}${video ? `&v=${encodeURIComponent(video)}` : ''}${shot ? `&shot=${encodeURIComponent(shot)}` : ''}`, '_blank', 'noopener');
 });

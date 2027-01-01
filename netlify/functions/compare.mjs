@@ -5,7 +5,7 @@ import { isAdmin, json, requireAdmin } from '../lib/auth.mjs';
 import { readJSON } from '../lib/store.mjs';
 
 const clipStore = () => getStore({ name: 'compare-clips', consistency: 'strong' });
-const clipKey = (ref, t) => `${ref}/${String(t).replace(/[^\d:.]/g, '')}`;
+const clipKey = (ref, t, v = '') => `${ref}/${String(t).replace(/[^\d:.]/g, '')}${v ? `-${v}` : ''}`;
 
 export default async (req) => {
   const url = new URL(req.url);
@@ -63,13 +63,14 @@ export default async (req) => {
   const t = url.searchParams.get('t') ?? '';
   if (!ref || !t) return json({ error: 'ref and t?' }, 400);
   const store = clipStore();
-  const key = clipKey(ref, t);
+  const v = (url.searchParams.get('v') ?? '').replace(/[^\w-]/g, ''); // a pack: which of the videos
+  const key = clipKey(ref, t, v);
   const mp4 = await store.get(key, { type: 'arrayBuffer' });
   if (mp4) return new Response(mp4, { headers: { 'Content-Type': 'video/mp4', 'Cache-Control': 'private, max-age=3600' } });
   const err = await store.get(`${key}.error`, { type: 'json' });
   if (err) { await store.delete(`${key}.error`); return json({ error: err.error }, 500); }
   if (url.searchParams.get('start') === '1') {
-    await fetch(`${url.origin}/api/compare-cut`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() }, body: JSON.stringify({ ref, t }) });
+    await fetch(`${url.origin}/api/compare-cut`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() }, body: JSON.stringify({ ref, t, v }) });
   }
   return json({ status: 'cutting' }, 202);
 };

@@ -88,12 +88,13 @@ function sanitize(r, given) {
   const kind = KINDS[b.kind] ? b.kind : r.kind;
   const spec = KINDS[kind];
   const limit = maxItems(kind, r.shots);
+  const fileId = (v) => (/^[\w-]{10,100}$/.test(String(v ?? '')) ? String(v) : null);
   const shotId = (v) => (SHOTS.some((s) => s.id === v) ? v : '');
   const rated = new Set();
   const shotRatings = (Array.isArray(b.shotRatings) ? b.shotRatings : []).map((x) => ({ shot: shotId(x?.shot), score: Math.round(Number(x?.score)) }))
     .filter((x) => x.shot && x.score >= 1 && x.score <= 10 && !rated.has(x.shot) && rated.add(x.shot)).slice(0, 6);
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, limit).map((i) => ({
-    shot: shotId(i?.shot),
+    shot: shotId(i?.shot), videoFileId: fileId(i?.videoFileId),
     time: line(i?.time, 12), confirmed: i?.confirmed === true || i?.confirmed === 'true', clipStart: line(i?.clipStart, 12), clipLen: Number(i?.clipLen) > 0 ? Math.min(8, Number(i.clipLen)) : null, title: line(i?.title), detail: str(i?.detail, 600),
     fix: str(i?.fix, 600), drillName: line(i?.drillName, 80), drillHow: str(i?.drillHow, 600),
   }));
@@ -113,7 +114,6 @@ function sanitize(r, given) {
     }
   }
   const weeks = (Array.isArray(b.weeks) ? b.weeks : []).slice(0, spec.weeks).map((w) => ({ focus: line(w?.focus, 100), plan: str(w?.plan, 800) }));
-  const fileId = (v) => (/^[\w-]{10,100}$/.test(String(v ?? '')) ? String(v) : null);
   return {
     ...r, kind, lang: isLanguage(b.lang) ? b.lang : 'en',
     headline: line(b.headline, 140), summary: str(b.summary, 1500), strengths: str(b.strengths, 800), closing: str(b.closing, 800),
@@ -254,7 +254,7 @@ export default async (req, context) => {
   }
 
   if (req.method === 'POST' && pathname.endsWith('/voice')) { // voice lines (audio links) onto the fix clip
-    const lines = (Array.isArray(b?.lines) ? b.lines : []).filter((u) => /^https:\/\//.test(u)).slice(0, 6);
+    const lines = (Array.isArray(b?.lines) ? b.lines : []).filter((u) => /^https:\/\//.test(u)).slice(0, maxItems(r.kind, r.shots));
     if (!lines.length) return json({ error: 'No voice lines given.' }, 400);
     await updateJSON(reportKey(ref), (x) => { x.clips = { ...(x.clips ?? {}), voiceStatus: 'running', voiceError: null }; }, {});
     await fetch(`${new URL(req.url).origin}/api/voice-run`, {
