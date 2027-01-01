@@ -280,7 +280,7 @@ function renderAll() {
   const offer = document.querySelector('[data-offer]');
   if (offer) {
     offer.hidden = !LAUNCH_OFFER.active;
-    const from = Math.min(...Object.keys(ANALYSIS).map((key) => currentPlan(key).price));
+    const from = Math.min(...Object.keys(ANALYSIS).map((key) => currentPlan(key).price).filter(Boolean));
     offer.querySelector('span').textContent = t('promo.offer', { price: from, orders: LAUNCH_OFFER.orders });
   }
   renderWeekdays();

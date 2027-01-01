@@ -20,7 +20,9 @@ export function renderPlans() {
     const saves = pack ? plan.price * shots - pack.price : 0;
     if (pack) plan = { ...plan, ...pack, name: t('va.pack.name', { plan: plan.name, n: shots }) };
     card.querySelectorAll('[data-pack]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.pack) === shots)));
-    card.querySelector('[data-price]').textContent = plan.price;
+    const price = card.querySelector('[data-price]');
+    price.textContent = plan.price ?? '';
+    price.parentElement.hidden = plan.price == null;
     const regular = card.querySelector('[data-regular]');
     regular.hidden = !plan.regular && !pack;
     if (pack) regular.textContent = t('va.pack.save', { price: saves });

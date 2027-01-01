@@ -591,7 +591,7 @@ body::before { opacity: .12; }
   width: 100%; height: auto; max-height: min(70vh, 560px); aspect-ratio: 4 / 5; object-fit: cover;
   border-radius: 28px; border: 1px solid rgba(255,255,255,.12);
 }
-.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; align-items: stretch; }
+.plans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 40px; align-items: stretch; }
 .plan { display: flex; flex-direction: column; gap: 14px; }
 .plan--featured { border-color: var(--accent) !important; box-shadow: 0 0 0 4px rgba(255, 91, 31, .12); }
 .plan__tag {

@@ -271,6 +271,7 @@ document.addEventListener('click', (e) => {
 for (const key of Object.keys(ANALYSIS)) {
   const p = currentPlan(key);
   const option = $(`[name=plan] option[value="${key}"]`);
+  if (!option) continue; // no upload form for this product yet (Match Situations)
   option.textContent = p.packs ? p.name : `${p.name} · AED ${p.price}`;
   // Not open yet: only for people Navid sends a direct link to (/upload?plan=match)
   if (p.status === 'soon' && new URLSearchParams(location.search).get('plan') !== key) option.remove();
