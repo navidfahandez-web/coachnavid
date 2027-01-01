@@ -5,6 +5,7 @@ import { ANALYSIS, currentPlan } from './config.js';
 import { renderContacts } from './contact.js';
 import { getSetup, setSetup } from './setup.js';
 import { LANGUAGES } from '../../shared/languages.js';
+import { SHOT_GROUPS, isShot, shotFull } from '../../shared/shots.js';
 import { uploadFile } from './drive-upload.js';
 
 const $ = (s) => document.querySelector(s);
@@ -33,13 +34,16 @@ $('[name=files]').addEventListener('change', renderFiles);
 
 // The private link from the two-week email (?again=…): the same shot again for less
 let again = new URLSearchParams(location.search).get('again') ?? '';
+// The loyalty reward from the player profile (#reward=…: the part after # never leaves the browser by itself)
+const reward = new URLSearchParams(location.hash.slice(1)).get('reward') ?? '';
 let offer = null, againGone = false;
 async function loadOffer() {
-  if (!again) return;
+  if (!again && !reward) return;
   try {
-    offer = await api('/api/uploads/offer', { again });
+    offer = await api('/api/uploads/offer', again ? { again } : { reward });
     for (const k of ['dominantEye', 'model', 'language', 'machine']) if (offer[k]) $(`[name=${k}]`).value = offer[k];
-  } catch (err) { if (err.code === 'again') againGone = true; else throw err; }
+    if (offer.shot && !$('[name=shot]').value) $('[name=shot]').value = offer.shot;
+  } catch (err) { if (['again', 'reward'].includes(err.code)) againGone = true; else throw err; }
 }
 
 // Shot Improvement = one shot, one video, up to 5 minutes
@@ -61,8 +65,21 @@ function showLimits() {
   for (const o of $('[name=shots]').options) o.textContent = `${t(`va.pack.${o.value}`)} · AED ${packs?.[o.value]?.price ?? price}`;
   if (offer) $('[name=shots]').selectedOptions[0].textContent = `${t(`va.pack.${offer.shots}`)} · AED ${offer.price}`;
   const note = $('[data-again]');
-  note.hidden = !again;
-  note.textContent = !again ? '' : offer ? t('up.again', offer) : againGone ? t('up.again.gone') : '';
+  const kind = again ? 'up.again' : 'up.reward';
+  note.hidden = !offer && !againGone;
+  note.textContent = offer ? t(reward && !again && offer.price === 0 ? 'up.reward.free' : kind, offer) : againGone ? t(`${kind}.gone`) : '';
+  $('[data-shot]').hidden = !isQuick() || shots() > 1; // with a pack they say it in the message
+  $('[data-upload-form] button[type=submit]').textContent = t(offer?.price === 0 ? 'up.submitFree' : 'up.submit');
+}
+function renderShots() {
+  const el = $('[name=shot]'), now = el.value, lang = getLang();
+  el.replaceChildren(new Option(t('up.shot.any'), ''), ...SHOT_GROUPS.map((a) => {
+    const g = document.createElement('optgroup');
+    g.label = a[lang] ?? a.en;
+    g.append(...a.shots.map((s) => new Option(shotFull(s.id, lang), s.id)));
+    return g;
+  }));
+  el.value = now;
 }
 // Length in seconds, or null when this browser can't read the video (then we let it through)
 function videoLength(file) {
@@ -115,7 +132,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
     const { uploadId } = await api('/api/uploads/start', {
       firstName: f.firstName, lastName: f.lastName, phone: f.phone, email: f.email, plan: f.plan,
       shots: shots(), site: getLang(), dominantEye: f.dominantEye, model: f.model, language: f.language, notes: f.notes, company: f.company,
-      machine: f.machine, ...(offer ? { again } : {}),
+      machine: f.machine, shot: shots() === 1 ? f.shot : '', ...(offer ? (again ? { again } : { reward }) : {}),
       consentAI: Boolean(f.consentAI), consentPromo: Boolean(f.consentPromo),
     });
     for (const file of files) {
@@ -130,7 +147,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
     scrollTo({ top: 0, behavior: 'smooth' });
   } catch (error) {
     removeEventListener('beforeunload', guard);
-    const key = { name: 'up.err.name', phone: 'up.err.phone', email: 'up.err.email', plan: 'up.err.plan', size: 'up.err.size', type: 'up.err.type', drive: 'up.err.drive', again: 'up.again.gone' }[error.code];
+    const key = { name: 'up.err.name', phone: 'up.err.phone', email: 'up.err.email', plan: 'up.err.plan', size: 'up.err.size', type: 'up.err.type', drive: 'up.err.drive', again: 'up.again.gone', reward: 'up.reward.gone', rewardWho: 'up.err.rewardWho' }[error.code];
     err.textContent = key ? t(key) : `${t('up.err.generic')} (${error.message})`;
     err.hidden = false;
     setBusy(false);
@@ -171,9 +188,9 @@ function renderOrder() {
     $('[data-pay-link]').target = o.checked ? '' : '_blank'; // our own payment page comes back here by itself
     return;
   }
-  $('[data-done-title]').textContent = t(o.payment === 'paid' ? 'up.paidTitle' : 'up.doneTitle');
+  $('[data-done-title]').textContent = t(o.payment === 'paid' && o.amount !== 0 ? 'up.paidTitle' : 'up.doneTitle');
   $('[data-done-ref]').textContent = o.ref;
-  $('[data-done-text]').textContent = `${t(`up.done.${o.payment}`)} ${t(o.plan === 'quick' ? 'up.doneQuick' : 'up.doneText')}`;
+  $('[data-done-text]').textContent = `${t(o.amount === 0 ? 'up.done.free' : `up.done.${o.payment}`)} ${t(o.plan === 'quick' ? 'up.doneQuick' : 'up.doneText')}`;
 }
 
 $('[data-pay-done]').addEventListener('click', async (e) => {
@@ -214,6 +231,7 @@ async function resumeOrder() {
 
 function render() {
   applyStatic();
+  renderShots();
   renderOrder();
   showLimits();
   document.title = t('up.meta');
@@ -262,5 +280,7 @@ if (plan && $(`[name=plan] option[value="${CSS.escape(plan)}"]`)) $('[name=plan]
 const wanted = new URLSearchParams(location.search).get('shots');
 if (['1', '2', '3'].includes(wanted)) $('[name=shots]').value = wanted;
 render();
-if (again) loadOffer().catch(() => { againGone = true; }).finally(showLimits);
+const shot = new URLSearchParams(location.search).get('shot'); // from a locked shot on the player profile
+if (isShot(shot)) { $('[name=plan]').value = 'quick'; $('[name=shot]').value = shot; showLimits(); }
+if (again || reward) loadOffer().catch(() => { againGone = true; }).finally(showLimits);
 else resumeOrder();

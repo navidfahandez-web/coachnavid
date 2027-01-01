@@ -43,8 +43,9 @@ export const mailCoachNote = (subject, text) => send({ to: COACH_EMAIL, subject,
 // Navid checks it) or later (Navid sends the payment details).
 const WORDS = {
   en: {
-    subject: { paid: 'Payment confirmed', claimed: 'Order received', later: 'Order received' },
+    subject: { free: 'Your free video is in', paid: 'Payment confirmed', claimed: 'Order received', later: 'Order received' },
     hi: 'Hi {name},',
+    free: 'Your free video is on. We have your video, and there is nothing to pay.',
     paid: 'Thank you! Your payment is confirmed and your video has arrived.',
     claimed: 'Thank you! Your order and your video have arrived. Navid checks your payment and then starts your analysis.',
     later: 'Thank you! Your order and your video have arrived. Navid will contact you about the payment.',
@@ -56,8 +57,9 @@ const WORDS = {
     help: 'Questions? Reply to this email or message Navid on WhatsApp: {phone}',
   },
   es: {
-    subject: { paid: 'Pago confirmado', claimed: 'Pedido recibido', later: 'Pedido recibido' },
+    subject: { free: 'Tu video gratis ya está aquí', paid: 'Pago confirmado', claimed: 'Pedido recibido', later: 'Pedido recibido' },
     hi: 'Hola, {name}:',
+    free: 'Tu video gratis está en marcha. Ya tenemos tu video y no tienes que pagar nada.',
     paid: '¡Gracias! Tu pago está confirmado y ya tenemos tu video.',
     claimed: '¡Gracias! Ya tenemos tu pedido y tu video. Navid comprueba tu pago y empieza tu análisis.',
     later: '¡Gracias! Ya tenemos tu pedido y tu video. Navid te escribirá para el pago.',
@@ -69,8 +71,9 @@ const WORDS = {
     help: '¿Preguntas? Responde a este email o escribe a Navid por WhatsApp: {phone}',
   },
   lt: {
-    subject: { paid: 'Mokėjimas patvirtintas', claimed: 'Užsakymas gautas', later: 'Užsakymas gautas' },
+    subject: { free: 'Gavome jūsų nemokamos analizės video', paid: 'Mokėjimas patvirtintas', claimed: 'Užsakymas gautas', later: 'Užsakymas gautas' },
     hi: 'Sveiki, {name},',
+    free: 'Jūsų nemokama analizė prasideda. Video gavome, mokėti nieko nereikia.',
     paid: 'Ačiū! Jūsų mokėjimas patvirtintas, o video gautas.',
     claimed: 'Ačiū! Gavome jūsų užsakymą ir video. Navid patikrins mokėjimą ir pradės analizę.',
     later: 'Ačiū! Gavome jūsų užsakymą ir video. Navid susisieks su jumis dėl mokėjimo.',
@@ -86,22 +89,22 @@ const WORDS = {
 const plainName = (s) => String(s ?? '').replace(/[^\p{L}\p{M}' -]/gu, '').trim().slice(0, 40);
 export function confirmation(u, profile = '') {
   const w = WORDS[u.site] ?? WORDS.en;
-  const name = plainName(u.firstName);
+  const name = plainName(u.firstName), state = u.amount === 0 ? 'free' : u.payment;
   const text = [
-    w.hi.replace('{name}', name), '', w[u.payment], '',
+    w.hi.replace('{name}', name), '', w[state], '',
     `${w.order}: ${u.itemName}`, `${w.total}: AED ${u.amount}`, `${w.ref}: ${u.ref}`, '',
     u.plan === 'quick' ? w.quick : w.next, '', ...(profile ? [w.profile, profile, ''] : []), w.help.replace('{phone}', HELP), '', 'Coach Navid', 'https://coachnavid.com',
   ].join('\n');
   const lang = WORDS[u.site] ? u.site : 'en';
   const html = page({
-    lang, title: w.subject[u.payment], preview: w[u.payment], top: orderSteps(lang, u.payment, u.plan === 'quick'), help: w.help.replace('{phone}', HELP),
+    lang, title: w.subject[state], preview: w[state], top: orderSteps(lang, u.payment, u.plan === 'quick'), help: w.help.replace('{phone}', HELP),
     body: [
-      para(w.hi.replace('{name}', name)), para(w[u.payment]),
+      para(w.hi.replace('{name}', name)), para(w[state]),
       details([[w.order, u.itemName], [w.total, `AED ${u.amount}`], [w.ref, u.ref]]),
       lead(u.plan === 'quick' ? w.quick : w.next), ...(profile ? [para(w.profile), button(mailWords(lang).profile, profile)] : []),
     ].join(''),
   });
-  return { subject: `Coach Navid · ${w.subject[u.payment]} · ${u.ref}`, text, html };
+  return { subject: `Coach Navid · ${w.subject[state]} · ${u.ref}`, text, html };
 }
 export const mailCustomer = (u, profile) => send({ to: u.email, ...confirmation(u, profile), replyTo: COACH_EMAIL });
 

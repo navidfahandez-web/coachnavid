@@ -1,6 +1,7 @@
 // Example player with 10 reports (7 Match Reports, 3 Shot Improvement) — shown at
 // /player/demo and /report/demo-1 … demo-10 so people can see what they get.
 // Clearly labelled as an example; not a real student.
+import { loyaltyState } from './loyalty.js';
 import { findDrill } from './drills.js';
 
 const drill = (name) => findDrill(name) ?? { name, how: '' };
@@ -139,15 +140,16 @@ export function demoPlayer() {
     firstName: DEMO_PLAYER.firstName, lastName: DEMO_PLAYER.lastName, example: true,
     dominantEye: 'right', model: 'navid', plan: 'progress',
     orders: [
-      { ref: 'EX11', item: 'Shot Improvement', amount: 99, at: '2026-11-20T10:00:00Z', state: 'analysis', reportToken: null },
+      { ref: 'EX11', item: 'Shot Improvement', amount: 99, at: '2026-11-20T10:00:00Z', state: 'analysis', reportToken: null, shot: 'fh_volley' },
       { ref: 'EX08', item: 'Shot Improvement', amount: 99, at: '2026-10-09T10:00:00Z', state: 'ready', reportToken: 'demo-8' },
       { ref: 'EX05', item: 'Shot Improvement', amount: 99, at: '2026-08-13T10:00:00Z', state: 'ready', reportToken: 'demo-5' },
     ],
+    loyalty: loyaltyState([...DEMO_REPORTS.map((r, i) => ({ ref: r.ref, plan: 'quick', status: 'uploaded', payment: 'paid', ...([4, 9].includes(i) ? { reward: { n: i + 1 } } : {}) })), { ref: 'EX11', plan: 'quick', status: 'uploaded', payment: 'paid' }]),
     external: DEMO_GLASSWALL,
     reports: DEMO_REPORTS.map((r) => ({
       token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
       scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? avg(r.scores) : null,
-      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '', shotRatings: r.shotRatings, stats: r.stats, items: r.items,
+      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '', strengths: r.strengths, shotRatings: r.shotRatings, stats: r.stats, items: r.items,
     })),
   };
 }

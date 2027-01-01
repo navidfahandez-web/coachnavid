@@ -33,14 +33,25 @@ export const LAUNCH_OFFER = {
 
 // "The same shot again": two weeks after the first Shot Improvement analysis the customer gets one email
 // (followup-daily.mjs) with a private link for this discount. Same number of shots as the first order.
-// links: one Ziina link per amount. An empty one: the payment page is made with the Ziina key when that is set,
-// else the order says that Navid sends the payment details.
-export const AGAIN = { active: true, percent: 25, days: 14, links: { 74: '', 134: '', 186: '' } };
+export const AGAIN = { active: true, percent: 25, days: 14 };
+
+// Loyalty (shared/loyalty.js): video 5, 15, 25… is 50% off, video 10, 20, 30… is free. For one shot in Shot Improvement.
+export const LOYALTY = { active: true };
+
+// Ziina links for the discount prices, one per amount. An empty one: the payment page is made with the Ziina key
+// when that is set, else the order says that Navid sends the payment details.
+export const DEAL_LINKS = { 49: '', 74: '', 134: '', 186: '' };
+export function rewardDeal(percent) {
+  const full = currentPlan('quick').price;
+  const price = Math.floor(full * (1 - percent / 100));
+  return { price, full, link: DEAL_LINKS[price] ?? '' };
+}
+
 export function againDeal(shots) {
   const plan = currentPlan('quick');
   const full = plan.packs?.[shots]?.price ?? plan.price;
   const price = Math.floor(full * (1 - AGAIN.percent / 100));
-  return { price, full, link: AGAIN.links[price] ?? '' };
+  return { price, full, link: DEAL_LINKS[price] ?? '' };
 }
 
 // What can be bought today, by plan:

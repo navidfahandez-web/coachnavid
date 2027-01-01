@@ -1,6 +1,7 @@
 // Video analysis uploads into Navid's Google Drive — one folder per upload.
 // The customer fills in the form and uploads first, and pays last.
 //   POST /api/uploads/start    { firstName, lastName, phone, email, plan, shots, dominantEye, model, language, site, notes } → { uploadId, ref }
+//   POST /api/uploads/offer    { reward: the player's own profile link } → their loyalty reward (shared/loyalty.js)
 //   POST /api/uploads/offer    { again } → the price of "the same shot again" (the private link from the two-week email)
 //   POST /api/uploads/session  { uploadId, name, size, type } → { url } (browser uploads straight to Google)
 //   POST /api/uploads/done     { uploadId } → the video is in: { ref, amount, payment, pay } (pay = where to pay)
@@ -20,10 +21,12 @@ import { logActivity, nextInhouseRef, nextUploadRef, readJSON, updateJSON } from
 import { SITE_URL, createFolder, folderUrl, listFolder, rootFolder, startResumableUpload } from '../lib/google.mjs';
 import { EMAIL } from '../lib/deliver.mjs';
 import { mailCoach, mailCustomer } from '../lib/mail.mjs';
-import { linkEmail } from '../lib/players.mjs';
+import { digits, linkEmail, owns, playerTokenKey, readPlayer } from '../lib/players.mjs';
 import { createPayment, paymentState, ziinaOn } from '../lib/ziina.mjs';
-import { AGAIN, againDeal, currentPlan } from '../../assets/js/config.js';
+import { AGAIN, STATUS, againDeal, currentPlan, rewardDeal } from '../../assets/js/config.js';
 import { MACHINES } from '../../shared/machine.js';
+import { nextReward, rewardTaken } from '../../shared/loyalty.js';
+import { isShot, shotFull } from '../../shared/shots.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
 
 const KEY = 'uploads/list';
@@ -49,6 +52,7 @@ async function newUpload(b, who, deal) {
     model: Object.hasOwn(MODELS, b.model) ? b.model : 'navid',
     language: isLanguage(b.language) ? b.language : 'en',
     machine: Object.hasOwn(MACHINES, b.machine) ? b.machine : 'no',
+    shot: b.plan === 'quick' && isShot(b.shot) ? b.shot : '',
     notes: clean(b.notes, 400),
     consentAI: true, consentPromo: b.consentPromo === true, consentAt: new Date().toISOString(),
     files: [], status: 'started', createdAt: new Date().toISOString(),
@@ -58,7 +62,27 @@ async function newUpload(b, who, deal) {
 }
 // The first order behind a "same shot again" link, while its discount was not used yet
 const findAgain = async (code) => (AGAIN.active && /^[a-f0-9]{32}$/.test(String(code ?? '')) && (await readJSON(KEY, [])).find((u) => u.again?.code === code && !u.again.usedBy)) || null;
-const canPay = (u) => Boolean(u.payLink) || Boolean(u.followOf && ziinaOn()); // the discount prices may have no fixed link
+// The loyalty reward of the player whose private profile link this is
+async function findReward(token) {
+  const phone = /^[a-f0-9]{32}$/.test(String(token ?? '')) && (await readJSON(playerTokenKey(token)))?.phone;
+  const player = phone && await readPlayer(phone);
+  if (!player) return null;
+  const all = (await readJSON(KEY, [])).filter((u) => !u.inhouse && digits(u.phone) === phone);
+  const mine = all.filter((u) => owns(player, u));
+  const reward = nextReward(mine, all);
+  return reward && { ...reward, link: rewardDeal(reward.percent).link, player, last: mine.filter((u) => u.status === 'uploaded').at(-1) ?? {} };
+}
+// Two orders started with the same discount: only the first one that is finished keeps it
+function keepOrDropDeal(x, list) {
+  const first = x.followOf && list.find((y) => y.ref === x.followOf);
+  if (first?.again) first.again.usedBy ??= x.ref;
+  const lost = (first?.again && first.again.usedBy !== x.ref) || (x.reward && rewardTaken(list.filter((y) => y !== x && digits(y.phone) === digits(x.phone)), x.reward.n));
+  if (!lost) return;
+  const plan = currentPlan('quick'), deal = plan.packs?.[x.shots] ?? plan;
+  delete x.followOf; delete x.reward;
+  Object.assign(x, { itemName: `${PLANS.quick}${x.shots > 1 ? ` (${x.shots} shots)` : ''}`, amount: deal.price, payLink: deal.link });
+}
+const canPay = (u) => Boolean(u.payLink) || Boolean((u.followOf || u.reward) && ziinaOn()); // the discount prices may have no fixed link
 const findUpload = async (uploadId) => (await readJSON(KEY, [])).find((u) => u.uploadId === uploadId);
 
 // ---------- payment ----------
@@ -74,7 +98,9 @@ function orderText(u) {
     `Student: ${u.firstName} ${u.lastName} (${u.phone})`,
     `Email: ${u.email}`,
     `Order: ${u.itemName} · AED ${u.amount}`,
-    `Payment: ${PAYMENT[u.payment]}`,
+    `Payment: ${u.amount === 0 ? '🎁 FREE (loyalty reward), nothing to pay' : PAYMENT[u.payment]}`,
+    ...(u.reward ? [`🎁 Loyalty reward: video ${u.reward.n}, ${u.reward.percent === 100 ? 'free' : `${u.reward.percent}% off`}`] : []),
+    ...(u.shot ? [`Shot: ${shotFull(u.shot)}`] : []),
     `Dominant eye: ${EYES[u.dominantEye] ?? '(not given)'}`,
     `Compare with: ${MODELS[u.model] ?? MODELS.navid}`,
     `Language of the analysis: ${languageName(u.language)}`,
@@ -218,10 +244,15 @@ export default async (req) => {
 
   // ---------- student: what "the same shot again" costs, and their choices from the first order (no names, no contact details) ----------
   if (pathname.endsWith('/offer')) {
+    if (b.reward) {
+      const r = STATUS.quick === 'open' && await findReward(b.reward);
+      if (!r) return json({ error: 'There is no reward to use right now.', code: 'reward' }, 404);
+      return json({ n: r.n, percent: r.percent, price: r.price, full: r.full, shots: 1, dominantEye: r.last.dominantEye ?? '', model: r.last.model ?? '', language: r.last.language ?? '', machine: r.last.machine ?? '' });
+    }
     const first = await findAgain(b.again);
     if (!first) return json({ error: 'This discount was already used or is no longer valid.', code: 'again' }, 404);
     const { price, full } = againDeal(first.shots ?? 1);
-    return json({ shots: first.shots ?? 1, price, full, percent: AGAIN.percent, dominantEye: first.dominantEye ?? '', model: first.model ?? '', language: first.language ?? '', machine: first.machine ?? '' });
+    return json({ shots: first.shots ?? 1, price, full, percent: AGAIN.percent, dominantEye: first.dominantEye ?? '', model: first.model ?? '', language: first.language ?? '', machine: first.machine ?? '', shot: first.shot ?? '' });
   }
 
   // ---------- student: start ----------
@@ -238,14 +269,17 @@ export default async (req) => {
     // The price comes from our own list, never from the browser
     const first = b.again ? await findAgain(b.again) : null;
     if (b.again && !first) return json({ error: 'This discount was already used or is no longer valid.', code: 'again' }, 400);
-    if (first) b.plan = 'quick';
+    const reward = !first && b.reward && STATUS.quick === 'open' ? await findReward(b.reward) : null;
+    if (!first && b.reward && !reward) return json({ error: 'There is no reward to use right now.', code: 'reward' }, 400);
+    if (reward && (digits(phone) !== reward.player.phone || !owns(reward.player, { email }))) return json({ error: 'Use the same phone number and email as in your player profile.', code: 'rewardWho' }, 400);
+    if (first || reward) b.plan = 'quick';
     const plan = currentPlan(b.plan);
-    const shots = first ? first.shots ?? 1 : b.plan === 'quick' && plan.packs?.[b.shots] ? Number(b.shots) : 1;
-    const deal = first ? againDeal(shots) : shots > 1 ? plan.packs[shots] : plan;
+    const shots = reward ? 1 : first ? first.shots ?? 1 : b.plan === 'quick' && plan.packs?.[b.shots] ? Number(b.shots) : 1;
+    const deal = reward ?? (first ? againDeal(shots) : shots > 1 ? plan.packs[shots] : plan);
     try {
       const u = await newUpload(b, { firstName, lastName, phone, email }, {
-        shots, itemName: `${PLANS[b.plan]}${shots > 1 ? ` (${shots} shots)` : ''}${first ? ', progress check' : ''}`, amount: deal.price, payLink: deal.link,
-        ...(first ? { followOf: first.ref } : {}),
+        shots, itemName: `${PLANS[b.plan]}${shots > 1 ? ` (${shots} shots)` : ''}${first ? ', progress check' : ''}${reward ? `, video ${reward.n}: ${reward.percent === 100 ? 'free' : `${reward.percent}% off`}` : ''}`, amount: deal.price, payLink: deal.link,
+        ...(first ? { followOf: first.ref } : {}), ...(reward ? { reward: { n: reward.n, percent: reward.percent } } : {}),
         payment: 'new', site: ['en', 'es', 'lt'].includes(b.site) ? b.site : 'en',
       });
       return json({ uploadId: u.uploadId, ref: u.ref });
@@ -282,13 +316,13 @@ export default async (req) => {
       const fresh = await updateJSON(KEY, (list) => {
         const x = list.find((y) => y.id === u.id);
         if (x.status !== 'started') return null;
-        const first = x.followOf && list.find((y) => y.ref === x.followOf);
-        if (first?.again) first.again.usedBy ??= x.ref; // the discount works once
+        keepOrDropDeal(x, list);
         Object.assign(x, { status: 'uploaded', ...(x.inhouse ? {} : { payment: 'waiting' }), uploadedAt: new Date().toISOString(), fileCount: files.length, totalBytes: total });
         return { ...x };
       }, []);
       if (u.inhouse) return json({ ref: u.ref }); // no payment, no order emails
-      if (fresh && !canPay(fresh)) await setPayment(u.id, 'later'); // nothing to pay online: the order is complete
+      if (fresh?.amount === 0) await setPayment(u.id, 'paid'); // a free video: no payment step
+      else if (fresh && !canPay(fresh)) await setPayment(u.id, 'later'); // nothing to pay online: the order is complete
       else if (fresh) await tell(fresh, { 'email to Navid (not paid yet)': () => mailCoach(fresh, `Not paid yet ${fresh.ref}: ${fresh.itemName}, AED ${fresh.amount}`, `The video is in, but the customer has not paid yet. You get a second email when they do.\n\n${orderText(fresh)}`) });
     }
     return json(await orderView(u.uploadId));

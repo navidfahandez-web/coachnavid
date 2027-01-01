@@ -1,5 +1,7 @@
 // Player progress: coachnavid.com/player/<token> — the player's rating, reports and orders. No videos here: they go to the player by email.
-import { AREAS, KINDS, SHOTS } from '../../shared/report.js';
+import { AREAS, KINDS } from '../../shared/report.js';
+import { SHOT_GROUPS, isShot, shotName } from '../../shared/shots.js';
+import { rewardAt } from '../../shared/loyalty.js';
 import { demoPlayer } from '../../shared/demo.js';
 
 const $ = (s) => document.querySelector(s);
@@ -11,7 +13,12 @@ const mean = (v) => (v.length ? round1(v.reduce((s, n) => s + n, 0) / v.length) 
 
 const T = {
   en: {
-    my: 'My shots', myNote: 'Navid rates your shot in every report. Send the same shot again after a few weeks to see it change.',
+    last: 'Your last order', lastReport: 'Your last analysis', big: 'Biggest mistake', fix: 'The fix', drill: 'Your drill', good: 'What you do well', numbers: 'Your numbers', also: 'Also in this report', shotScore: 'Shot score', average: 'Average', noScore: 'Navid has not rated this shot yet',
+    my: 'My shots', myNote: 'Send a shot and it opens here with Navid’s score. Send it again after a few weeks to see the change.',
+    opened: '{n} of {m} shots open', unlock: 'Unlock: send your video', onIt: 'Navid is on it', rated: 'rated {n} times', once: 'First score. Send it again to see your progress.', sendAgain: 'Send it again', from: 'from {a} to {b}', same: 'same as before',
+    loyal: 'Your rewards', videos: ['{n} videos', '1 video'], steps: ['{n} more videos, then video {v} is {what}', '1 more video, then video {v} is {what}'], what: { 50: '50% off', 100: 'free' }, tag: { 50: '50%<small>off</small>', 100: 'FREE' },
+    nextIs: 'Your next video is {what}', now50: 'AED {price} instead of AED {full}', now100: 'Nothing to pay. Send your shot.', use: 'Use my reward', done: 'used', open: 'ready', checking: '+{n} when your payment is confirmed',
+    loyalRules: 'Every shot we analyse counts as 1 video, also inside a pack. A reward is for 1 shot in Shot Improvement. It waits for you until you use it.', path: '{n} videos done',
     orders: 'My orders', state: { pay: 'Payment open', checking: 'Checking your payment', analysis: 'Navid is on it', ready: 'Ready' }, stateNote: { analysis: 'You get an email when it is ready.', checking: 'Navid checks it and then starts.' },
     openReport: 'Open report', payNow: 'Finish payment', again: 'Send your next shot', welcome: 'Your first report will appear here.', welcomeText: 'You get an email when it is ready. Then you see your report and your rating on this page.',
     title: 'Your progress', now: 'Current average', change: 'Since first report',
@@ -22,10 +29,15 @@ const T = {
     eye: { right: 'Right eye dominant', left: 'Left eye dominant', unclear: 'Dominant eye not clear' }, model: 'Compared with', plan: 'Progress Plan',
     rule: 'A good shot is a shot you can <em>repeat every time.</em>',
     first: 'First', latest: 'Latest', lesson: 'Lesson with Navid', nextFocus: 'Next focus',
-    gwEntry: 'GlassWall AI analysis', stats: 'Stats from your last video',
+    gwEntry: 'GlassWall AI analysis',
   },
   es: {
-    my: 'Mis golpes', myNote: 'Navid puntúa tu golpe en cada informe. Envía el mismo golpe unas semanas después y mira cómo cambia.',
+    last: 'Tu último pedido', lastReport: 'Tu último análisis', big: 'El error más grande', fix: 'La corrección', drill: 'Tu ejercicio', good: 'Lo que haces bien', numbers: 'Tus datos', also: 'También en este informe', shotScore: 'Nota del golpe', average: 'Media', noScore: 'Navid todavía no ha puntuado este golpe',
+    my: 'Mis golpes', myNote: 'Envía un golpe y se abre aquí con la nota de Navid. Envíalo otra vez unas semanas después y mira cómo cambia.',
+    opened: '{n} de {m} golpes abiertos', unlock: 'Desbloquear: envía tu video', onIt: 'Navid está en ello', rated: 'puntuado {n} veces', once: 'Primera nota. Envíalo otra vez para ver tu progreso.', sendAgain: 'Enviarlo otra vez', from: 'de {a} a {b}', same: 'igual que antes',
+    loyal: 'Tus premios', videos: ['{n} videos', '1 video'], steps: ['{n} videos más y el video {v} es {what}', '1 video más y el video {v} es {what}'], what: { 50: 'a mitad de precio', 100: 'gratis' }, tag: { 50: '50%<small>dto.</small>', 100: 'GRATIS' },
+    nextIs: 'Tu próximo video es {what}', now50: 'AED {price} en lugar de AED {full}', now100: 'No pagas nada. Envía tu golpe.', use: 'Usar mi premio', done: 'usado', open: 'listo', checking: '+{n} cuando se confirme tu pago',
+    loyalRules: 'Cada golpe que analizamos cuenta como 1 video, también dentro de un pack. El premio es para 1 golpe en Shot Improvement. Te espera hasta que lo uses.', path: '{n} videos hechos',
     orders: 'Mis pedidos', state: { pay: 'Pago pendiente', checking: 'Comprobando tu pago', analysis: 'Navid está en ello', ready: 'Listo' }, stateNote: { analysis: 'Recibirás un email cuando esté listo.', checking: 'Navid lo comprueba y empieza.' },
     openReport: 'Abrir informe', payNow: 'Terminar el pago', again: 'Envía tu próximo golpe', welcome: 'Tu primer informe aparecerá aquí.', welcomeText: 'Recibirás un email cuando esté listo. Entonces verás aquí tu informe y tu nota.',
     title: 'Tu progreso', now: 'Media actual', change: 'Desde el primer informe',
@@ -36,10 +48,15 @@ const T = {
     eye: { right: 'Ojo dominante: derecho', left: 'Ojo dominante: izquierdo', unclear: 'Ojo dominante sin definir' }, model: 'Comparado con', plan: 'Progress Plan',
     rule: 'Un buen golpe es el que puedes <em>repetir siempre.</em>',
     first: 'Primero', latest: 'Último', lesson: 'Clase con Navid', nextFocus: 'Próximo objetivo',
-    gwEntry: 'Análisis de GlassWall AI', stats: 'Datos de tu último video',
+    gwEntry: 'Análisis de GlassWall AI',
   },
   lt: {
-    my: 'Mano smūgiai', myNote: 'Navid įvertina jūsų smūgį kiekvienoje ataskaitoje. Po kelių savaičių atsiųskite tą patį smūgį ir pamatysite pokytį.',
+    last: 'Paskutinis užsakymas', lastReport: 'Paskutinė analizė', big: 'Didžiausia klaida', fix: 'Kaip taisyti', drill: 'Jūsų pratimas', good: 'Ką darote gerai', numbers: 'Jūsų skaičiai', also: 'Taip pat šioje ataskaitoje', shotScore: 'Smūgio įvertinimas', average: 'Vidurkis', noScore: 'Navid dar neįvertino šio smūgio',
+    my: 'Mano smūgiai', myNote: 'Atsiųskite smūgį ir jis čia atsirakins su Navid įvertinimu. Po kelių savaičių atsiųskite dar kartą ir pamatysite pokytį.',
+    opened: 'Atrakinta smūgių: {n} iš {m}', unlock: 'Atrakinti: siųsti video', onIt: 'Navid analizuoja', rated: 'įvertinimų: {n}', once: 'Pirmas įvertinimas. Atsiųskite dar kartą ir pamatysite pažangą.', sendAgain: 'Siųsti dar kartą', from: 'nuo {a} iki {b}', same: 'kaip anksčiau',
+    loyal: 'Jūsų dovanos', videos: ['{n} video', '1 video'], steps: ['Dar {n} video, tada {v}-as video {what}', 'Dar 1 video, tada {v}-as video {what}'], what: { 50: 'su 50 % nuolaida', 100: 'nemokamas' }, tag: { 50: '50%<small>nuolaida</small>', 100: '0 AED' },
+    nextIs: 'Kitas jūsų video {what}', now50: 'AED {price} vietoj AED {full}', now100: 'Mokėti nereikia. Siųskite smūgį.', use: 'Naudoti dovaną', done: 'panaudota', open: 'paruošta', checking: '+{n}, kai bus patvirtintas mokėjimas',
+    loyalRules: 'Kiekvienas išanalizuotas smūgis yra 1 video, taip pat ir pakete. Dovana skirta 1 smūgiui su Shot Improvement. Ji laukia, kol ją panaudosite.', path: 'Atlikta video: {n}',
     orders: 'Mano užsakymai', state: { pay: 'Neapmokėta', checking: 'Tikrinamas mokėjimas', analysis: 'Navid analizuoja', ready: 'Paruošta' }, stateNote: { analysis: 'Kai bus paruošta, gausite el. laišką.', checking: 'Navid patikrins ir pradės.' },
     openReport: 'Atidaryti ataskaitą', payNow: 'Užbaigti mokėjimą', again: 'Siųsti kitą smūgį', welcome: 'Čia atsiras jūsų pirmoji ataskaita.', welcomeText: 'Kai ji bus paruošta, gausite el. laišką. Tada čia matysite ataskaitą ir įvertinimą.',
     title: 'Jūsų pažanga', now: 'Dabartinis vidurkis', change: 'Nuo pirmos ataskaitos',
@@ -50,7 +67,7 @@ const T = {
     eye: { right: 'Dominuoja dešinė akis', left: 'Dominuoja kairė akis', unclear: 'Dominuojanti akis neaiški' }, model: 'Lyginama su', plan: 'Progress Plan',
     rule: 'Geras smūgis – tai smūgis, kurį galite <em>pakartoti kiekvieną kartą.</em>',
     first: 'Pirmas', latest: 'Naujausias', lesson: 'Treniruotė su Navid', nextFocus: 'Kitas tikslas',
-    gwEntry: 'GlassWall AI analizė', stats: 'Paskutinio video statistika',
+    gwEntry: 'GlassWall AI analizė',
   },
 };
 
@@ -84,20 +101,123 @@ const raceRow = (name, first, now, n, L) => {
     <div class="pf-bar"><i style="width:${now * 10}%"></i>${n > 1 ? `<u style="left:${first * 10}%"></u>` : ''}</div></div>`;
 };
 
-// ---------- my shots: the rating Navid gave each shot, first → now ----------
-function myShots(d, lang, L) {
+const fill = (text, v) => text.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+const title = (id, lang) => shotName(id, lang)[0];
+
+// Everything we know about each shot: Navid's scores (oldest first), and whether it was analysed or is with Navid now
+function shotState(d) {
   const by = new Map();
-  const add = (id, v) => { if (Number.isFinite(v)) by.set(id, [...(by.get(id) ?? []), v]); };
+  const at = (id) => by.get(id) ?? by.set(id, { scores: [], seen: false, busy: false }).get(id);
   for (const r of d.reports) {
-    for (const x of r.shotRatings ?? []) add(x.shot, x.score);
-    if (r.kind === 'match') for (const a of AREAS) for (const s of a.shots) add(s.id, r.scores?.[a.id]?.shots?.[s.id]?.score);
+    for (const x of r.shotRatings ?? []) if (Number.isFinite(x.score)) at(x.shot).scores.push(x.score);
+    if (r.kind === 'match') {
+      for (const a of AREAS) for (const s of a.shots) { const v = r.scores?.[a.id]?.shots?.[s.id]?.score; if (Number.isFinite(v)) at(s.id).scores.push(v); }
+    } else for (const i of r.items ?? []) if (i.shot) at(i.shot).seen = true;
   }
-  if (!by.size) return '';
-  const name = (id) => { const s = SHOTS.find((x) => x.id === id) ?? AREAS.flatMap((a) => a.shots).find((x) => x.id === id); return s?.[lang] ?? s?.en ?? id; };
+  for (const o of d.orders ?? []) if (o.shot && ['analysis', 'checking'].includes(o.state)) at(o.shot).busy = true;
+  return by;
+}
+// Where the order page opens: this shot chosen, and the reward when there is one (after #, so it stays in the browser)
+const sendUrl = (d, shot = '') => `/upload${shot ? `?shot=${encodeURIComponent(shot)}` : ''}${d.loyalty?.ready.length && !d.example ? `#reward=${encodeURIComponent(token)}` : ''}`;
+
+const delta = (v, L) => { const c = round1(v.at(-1) - v[0]); return v.length < 2 ? '' : `<em class="${c < 0 ? 'is-down' : c ? '' : 'is-same'}">${c > 0 ? '▲ +' : c < 0 ? '▼ ' : ''}${c ? fmt(c) : L.same}</em>`; };
+// Score as a ring, 0–10
+const ring = (n, label) => `<div class="lo__ring" style="--n:${n * 10}" role="img" aria-label="${esc(label)}: ${fmt(n)}/10"><b>${fmt(n)}</b><small>/10</small></div>`;
+
+// ---------- the last order ----------
+function lastOrder(d, lang, L, shots) {
+  const o = d.orders?.[0];
+  const r = (o?.reportToken && d.reports.find((x) => x.token === o.reportToken)) || d.reports.at(-1);
+  const open = o && o.state !== 'ready' ? `<div class="lo__open is-${esc(o.state)}">
+      <span class="po__state">${L.state[o.state]}</span>
+      <div><b>${esc(o.shot ? title(o.shot, lang) : o.item)}</b><small>${esc(o.ref)} · ${esc(day(o.at, lang))}${L.stateNote[o.state] ? ` · ${L.stateNote[o.state]}` : ''}</small></div>
+      ${o.pay ? `<a class="btn btn--lime" href="${esc(o.pay)}">${L.payNow}</a>` : ''}</div>` : '';
+  if (!r) return open ? `<section class="lo"><p class="pf-label">${L.last}</p>${open}</section>` : '';
+  const main = r.items?.[0], more = (r.items ?? []).slice(1);
+  const rated = (r.shotRatings ?? []).filter((x) => Number.isFinite(x.score));
+  const shot = main?.shot || rated[0]?.shot || o?.shot || '';
+  const own = r.kind === 'match' ? r.average : rated.find((x) => x.shot === shot)?.score ?? null;
+  const history = shots.get(shot)?.scores ?? [];
+  const box = (cls, label, head, text) => (head || text ? `<div class="lo__box ${cls}"><h3>${label}</h3>${head ? `<b>${esc(head)}</b>` : ''}${text ? `<p>${esc(text)}</p>` : ''}</div>` : '');
+  return `<section class="lo">
+    ${open}
+    <div class="lo__top">
+      <div>
+        <p class="pf-label">${open ? L.lastReport : L.last} · ${esc(day(r.publishedAt, lang))} · ${esc(r.ref)}</p>
+        <h2>${esc(r.kind !== 'match' && shot ? title(shot, lang) : KINDS[r.kind]?.name ?? '')}</h2>
+        ${r.headline ? `<p class="lo__head">${esc(r.headline)}</p>` : ''}
+      </div>
+      <div class="lo__score">${Number.isFinite(own) ? `${ring(own, r.kind === 'match' ? L.average : L.shotScore)}<span>${r.kind === 'match' ? L.average : L.shotScore}${r.kind !== 'match' ? delta(history, L) : ''}</span>` : `<div class="lo__ring is-empty" aria-hidden="true"><b>?</b></div><span>${L.noScore}</span>`}</div>
+    </div>
+    <div class="lo__grid">
+      ${box('is-bad', L.big, main?.title, main?.detail)}
+      ${box('is-fix', L.fix, '', main?.fix)}
+      ${box('', L.drill, main?.drillName, main?.drillHow)}
+      ${box('is-good', L.good, '', r.strengths)}
+    </div>
+    ${more.length ? `<p class="lo__more"><b>${L.also}:</b> ${more.map((i) => esc(i.title)).join(' · ')}</p>` : ''}
+    ${rated.length > 1 ? `<ul class="pf-chips">${rated.map((x) => `<li>${esc(title(x.shot, lang))} <b>${fmt(x.score)}/10</b></li>`).join('')}</ul>` : ''}
+    ${r.stats?.length ? `<h3 class="lo__h">${L.numbers}</h3><dl class="lo__stats">${r.stats.map((x) => `<div><dd>${esc(x.value)}</dd><dt>${esc(x.label)}</dt></div>`).join('')}</dl>` : ''}
+    <div class="lo__links"><a class="btn btn--lime" href="/report/${esc(r.token)}">${L.openReport} →</a>${r.pdfFileId ? `<a class="btn btn--ghost" href="https://drive.google.com/uc?export=download&id=${encodeURIComponent(r.pdfFileId)}">PDF ↓</a>` : ''}</div>
+  </section>`;
+}
+
+// ---------- rewards: a path of 20 videos, a gift at the end of every 5 ----------
+function loyalty(d, L) {
+  const l = d.loyalty;
+  if (!l) return '';
+  const base = Math.floor(l.count / 20) * 20, ready = l.ready[0];
+  const many = (pair, n, v = {}) => fill(pair[n === 1 ? 1 : 0], { n, ...v });
+  const cells = [...Array(20).keys()].map((i) => {
+    const n = base + i + 1, gift = rewardAt(n), done = n <= l.count;
+    if (!gift) return `<li class="ly__ball${done ? ' is-done' : n === l.count + 1 ? ' is-next' : ''}"><span>${n}</span></li>`;
+    const isReady = l.ready.some((x) => x.n === n), used = l.used.includes(n);
+    return `<li class="ly__gift${used ? ' is-used' : isReady ? ' is-ready' : ''}${gift === 100 ? ' is-free' : ''}"><small>${n}</small><b>${L.tag[gift]}</b>${used ? `<i>✓ ${L.done}</i>` : isReady ? `<i>${L.open}</i>` : ''}</li>`;
+  }).join('');
+  return `<section class="rp__sec ly${ready ? ' has-reward' : ''}" id="rewards">
+    <div class="ly__top">
+      <div><p class="pf-label">${L.loyal}</p>
+        <h2>${ready ? fill(L.nextIs, { what: L.what[ready.percent] }) : many(L.steps, l.next.left, { v: l.next.n, what: L.what[l.next.percent] })}</h2>
+        ${ready ? `<p>${fill(L[`now${ready.percent}`], ready)}</p>` : ''}
+        ${l.checking ? `<p class="ly__check">${fill(L.checking, { n: l.checking })}</p>` : ''}</div>
+      <p class="ly__count" aria-label="${esc(many(L.videos, l.count))}"><b>${l.count}</b><span>/ ${base + 20}</span></p>
+    </div>
+    <ol class="ly__path" aria-label="${esc(fill(L.path, { n: l.count }))}">${cells}</ol>
+    <a class="btn ${ready ? 'ly__use' : 'btn--lime'}" href="${sendUrl(d)}">${ready ? L.use : L.again} →</a>
+    <p class="note">${L.loyalRules}</p>
+  </section>`;
+}
+
+// ---------- my shots: open ones with Navid's score, the rest locked ----------
+function myShots(d, lang, L, shots) {
+  const isOpen = (id) => { const s = shots.get(id); return Boolean(s && (s.scores.length || s.seen)); };
+  const card = (id) => {
+    const s = shots.get(id), v = s.scores, [name, rest] = shotName(id, lang);
+    return `<article class="sc is-open">
+      <h3>${esc(name)}${rest ? ` <small>${esc(rest)}</small>` : ''}</h3>
+      ${v.length ? `<p class="sc__num"><b>${fmt(v.at(-1))}</b><small>/10</small>${delta(v, L)}</p>
+        ${v.length > 1 ? `<div class="sc__bars" aria-hidden="true">${v.slice(-8).map((n) => `<i style="height:${n * 10}%"></i>`).join('')}</div><p class="sc__note">${fill(L.from, { a: fmt(v[0]), b: fmt(v.at(-1)) })} · ${fill(L.rated, { n: v.length })}</p>`
+          : `<div class="pf-bar"><i style="width:${v[0] * 10}%"></i></div><p class="sc__note">${L.once}</p>`}` : `<p class="sc__none">${L.noScore}</p>`}
+      ${s.busy ? `<p class="sc__busy">${L.onIt}</p>` : isShot(id) ? `<a href="${sendUrl(d, id)}">${L.sendAgain} →</a>` : ''}
+    </article>`;
+  };
+  const locked = (id) => {
+    const [name, rest] = shotName(id, lang);
+    return shots.get(id)?.busy ? `<div class="sc is-busy"><h3>${esc(name)}</h3><p class="sc__busy">${L.onIt}</p></div>`
+      : `<a class="sc is-locked" href="${sendUrl(d, id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5" /><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" /></svg><h3>${esc(name)}${rest ? ` <small>${esc(rest)}</small>` : ''}</h3><span>${L.unlock}</span></a>`;
+  };
+  const all = SHOT_GROUPS.flatMap((a) => a.shots.map((s) => s.id));
+  const open = [...shots.keys()].filter(isOpen).sort((a, b) => shots.get(b).scores.length - shots.get(a).scores.length);
+  const n = all.filter(isOpen).length;
   return `<section class="rp__sec">
     <h2 class="rp__h">${L.my}</h2>
+    <p class="sc__total"><b>${fill(L.opened, { n, m: all.length })}</b><span class="pf-bar"><i style="width:${(n / all.length) * 100}%"></i></span></p>
     <p class="note">${L.myNote}</p>
-    <div class="pf-rates">${[...by].map(([id, v]) => raceRow(name(id), v[0], v.at(-1), v.length, L)).join('')}</div>
+    ${open.length ? `<div class="sc__open">${open.map(card).join('')}</div>` : ''}
+    ${SHOT_GROUPS.map((a, i) => {
+      const rest = a.shots.map((s) => s.id).filter((id) => !isOpen(id));
+      return rest.length ? `<details class="pf-fold sc__group"${i === 0 ? ' open' : ''}><summary>${esc((a[lang] ?? a.en).replace(/\s*\(.*/, ''))} <small>${a.shots.length - rest.length}/${a.shots.length}</small></summary><div class="sc__locked">${rest.map(locked).join('')}</div></details>` : '';
+    }).join('')}
   </section>`;
 }
 
@@ -112,7 +232,6 @@ function orders(d, lang, L) {
       <div><b>${esc(o.item)}</b><small>${esc(o.ref)} · ${esc(day(o.at, lang))}${o.amount ? ` · AED ${esc(o.amount)}` : ''}</small>${L.stateNote[o.state] ? `<small>${L.stateNote[o.state]}</small>` : ''}</div>
       ${o.reportToken ? `<a class="pill" href="/report/${esc(o.reportToken)}">${L.openReport}</a>` : o.pay ? `<a class="pill pill--lime" href="${esc(o.pay)}">${L.payNow}</a>` : ''}
     </li>`).join('')}</ul>
-    <a class="btn btn--lime" href="/upload">${L.again} →</a>
   </section>`;
 }
 
@@ -139,14 +258,7 @@ function render(d) {
       }).join('')}</div>
     </section>` : '';
 
-  // what was counted in the newest video that has numbers
-  const counted = d.reports.filter((r) => r.stats?.length).at(-1);
-  const stats = counted ? `
-    <section class="rp__sec">
-      <h2 class="rp__h">${L.stats}</h2>
-      <dl class="rp__stats">${counted.stats.map((x) => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>
-    </section>` : '';
-
+  const shots = shotState(d);
   const ext = d.external ?? [];
   const unitText = (m) => (m.unit === '%' ? '%' : m.unit ? ` ${m.unit}` : '');
   const timeline = !(d.reports.length + ext.length + (d.lessons ?? []).length) ? '' : `
@@ -201,8 +313,7 @@ function render(d) {
       </div>
       ${last ? gauge(last.average, first !== last ? first.average : null, L) : ''}
     </section>
-    ${d.reports.length ? '' : `<section class="pf-focus"><h2>${L.welcome}</h2><p>${L.welcomeText}</p></section>`}
-    ${pillars}${myShots(d, lang, L)}${stats}${timeline}${orders(d, lang, L)}
+    ${lastOrder(d, lang, L, shots)}${d.reports.length ? '' : `<section class="pf-focus"><h2>${L.welcome}</h2><p>${L.welcomeText}</p></section>`}${loyalty(d, L)}${myShots(d, lang, L, shots)}${pillars}${timeline}${orders(d, lang, L)}
     <p class="pf-rule">${L.rule}</p>`;
 }
 

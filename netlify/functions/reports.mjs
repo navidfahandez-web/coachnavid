@@ -16,6 +16,8 @@ import { SITE_URL } from '../lib/google.mjs';
 import { ensurePlayer as savePlayer, externalKey, linkEmail, owns, playerKey, playerTokenKey } from '../lib/players.mjs';
 import { AREAS, KINDS, MAX_MAIL_VIDEO, SHOTS, areaScore, kindForPlan, maxItems } from '../../shared/report.js';
 import { hasMachine, machineOf } from '../../shared/machine.js';
+import { loyaltyState } from '../../shared/loyalty.js';
+import { LOYALTY } from '../../assets/js/config.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
 import { reportMessage } from '../lib/deliver.mjs';
 import { canAnalyze, NO_KEY } from '../lib/claude.mjs';
@@ -210,16 +212,17 @@ export default async (req, context) => {
     return json({
       firstName: player.firstName, lastName: player.lastName,
       dominantEye: mine.find((u) => u.dominantEye)?.dominantEye ?? '', model: mine.find((u) => u.model)?.model ?? '', plan: mine[0]?.plan ?? '', lang: mine[0]?.site ?? '',
+      loyalty: LOYALTY.active ? loyaltyState(mine, uploads.filter((u) => !u.inhouse)) : null,
       orders: mine.map((u) => ({
         ref: u.ref, item: u.itemName || u.planName, amount: u.amount ?? null, at: u.uploadedAt ?? u.createdAt, state: orderState(u),
-        reportToken: u.reportToken ?? null,
+        reportToken: u.reportToken ?? null, shot: u.shot ?? '',
         pay: orderState(u) === 'pay' && u.uploadId && Date.now() - Date.parse(u.createdAt) < 14 * 864e5 ? `/upload?order=${u.uploadId}` : null,
       })),
       reports: reports.map((r) => ({
         token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
         scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? scoreAverage(r.scores) : null,
         fixes: r.items.filter((i) => i.title).map((i) => i.title), fixText: r.items.find((i) => i.title)?.fix ?? '',
-        shotRatings: r.shotRatings ?? [], stats: r.stats ?? [], items: r.items.filter((i) => i.title).map(({ shot, title, fix, drillName, drillHow }) => ({ shot: shot ?? '', title, fix, drillName, drillHow })), pdfFileId: r.pdfFileId ?? null,
+        strengths: r.strengths ?? '', shotRatings: r.shotRatings ?? [], stats: r.stats ?? [], items: r.items.filter((i) => i.title).map(({ shot, title, detail, fix, drillName, drillHow }) => ({ shot: shot ?? '', title, detail: detail ?? '', fix, drillName, drillHow })), pdfFileId: r.pdfFileId ?? null,
       })),
       external: await readJSON(externalKey(pointer.phone), []),
       lessons: (await readJSON(`lessons/${pointer.phone}`, [])).filter((l) => l.status === 'ready')
@@ -261,7 +264,7 @@ export default async (req, context) => {
     if (r.shots === undefined) r = await updateJSON(reportKey(ref), (x) => { x.shots = u.shots ?? 1; return { ...x }; }, {}); // reports from before the packs
     const files = await listFolder(u.folderId).then((x) => x.files ?? []).catch(() => []);
     const external = (await readJSON(externalKey(digits(u.phone)), [])).slice(-3).reverse();
-    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, email: u.email ?? '', dominantEye: u.dominantEye, machine: u.machine ?? '', followOf: u.followOf ?? '', model: u.model, language: u.language ? languageName(u.language) : '' }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
+    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, email: u.email ?? '', dominantEye: u.dominantEye, machine: u.machine ?? '', followOf: u.followOf ?? '', shot: u.shot ?? '', model: u.model, language: u.language ? languageName(u.language) : '' }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
   }
 
   if (!r) return json({ error: 'Open the report first.' }, 400);

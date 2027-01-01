@@ -323,6 +323,7 @@ function render(data) {
     u.model && u.model !== 'navid' && `🎯 Compare with: ${u.model[0].toUpperCase()}${u.model.slice(1)}`,
     u.language && `🗣 Analysis in: ${u.language}`,
     u.dominantEye && `👁 Dominant eye: ${u.dominantEye === 'unclear' ? 'not clear' : u.dominantEye}`,
+    u.shot && `🎾 Shot: ${SHOTS.find((s) => s.id === u.shot)?.en ?? u.shot}`,
     u.machine && u.machine !== 'no' && `🤖 Ball machine: ${MACHINES[u.machine]}`,
     u.followOf && `🔁 The same shot again: compare with ${u.followOf}`,
   ].filter(Boolean);

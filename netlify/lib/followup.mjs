@@ -1,4 +1,6 @@
-// "How is the shot going?": who gets the one email two weeks after the first analysis. No server imports, so it can be tested.
+import { TEST_ORDERS } from '../../shared/loyalty.js';
+
+// "How is the shot going?": who gets the one email two weeks after the first analysis. 
 const DAY = 864e5;
 const digits = (p) => String(p ?? '').replace(/\D/g, '');
 const mail = (e) => String(e ?? '').trim().toLowerCase();
@@ -11,6 +13,6 @@ const same = (a, b) => digits(a.phone) === digits(b.phone) || (mail(a.email) && 
 // of customers who have ordered only this once.
 export const dueFollowups = (list, now, days) => list.filter((u) => {
   const age = (now - Date.parse(u.sharedAt ?? '')) / DAY;
-  return real(u) && u.plan === 'quick' && u.payment === 'paid' && u.email && u.reportToken && !u.again && age >= days && age < days + 14 &&
+  return real(u) && !TEST_ORDERS.includes(u.ref) && u.plan === 'quick' && u.payment === 'paid' && u.email && u.reportToken && !u.again && age >= days && age < days + 14 &&
     !list.some((x) => x !== u && real(x) && same(x, u));
 });
