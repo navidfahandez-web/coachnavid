@@ -2,6 +2,7 @@
 import { request } from './api.js';
 import { uploadFile } from './drive-upload.js';
 import { AREAS, KINDS, MAX_MAIL_VIDEO, SAFE_MAIL_VIDEO, areaScore, maxItems, SHOTS } from '../../shared/report.js';
+import { MACHINES, MACHINE_DRILLS, hasMachine, machineOf } from '../../shared/machine.js';
 import { ALL_DRILLS, MISTAKES, drillsFor, findDrill } from '../../shared/drills.js';
 import { LANGUAGES } from '../../shared/languages.js';
 
@@ -96,6 +97,7 @@ function renderKind() {
         <label class="field">Drill name <input data-k="drillName" value="${esc(it.drillName)}" /></label>
       </div>
       <label class="field">How to do the drill <textarea data-k="drillHow" rows="2">${esc(it.drillHow)}</textarea></label>
+      <label class="field">Ball machine version <select data-k="machine"><option value="">None: this drill needs a partner</option>${MACHINE_DRILLS.map((n) => `<option value="${esc(n)}" ${n === machineOf(it) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <p><button type="button" class="pill" data-compare-pro="${i}" title="Opens this moment next to a pro's shot, both in slow motion">🎾 Compare with a pro ↗</button></p>
     </fieldset>`).join('');
   renderRatings();
@@ -321,6 +323,8 @@ function render(data) {
     u.model && u.model !== 'navid' && `🎯 Compare with: ${u.model[0].toUpperCase()}${u.model.slice(1)}`,
     u.language && `🗣 Analysis in: ${u.language}`,
     u.dominantEye && `👁 Dominant eye: ${u.dominantEye === 'unclear' ? 'not clear' : u.dominantEye}`,
+    u.machine && u.machine !== 'no' && `🤖 Ball machine: ${MACHINES[u.machine]}`,
+    u.followOf && `🔁 The same shot again: compare with ${u.followOf}`,
   ].filter(Boolean);
   $('[data-student-notes]').hidden = !about.length;
   $('[data-student-notes]').textContent = about.join(' · ');
@@ -397,7 +401,7 @@ form().addEventListener('change', (e) => {
   if (e.target.matches('[data-drill]')) {
     const d = findDrill(e.target.value);
     const box = e.target.closest('[data-item]');
-    if (d) { box.querySelector('[data-k=drillName]').value = d.name; box.querySelector('[data-k=drillHow]').value = d.how; }
+    if (d) { box.querySelector('[data-k=drillName]').value = d.name; box.querySelector('[data-k=drillHow]').value = d.how; box.querySelector('[data-k=machine]').value = hasMachine(d.name) ? d.name : ''; }
   }
 });
 form().addEventListener('click', (e) => {
@@ -407,7 +411,7 @@ form().addEventListener('click', (e) => {
   const set = (k, v) => { box.querySelector(`[data-k=${k}]`).value = v; };
   const [mistake, cue, drill] = MISTAKES[box.querySelector('[data-k=shot]').value][Number(b.dataset.mistake)];
   if (box.querySelector('[data-k=fix]').value.trim() && !confirm('This replaces the error, the fix and the drill of this box. Continue?')) return;
-  set('title', mistake); set('fix', cue); set('drillName', drill); set('drillHow', findDrill(drill)?.how ?? '');
+  set('title', mistake); set('fix', cue); set('drillName', drill); set('drillHow', findDrill(drill)?.how ?? ''); set('machine', hasMachine(drill) ? drill : '');
   box.querySelector('[data-drill]').value = drill;
   dirty = true;
   $('[data-saved]').textContent = 'Unsaved changes';

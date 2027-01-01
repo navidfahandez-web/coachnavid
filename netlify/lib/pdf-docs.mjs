@@ -2,6 +2,7 @@
 // Pure functions (no server imports) so they can be previewed in a browser.
 import { AREAS, KINDS, SHOTS, statRows } from '../../shared/report.js';
 import { isLanguage, reportLabels } from '../../shared/languages.js';
+import { machineOf, machinePlan, machineWords } from '../../shared/machine.js';
 import { block, doc, esc, longDate } from './pdf-design.mjs';
 
 const T = {
@@ -87,6 +88,14 @@ export function lessonDoc(lesson, player) {
   });
 }
 
+// Ball machine settings under a drill, for players who told us they have one
+function machineBlock(r, i) {
+  const m = r.machine && r.machine !== 'no' && machinePlan(machineOf(i), r.lang);
+  if (!m) return '';
+  const w = machineWords(r.lang);
+  return block.label(w.title) + block.text(w.place) + block.list(m.balls.map((b) => ({ html: `<b>${esc(b.name)}</b>: ${esc(b.land)}<br>${esc(b.settings)}` }))) + block.text([m.plan, w.check, r.machine === 'tenniix' ? w.tenniix : '', w.safe].filter(Boolean).join(' '));
+}
+
 export function reportDoc(r, history = []) {
   const t = tr(r.lang);
   const kind = KINDS[r.kind];
@@ -129,7 +138,8 @@ export function reportDoc(r, history = []) {
         pills: i.time ? [`${t.watch} ${i.time}`] : [],
         body: (i.detail ? block.label(t.whatHappens) + block.text(i.detail) : '')
           + block.key(t.theFix, i.fix)
-          + (i.drillName || i.drillHow ? block.label(t.drill) + block.cards([{ title: i.drillName, text: i.drillHow }]) : ''),
+          + (i.drillName || i.drillHow ? block.label(t.drill) + block.cards([{ title: i.drillName, text: i.drillHow }]) : '')
+          + machineBlock(r, i),
       })),
       r.weeks?.some((w) => w.focus || w.plan) ? {
         title: t.plan, sub: t.planSub,

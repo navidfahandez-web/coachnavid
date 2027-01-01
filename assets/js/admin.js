@@ -1,6 +1,7 @@
 // Private bookings dashboard: coachnavid.com/admin
 import { demoAdmin, demoAllowed, request } from './api.js';
 import { addDays, toHHMM, toMin } from '../../shared/rules.js';
+import { MACHINES } from '../../shared/machine.js';
 import { WEEKLY_HOURS, hoursOn } from '../../shared/schedule.js';
 
 const $ = (s) => document.querySelector(s);
@@ -373,6 +374,9 @@ async function loadDrive() {
           ${u.modelName ? `<span class="bk__notes">🎯 Compare with: ${esc(u.modelName)}</span>` : ''}
           ${u.languageName ? `<span class="bk__notes">🗣 Analysis in: ${esc(u.languageName)}</span>` : ''}
           ${u.dominantEye ? `<span class="bk__notes">👁 Dominant eye: ${u.dominantEye === 'unclear' ? 'not clear' : esc(u.dominantEye)}</span>` : ''}
+          ${u.machine && u.machine !== 'no' ? `<span class="bk__notes">🤖 Ball machine: ${esc(MACHINES[u.machine])}</span>` : ''}
+          ${u.followOf ? `<span class="bk__notes">🔁 The same shot again, 25% off. First order: ${esc(u.followOf)}</span>` : ''}
+          ${u.again?.status === 'sent' ? `<span class="bk__notes">📨 Two-week email sent ${esc(ago(u.again.at))}${u.again.usedBy ? `, ordered again: ${esc(u.again.usedBy)}` : ''}</span>` : ''}
           ${u.notes ? `<span class="bk__notes">📝 ${esc(u.notes)}</span>` : ''}
           <small>${u.status === 'uploaded' ? `${u.fileCount} file${u.fileCount > 1 ? 's' : ''} · ${gbs(u.totalBytes)}` : 'upload not finished'} · Payment: ${esc(u.payment ? { new: 'not yet', waiting: '⏳ not paid yet', claimed: '⚠️ says paid, check Ziina', later: '⚠️ send the payment details', paid: `✅ paid${u.paidBy ? ' (checked by you)' : ''}` }[u.payment] + ` · AED ${u.amount}` : u.paymentRef || 'not given')} · ${esc(ago(u.createdAt))}</small>
         </div>

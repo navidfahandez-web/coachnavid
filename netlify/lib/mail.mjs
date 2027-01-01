@@ -4,6 +4,7 @@ import { gmailSend, gmailSendBig } from './google.mjs';
 import { button, details, lead, link, mailWords, orderSteps, page, para } from './mail-html.mjs';
 import { reportLabels } from '../../shared/languages.js';
 import { coachWords } from '../../shared/coach-message.js';
+import { SHOTS } from '../../shared/report.js';
 
 const COACH_EMAIL = 'navid@thepadelbeast.com';
 const HELP = '+971 56 167 7227';
@@ -138,3 +139,46 @@ export function reportMail({ subject, text, lang, url, profile = '', rows = [], 
   return { subject, text: plain, html };
 }
 export const mailReport = (u, message, file) => send({ to: u.email, ...reportMail({ ...message, video: Boolean(file) }), replyTo: COACH_EMAIL, file });
+
+// Two weeks after the first analysis: how is the shot going, and the same shot again for less.
+const AGAIN_WORDS = {
+  en: {
+    subject: 'How is your shot going?', hi: 'Hi {name},',
+    ask: 'Two weeks ago I sent you your video analysis. How is the shot going? Reply to this email and tell me. I read every answer.',
+    shot: 'Your shot', fixes: 'What we worked on',
+    offer: ['Would you like me to look at the same shot again? Film it, send it to me and we see what has changed since your first report.', 'Would you like me to look at the same {n} shots again? Film them, send them to me and we see what has changed since your first report.'],
+    price: '{percent}% off for your progress check: AED {price} instead of AED {full}.', cta: 'Send my shot again',
+    once: 'The discount works once, with this link. This is the only reminder I send you about it.',
+  },
+  es: {
+    subject: '¿Cómo va tu golpe?', hi: 'Hola, {name}:',
+    ask: 'Hace dos semanas te envié tu análisis de video. ¿Cómo va el golpe? Responde a este email y cuéntame. Leo todas las respuestas.',
+    shot: 'Tu golpe', fixes: 'Lo que trabajamos',
+    offer: ['¿Quieres que vuelva a mirar el mismo golpe? Grábalo, envíamelo y vemos qué ha cambiado desde tu primer informe.', '¿Quieres que vuelva a mirar los mismos {n} golpes? Grábalos, envíamelos y vemos qué ha cambiado desde tu primer informe.'],
+    price: '{percent}% de descuento para ver tu progreso: AED {price} en lugar de AED {full}.', cta: 'Enviar mi golpe otra vez',
+    once: 'El descuento vale una vez, con este enlace. Es el único recordatorio que te envío.',
+  },
+  lt: {
+    subject: 'Kaip sekasi jūsų smūgis?', hi: 'Sveiki, {name},',
+    ask: 'Prieš dvi savaites atsiunčiau jūsų video analizę. Kaip sekasi smūgis? Atsakykite į šį laišką ir papasakokite. Perskaitau kiekvieną atsakymą.',
+    shot: 'Jūsų smūgis', fixes: 'Ką taisėme',
+    offer: ['Norite, kad dar kartą peržiūrėčiau tą patį smūgį? Nufilmuokite, atsiųskite, ir pamatysime, kas pasikeitė nuo pirmosios ataskaitos.', 'Norite, kad dar kartą peržiūrėčiau tuos pačius smūgius ({n})? Nufilmuokite, atsiųskite, ir pamatysime, kas pasikeitė nuo pirmosios ataskaitos.'],
+    price: '{percent} % nuolaida pažangai patikrinti: AED {price} vietoj AED {full}.', cta: 'Siųsti smūgį dar kartą',
+    once: 'Nuolaida galioja vieną kartą, su šia nuoroda. Tai vienintelis priminimas, kurį siunčiu.',
+  },
+};
+export function followupMail(u, { url, deal, percent, report }) {
+  const lang = AGAIN_WORDS[u.language] ? u.language : AGAIN_WORDS[u.site] ? u.site : 'en';
+  const w = AGAIN_WORDS[lang], n = u.shots ?? 1;
+  const items = (report?.items ?? []).filter((i) => i.title);
+  const shots = [...new Set(items.map((i) => i.shot).filter(Boolean))].map((id) => SHOTS.find((s) => s.id === id)).filter(Boolean).map((s) => s[lang] ?? s.en);
+  const rows = [...(shots.length ? [[w.shot, shots.join(', ')]] : []), ...(report?.lang === lang && items.length ? [[w.fixes, items.slice(0, 3).map((i) => i.title).join(' · ')]] : [])];
+  const hi = w.hi.replace('{name}', plainName(u.firstName));
+  const offer = w.offer[n > 1 ? 1 : 0].replace('{n}', n);
+  const price = w.price.replace('{percent}', percent).replace('{price}', deal.price).replace('{full}', deal.full);
+  const help = (WORDS[lang] ?? WORDS.en).help.replace('{phone}', HELP);
+  const text = [hi, '', w.ask, '', ...rows.map(([k, v]) => `${k}: ${v}`), ...(rows.length ? [''] : []), offer, price, '', `${w.cta}: ${url}`, '', w.once, '', help, '', 'Coach Navid', 'https://coachnavid.com'].join('\n');
+  const html = page({ lang, title: w.subject, preview: w.ask, help, body: [para(hi), para(w.ask), ...(rows.length ? [details(rows)] : []), para(offer), lead(price), button(w.cta, url), para(w.once)].join('') });
+  return { subject: `Coach Navid · ${w.subject}`, text, html };
+}
+export const mailFollowup = (u, offer) => send({ to: u.email, ...followupMail(u, offer), replyTo: COACH_EMAIL });

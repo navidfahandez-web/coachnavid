@@ -44,6 +44,7 @@
     </ol>
 
     <form class="panel form upload__form" data-upload-form novalidate>
+      <p class="field--full upload__again" data-again hidden role="status"></p>
       <label class="field">
         <span data-i18n="form.first">First name</span><input name="firstName" autocomplete="given-name" required />
       </label>
@@ -104,6 +105,15 @@
           <option value="augsburger" data-i18n="up.model.augsburger">Leo Augsburger · right-handed</option>
         </select>
         <small data-i18n="up.model.hint"></small>
+      </label>
+      <label class="field field--full">
+        <span data-i18n="up.machine">Do you have a ball machine?</span>
+        <select name="machine">
+          <option value="no" data-i18n="up.machine.no">No</option>
+          <option value="tenniix" data-i18n="up.machine.tenniix">Yes, a Tenniix</option>
+          <option value="other" data-i18n="up.machine.other">Yes, another one</option>
+        </select>
+        <small data-i18n="up.machine.hint"></small>
       </label>
       <label class="field field--full">
         <span data-i18n="up.language">Language of my analysis</span>

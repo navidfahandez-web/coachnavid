@@ -73,6 +73,12 @@ a.rp__time:hover { background: var(--accent); color: #fff; }
 .rp__fix, .rp__drill { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm); }
 .rp__fix { background: rgba(255, 91, 31, .1); }
 .rp__drill { background: rgba(255, 255, 255, .04); }
+.rp__how { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 18px; color: var(--ink); }
+.rp__machine { border: 1px solid var(--line-soft); }
+.rp__machine[hidden] { display: none; }
+.rp__machine ol { margin: 8px 0 12px; padding-inline-start: 20px; }
+.rp__machine li { margin: 8px 0; }
+.rp__machine li strong { color: var(--ink); }
 .rp__fix b, .rp__drill b { display: block; margin-bottom: 4px; color: var(--ink); }
 .rp__fix p:last-child, .rp__drill p:last-child { margin: 0; }
 

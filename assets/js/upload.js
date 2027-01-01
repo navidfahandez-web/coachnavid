@@ -31,6 +31,17 @@ function setBusy(on) {
 
 $('[name=files]').addEventListener('change', renderFiles);
 
+// The private link from the two-week email (?again=…): the same shot again for less
+let again = new URLSearchParams(location.search).get('again') ?? '';
+let offer = null, againGone = false;
+async function loadOffer() {
+  if (!again) return;
+  try {
+    offer = await api('/api/uploads/offer', { again });
+    for (const k of ['dominantEye', 'model', 'language', 'machine']) if (offer[k]) $(`[name=${k}]`).value = offer[k];
+  } catch (err) { if (err.code === 'again') againGone = true; else throw err; }
+}
+
 // Shot Improvement = one shot, one video, up to 5 minutes
 const QUICK_SECONDS = 5 * 60 + 15; // a little room for phones that round up
 const isQuick = () => $('[name=plan]').value === 'quick';
@@ -42,7 +53,16 @@ function showLimits() {
   $('[data-shots]').hidden = !isQuick();
   $('[name=shots]').disabled = !isQuick();
   const { price, packs } = currentPlan('quick');
+  if (offer) { // the same shot again: fixed plan, fixed number of shots, lower price
+    $('[name=plan]').value = 'quick';
+    $('[name=shots]').value = String(offer.shots);
+  }
+  for (const s of ['plan', 'shots']) for (const o of $(`[name=${s}]`).options) o.disabled = Boolean(offer) && !o.selected;
   for (const o of $('[name=shots]').options) o.textContent = `${t(`va.pack.${o.value}`)} · AED ${packs?.[o.value]?.price ?? price}`;
+  if (offer) $('[name=shots]').selectedOptions[0].textContent = `${t(`va.pack.${offer.shots}`)} · AED ${offer.price}`;
+  const note = $('[data-again]');
+  note.hidden = !again;
+  note.textContent = !again ? '' : offer ? t('up.again', offer) : againGone ? t('up.again.gone') : '';
 }
 // Length in seconds, or null when this browser can't read the video (then we let it through)
 function videoLength(file) {
@@ -95,6 +115,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
     const { uploadId } = await api('/api/uploads/start', {
       firstName: f.firstName, lastName: f.lastName, phone: f.phone, email: f.email, plan: f.plan,
       shots: shots(), site: getLang(), dominantEye: f.dominantEye, model: f.model, language: f.language, notes: f.notes, company: f.company,
+      machine: f.machine, ...(offer ? { again } : {}),
       consentAI: Boolean(f.consentAI), consentPromo: Boolean(f.consentPromo),
     });
     for (const file of files) {
@@ -109,7 +130,7 @@ $('[data-upload-form]').addEventListener('submit', async (e) => {
     scrollTo({ top: 0, behavior: 'smooth' });
   } catch (error) {
     removeEventListener('beforeunload', guard);
-    const key = { name: 'up.err.name', phone: 'up.err.phone', email: 'up.err.email', plan: 'up.err.plan', size: 'up.err.size', type: 'up.err.type', drive: 'up.err.drive' }[error.code];
+    const key = { name: 'up.err.name', phone: 'up.err.phone', email: 'up.err.email', plan: 'up.err.plan', size: 'up.err.size', type: 'up.err.type', drive: 'up.err.drive', again: 'up.again.gone' }[error.code];
     err.textContent = key ? t(key) : `${t('up.err.generic')} (${error.message})`;
     err.hidden = false;
     setBusy(false);
@@ -241,4 +262,5 @@ if (plan && $(`[name=plan] option[value="${CSS.escape(plan)}"]`)) $('[name=plan]
 const wanted = new URLSearchParams(location.search).get('shots');
 if (['1', '2', '3'].includes(wanted)) $('[name=shots]').value = wanted;
 render();
-resumeOrder();
+if (again) loadOffer().catch(() => { againGone = true; }).finally(showLimits);
+else resumeOrder();

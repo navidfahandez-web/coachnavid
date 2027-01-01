@@ -15,6 +15,7 @@ import { listFolder, startResumableUpload } from '../lib/google.mjs';
 import { SITE_URL } from '../lib/google.mjs';
 import { ensurePlayer as savePlayer, externalKey, linkEmail, owns, playerKey, playerTokenKey } from '../lib/players.mjs';
 import { AREAS, KINDS, MAX_MAIL_VIDEO, SHOTS, areaScore, kindForPlan, maxItems } from '../../shared/report.js';
+import { hasMachine, machineOf } from '../../shared/machine.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
 import { reportMessage } from '../lib/deliver.mjs';
 import { canAnalyze, NO_KEY } from '../lib/claude.mjs';
@@ -73,7 +74,7 @@ function blankReport(u) {
     ref: u.ref, token: randomBytes(16).toString('hex'), kind, plan: u.plan, shots: u.shots ?? 1,
     lang: isLanguage(u.language) ? u.language : digits(u.phone).startsWith('370') ? 'lt' : 'en', status: 'draft',
     student: { firstName: u.firstName, lastName: u.lastName, phone: u.phone },
-    folderId: u.folderId, studentNotes: u.notes ?? '',
+    machine: u.machine ?? 'no', folderId: u.folderId, studentNotes: u.notes ?? '',
     headline: '', summary: '', strengths: '', closing: '',
     items: [], shotRatings: [], stats: [], scores: {}, weeks: [], videoFileId: null, mediaFileId: null,
     createdAt: new Date().toISOString(), updatedAt: null, publishedAt: null,
@@ -98,7 +99,7 @@ function sanitize(r, given) {
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, limit).map((i) => ({
     shot: shotId(i?.shot), videoFileId: fileId(i?.videoFileId),
     time: line(i?.time, 12), confirmed: i?.confirmed === true || i?.confirmed === 'true', clipStart: line(i?.clipStart, 12), clipLen: Number(i?.clipLen) > 0 ? Math.min(8, Number(i.clipLen)) : null, title: line(i?.title), detail: str(i?.detail, 600),
-    fix: str(i?.fix, 600), drillName: line(i?.drillName, 80), drillHow: str(i?.drillHow, 600),
+    fix: str(i?.fix, 600), drillName: line(i?.drillName, 80), drillHow: str(i?.drillHow, 600), machine: hasMachine(machineOf(i)) ? machineOf(i) : '',
   }));
   const scores = {};
   if (spec.scores) {
@@ -260,7 +261,7 @@ export default async (req, context) => {
     if (r.shots === undefined) r = await updateJSON(reportKey(ref), (x) => { x.shots = u.shots ?? 1; return { ...x }; }, {}); // reports from before the packs
     const files = await listFolder(u.folderId).then((x) => x.files ?? []).catch(() => []);
     const external = (await readJSON(externalKey(digits(u.phone)), [])).slice(-3).reverse();
-    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, email: u.email ?? '', dominantEye: u.dominantEye, model: u.model, language: u.language ? languageName(u.language) : '' }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
+    return json({ report: r, upload: { ref: u.ref, planName: u.planName, notes: u.notes, phone: u.phone, email: u.email ?? '', dominantEye: u.dominantEye, machine: u.machine ?? '', followOf: u.followOf ?? '', model: u.model, language: u.language ? languageName(u.language) : '' }, files, external, url: reportUrl(r.token), aiAvailable: canAnalyze() });
   }
 
   if (!r) return json({ error: 'Open the report first.' }, 400);

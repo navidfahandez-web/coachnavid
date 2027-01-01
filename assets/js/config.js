@@ -31,6 +31,18 @@ export const LAUNCH_OFFER = {
   },
 };
 
+// "The same shot again": two weeks after the first Shot Improvement analysis the customer gets one email
+// (followup-daily.mjs) with a private link for this discount. Same number of shots as the first order.
+// links: one Ziina link per amount. An empty one: the payment page is made with the Ziina key when that is set,
+// else the order says that Navid sends the payment details.
+export const AGAIN = { active: true, percent: 25, days: 14, links: { 74: '', 134: '', 186: '' } };
+export function againDeal(shots) {
+  const plan = currentPlan('quick');
+  const full = plan.packs?.[shots]?.price ?? plan.price;
+  const price = Math.floor(full * (1 - AGAIN.percent / 100));
+  return { price, full, link: AGAIN.links[price] ?? '' };
+}
+
 // What can be bought today, by plan:
 //   'open'     normal order
 //   'preorder' can be ordered now, the analysis starts when it opens

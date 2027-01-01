@@ -1,6 +1,7 @@
 // Video analysis uploads into Navid's Google Drive — one folder per upload.
 // The customer fills in the form and uploads first, and pays last.
 //   POST /api/uploads/start    { firstName, lastName, phone, email, plan, shots, dominantEye, model, language, site, notes } → { uploadId, ref }
+//   POST /api/uploads/offer    { again } → the price of "the same shot again" (the private link from the two-week email)
 //   POST /api/uploads/session  { uploadId, name, size, type } → { url } (browser uploads straight to Google)
 //   POST /api/uploads/done     { uploadId } → the video is in: { ref, amount, payment, pay } (pay = where to pay)
 //   POST /api/uploads/order    { uploadId } → the same, after asking Ziina if it was paid
@@ -21,7 +22,8 @@ import { EMAIL } from '../lib/deliver.mjs';
 import { mailCoach, mailCustomer } from '../lib/mail.mjs';
 import { linkEmail } from '../lib/players.mjs';
 import { createPayment, paymentState, ziinaOn } from '../lib/ziina.mjs';
-import { currentPlan } from '../../assets/js/config.js';
+import { AGAIN, againDeal, currentPlan } from '../../assets/js/config.js';
+import { MACHINES } from '../../shared/machine.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
 
 const KEY = 'uploads/list';
@@ -46,6 +48,7 @@ async function newUpload(b, who, deal) {
     dominantEye: Object.hasOwn(EYES, b.dominantEye) ? b.dominantEye : '',
     model: Object.hasOwn(MODELS, b.model) ? b.model : 'navid',
     language: isLanguage(b.language) ? b.language : 'en',
+    machine: Object.hasOwn(MACHINES, b.machine) ? b.machine : 'no',
     notes: clean(b.notes, 400),
     consentAI: true, consentPromo: b.consentPromo === true, consentAt: new Date().toISOString(),
     files: [], status: 'started', createdAt: new Date().toISOString(),
@@ -53,6 +56,9 @@ async function newUpload(b, who, deal) {
   await updateJSON(KEY, (list) => { list.push(u); }, []);
   return u;
 }
+// The first order behind a "same shot again" link, while its discount was not used yet
+const findAgain = async (code) => (AGAIN.active && /^[a-f0-9]{32}$/.test(String(code ?? '')) && (await readJSON(KEY, [])).find((u) => u.again?.code === code && !u.again.usedBy)) || null;
+const canPay = (u) => Boolean(u.payLink) || Boolean(u.followOf && ziinaOn()); // the discount prices may have no fixed link
 const findUpload = async (uploadId) => (await readJSON(KEY, [])).find((u) => u.uploadId === uploadId);
 
 // ---------- payment ----------
@@ -73,6 +79,8 @@ function orderText(u) {
     `Compare with: ${MODELS[u.model] ?? MODELS.navid}`,
     `Language of the analysis: ${languageName(u.language)}`,
     `Files: ${u.fileCount} · ${gb(u.totalBytes)}`,
+    ...(u.followOf ? [`🔁 The same shot again (${AGAIN.percent}% off): compare with the first report, ${u.followOf}`] : []),
+    ...(u.machine && u.machine !== 'no' ? [`🤖 Ball machine: ${MACHINES[u.machine]}`] : []),
     ...(u.notes ? [`📝 ${u.notes}`] : []),
     u.consentPromo ? '📣 OK to use in posts (made unrecognisable)' : '🔒 Not for posts',
     '',
@@ -121,7 +129,7 @@ async function setPayment(id, payment, byNavid = false) {
 
 // Where the customer pays: a payment made for this order, or the fixed link from config.js.
 async function payUrl(u) {
-  if (!u.payLink) return '';
+  if (!canPay(u)) return '';
   if (!ziinaOn()) return u.payLink;
   try {
     const p = await createPayment({ amount: u.amount, message: `${u.itemName} · ${u.ref}`, back: `${SITE_URL}/upload?order=${u.uploadId}` });
@@ -129,6 +137,7 @@ async function payUrl(u) {
     return p.url;
   } catch (err) {
     console.error(`${u.ref}: ${err.message}`);
+    if (!u.payLink) await setPayment(u.id, 'later'); // nothing else to pay with: Navid sends the payment details
     await logActivity({ kind: 'failed', text: `Order ${u.ref}: Ziina payment page not made, the fixed link is used — ${err.message}` });
     return u.payLink;
   }
@@ -145,8 +154,9 @@ async function checkPayment(u) {
 
 // What the page shows the customer
 async function orderView(uploadId) {
-  const u = await findUpload(uploadId);
+  let u = await findUpload(uploadId);
   const pay = u.payment === 'waiting' ? await payUrl(u) : '';
+  if (!pay && u.payment === 'waiting') u = await findUpload(uploadId);
   return { ref: u.ref, plan: u.plan, item: u.itemName, amount: u.amount, payment: u.payment, pay, checked: Boolean(pay) && pay !== u.payLink };
 }
 
@@ -206,6 +216,14 @@ export default async (req) => {
     return json({ ok: true });
   }
 
+  // ---------- student: what "the same shot again" costs, and their choices from the first order (no names, no contact details) ----------
+  if (pathname.endsWith('/offer')) {
+    const first = await findAgain(b.again);
+    if (!first) return json({ error: 'This discount was already used or is no longer valid.', code: 'again' }, 404);
+    const { price, full } = againDeal(first.shots ?? 1);
+    return json({ shots: first.shots ?? 1, price, full, percent: AGAIN.percent, dominantEye: first.dominantEye ?? '', model: first.model ?? '', language: first.language ?? '', machine: first.machine ?? '' });
+  }
+
   // ---------- student: start ----------
   if (pathname.endsWith('/start')) {
     if (b.company) return json({ error: 'Invalid request' }, 400); // honeypot
@@ -218,12 +236,16 @@ export default async (req) => {
     if (!Object.hasOwn(PLANS, b.plan)) return json({ error: 'Please choose your analysis.', code: 'plan' }, 400);
     if (b.consentAI !== true) return json({ error: 'Please agree to the AI first draft (see the Privacy Policy) to upload.', code: 'consent' }, 400);
     // The price comes from our own list, never from the browser
+    const first = b.again ? await findAgain(b.again) : null;
+    if (b.again && !first) return json({ error: 'This discount was already used or is no longer valid.', code: 'again' }, 400);
+    if (first) b.plan = 'quick';
     const plan = currentPlan(b.plan);
-    const shots = b.plan === 'quick' && plan.packs?.[b.shots] ? Number(b.shots) : 1;
-    const deal = shots > 1 ? plan.packs[shots] : plan;
+    const shots = first ? first.shots ?? 1 : b.plan === 'quick' && plan.packs?.[b.shots] ? Number(b.shots) : 1;
+    const deal = first ? againDeal(shots) : shots > 1 ? plan.packs[shots] : plan;
     try {
       const u = await newUpload(b, { firstName, lastName, phone, email }, {
-        shots, itemName: `${PLANS[b.plan]}${shots > 1 ? ` (${shots} shots)` : ''}`, amount: deal.price, payLink: deal.link,
+        shots, itemName: `${PLANS[b.plan]}${shots > 1 ? ` (${shots} shots)` : ''}${first ? ', progress check' : ''}`, amount: deal.price, payLink: deal.link,
+        ...(first ? { followOf: first.ref } : {}),
         payment: 'new', site: ['en', 'es', 'lt'].includes(b.site) ? b.site : 'en',
       });
       return json({ uploadId: u.uploadId, ref: u.ref });
@@ -260,11 +282,13 @@ export default async (req) => {
       const fresh = await updateJSON(KEY, (list) => {
         const x = list.find((y) => y.id === u.id);
         if (x.status !== 'started') return null;
+        const first = x.followOf && list.find((y) => y.ref === x.followOf);
+        if (first?.again) first.again.usedBy ??= x.ref; // the discount works once
         Object.assign(x, { status: 'uploaded', ...(x.inhouse ? {} : { payment: 'waiting' }), uploadedAt: new Date().toISOString(), fileCount: files.length, totalBytes: total });
         return { ...x };
       }, []);
       if (u.inhouse) return json({ ref: u.ref }); // no payment, no order emails
-      if (fresh && !fresh.payLink) await setPayment(u.id, 'later'); // nothing to pay online: the order is complete
+      if (fresh && !canPay(fresh)) await setPayment(u.id, 'later'); // nothing to pay online: the order is complete
       else if (fresh) await tell(fresh, { 'email to Navid (not paid yet)': () => mailCoach(fresh, `Not paid yet ${fresh.ref}: ${fresh.itemName}, AED ${fresh.amount}`, `The video is in, but the customer has not paid yet. You get a second email when they do.\n\n${orderText(fresh)}`) });
     }
     return json(await orderView(u.uploadId));
@@ -291,4 +315,4 @@ export default async (req) => {
   return json({ error: 'Not found' }, 404);
 };
 
-export const config = { path: ['/api/uploads/start', '/api/uploads/session', '/api/uploads/done', '/api/uploads/order', '/api/uploads/paid', '/api/ziina/webhook', '/api/admin/uploads'] };
+export const config = { path: ['/api/uploads/start', '/api/uploads/offer', '/api/uploads/session', '/api/uploads/done', '/api/uploads/order', '/api/uploads/paid', '/api/ziina/webhook', '/api/admin/uploads'] };

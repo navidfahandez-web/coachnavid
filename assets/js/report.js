@@ -1,6 +1,7 @@
 // Student's video analysis report: coachnavid.com/report/<token>
 import { AREAS, KINDS, SHOTS, itemVideo, statRows, toSeconds } from '../../shared/report.js';
 import { dirOf, localeOf, reportLabels } from '../../shared/languages.js';
+import { machineOf, machinePlan, machineWords } from '../../shared/machine.js';
 import { coachMessage, coachWords } from '../../shared/coach-message.js';
 import { demoReport } from '../../shared/demo.js';
 
@@ -52,6 +53,7 @@ function items(r, L) {
   return `
     <section class="rp__sec">
       <h2 class="rp__h">${r.kind === 'match' ? L.fixes : L.errors}</h2>
+      ${machineChoice(r, list)}
       <ol class="rp__items">${list.map((i, n) => {
         const sec = toSeconds(i.time);
         const time = i.time ? (itemVideo(r, i) && sec !== null
@@ -65,12 +67,38 @@ function items(r, L) {
             ${i.detail ? para(i.detail) : ''}
             ${i.fix ? `<div class="rp__fix"><b>${L.fix}</b>${para(i.fix)}</div>` : ''}
             ${i.drillName || i.drillHow ? `<div class="rp__drill"><b>${L.drill}: ${esc(i.drillName)}</b>${para(i.drillHow)}</div>` : ''}
+            ${machineBox(r, i)}
             ${breakdown(r, i)}
           </div>
         </li>`;
       }).join('')}</ol>
     </section>`;
 }
+
+// The same drill with a ball machine: shown when the player chooses it above the fixes
+const ownWords = (lang) => (machineWords(lang) === machineWords('en') && lang !== 'en' ? ' lang="en" dir="ltr"' : ''); // no translation yet
+function machineBox(r, i) {
+  const m = machinePlan(machineOf(i), r.lang);
+  if (!m) return '';
+  const w = machineWords(r.lang);
+  return `<div class="rp__drill rp__machine" data-machine${r.machine && r.machine !== 'no' ? '' : ' hidden'}${ownWords(r.lang)}><b>${esc(w.title)}</b>
+    <p>${esc(w.place)}</p>
+    <ol>${m.balls.map((b) => `<li><strong>${esc(b.name)}</strong>: ${esc(b.land)}<br /><span>${esc(b.settings)}</span></li>`).join('')}</ol>
+    <p>${esc(m.plan)}</p>
+    <p class="note">${[w.check, w.alone, r.machine === 'other' ? '' : w.tenniix, w.safe].filter(Boolean).map(esc).join(' ')}</p></div>`;
+}
+function machineChoice(r, list) {
+  if (!list.some((i) => machinePlan(machineOf(i), r.lang))) return '';
+  const w = machineWords(r.lang), on = Boolean(r.machine && r.machine !== 'no');
+  return `<div class="rp__how rp__noprint"${ownWords(r.lang)}><span>${esc(w.how)}</span><div class="cm__size" role="group" aria-label="${esc(w.how)}">
+    <button type="button" class="pill" data-how="partner" aria-pressed="${!on}">${esc(w.partner)}</button><button type="button" class="pill" data-how="machine" aria-pressed="${on}">${esc(w.machine)}</button></div></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-how]');
+  if (!b) return;
+  document.querySelectorAll('[data-how]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  document.querySelectorAll('[data-machine]').forEach((x) => { x.hidden = b.dataset.how !== 'machine'; });
+});
 
 // The shot in 3 marked pictures (preparation → contact → ending), when Navid chose to show it
 function breakdown(r, item) {
