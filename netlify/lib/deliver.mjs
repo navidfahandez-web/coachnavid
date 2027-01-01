@@ -14,5 +14,5 @@ export function reportMessage(u, { lang, kindName, url }) {
   const say = { '{name}': u.firstName, '{kind}': kindName, '{url}': url };
   const text = reportLabels(lang).ready.replace(/\{(name|kind|url)\}/g, (m) => say[m]);
   const subject = `Coach Navid · ${kindName} · ${u.ref}`;
-  return { whatsapp: waTo(u.phone, text), email: mailTo(u.email, subject, text), subject, text };
+  return { whatsapp: waTo(u.phone, text), email: mailTo(u.email, subject, text), subject, text, lang, url };
 }

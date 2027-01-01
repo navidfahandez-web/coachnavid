@@ -1,21 +1,26 @@
 // Emails the website sends by itself, from the Google account connected on the admin page
 // (the same connection as the Drive uploads, with permission to send email).
 import { gmailSend } from './google.mjs';
+import { button, details, lead, mailWords, orderSteps, page, para } from './mail-html.mjs';
 
 const COACH_EMAIL = 'navid@thepadelbeast.com';
 const HELP = '+971 56 167 7227';
 
+const SPLIT = 'coachnavid-mail-part'; // can't appear inside: the parts are base64
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
 // Names and emoji in a subject have to be sent as short encoded pieces
 const header = (s) => ([...String(s).replace(/\s+/g, ' ').trim()].slice(0, 180).join('').match(/.{1,12}/gsu) ?? [])
   .map((part) => `=?UTF-8?B?${b64(part)}?=`).join('\r\n ');
 
-async function send({ to, subject, text, replyTo }) {
+const part = (type, body) => [`Content-Type: text/${type}; charset=UTF-8`, 'Content-Transfer-Encoding: base64', '', b64(body.replace(/\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n')];
+
+// With `html`, the email has both versions: the designed one, and plain text for apps that can't show it.
+async function send({ to, subject, text, html, replyTo }) {
   if ([to, replyTo].some((a) => /[\s,;<>"]/.test(a))) throw new Error('that email address can’t be used');
   await gmailSend([
     `To: ${to}`, ...(replyTo ? [`Reply-To: ${replyTo}`] : []), `Subject: ${header(subject)}`,
-    'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
-    b64(text.replace(/\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n'),
+    'MIME-Version: 1.0',
+    ...(html ? [`Content-Type: multipart/alternative; boundary="${SPLIT}"`, '', `--${SPLIT}`, ...part('plain', text), `--${SPLIT}`, ...part('html', html), `--${SPLIT}--`] : part('plain', text)),
   ].join('\r\n'));
 }
 
@@ -76,7 +81,16 @@ export function confirmation(u, profile = '') {
     `${w.order}: ${u.itemName}`, `${w.total}: AED ${u.amount}`, `${w.ref}: ${u.ref}`, '',
     u.plan === 'quick' ? w.quick : w.next, '', ...(profile ? [w.profile, profile, ''] : []), w.help.replace('{phone}', HELP), '', 'Coach Navid', 'https://coachnavid.com',
   ].join('\n');
-  return { subject: `Coach Navid · ${w.subject[u.payment]} · ${u.ref}`, text };
+  const lang = WORDS[u.site] ? u.site : 'en';
+  const html = page({
+    lang, title: w.subject[u.payment], preview: w[u.payment], top: orderSteps(lang, u.payment, u.plan === 'quick'), help: w.help.replace('{phone}', HELP),
+    body: [
+      para(w.hi.replace('{name}', name)), para(w[u.payment]),
+      details([[w.order, u.itemName], [w.total, `AED ${u.amount}`], [w.ref, u.ref]]),
+      lead(u.plan === 'quick' ? w.quick : w.next), ...(profile ? [para(w.profile), button(mailWords(lang).profile, profile)] : []),
+    ].join(''),
+  });
+  return { subject: `Coach Navid · ${w.subject[u.payment]} · ${u.ref}`, text, html };
 }
 export const mailCustomer = (u, profile) => send({ to: u.email, ...confirmation(u, profile), replyTo: COACH_EMAIL });
 
@@ -84,9 +98,23 @@ export const mailCustomer = (u, profile) => send({ to: u.email, ...confirmation(
 export function profileMail(links, site) {
   const w = WORDS[site] ?? WORDS.en;
   const text = [w.link.text, '', ...links.flatMap((l) => [...(links.length > 1 ? [plainName(l.name)] : []), l.url, '']), w.link.keep, '', w.help.replace('{phone}', HELP), '', 'Coach Navid'].join('\n');
-  return { subject: `Coach Navid · ${w.link.subject}`, text };
+  const lang = WORDS[site] ? site : 'en';
+  const html = page({
+    lang, title: w.link.subject, preview: w.link.text, help: w.help.replace('{phone}', HELP),
+    body: [para(w.link.text), ...links.map((l) => button(`${mailWords(lang).profile}${links.length > 1 ? ` · ${plainName(l.name)}` : ''}`, l.url)), para(w.link.keep)].join(''),
+  });
+  return { subject: `Coach Navid · ${w.link.subject}`, text, html };
 }
 export const mailProfile = (to, links, site) => send({ to, ...profileMail(links, site), replyTo: COACH_EMAIL });
 
 // "Your analysis is ready", the first time Navid publishes the report.
-export const mailReport = (u, { subject, text }) => send({ to: u.email, subject, text: `${text}\n${HELP}`, replyTo: COACH_EMAIL });
+export function reportMail({ subject, text, lang, url }) {
+  const w = mailWords(lang);
+  const [before, after = ''] = text.split(url).map((s) => s.trim());
+  const html = page({
+    lang, title: w.ready, preview: before, help: `WhatsApp: ${HELP}`,
+    body: [para(before.replace(/\s*:$/, '.')), button(w.report, url), para(after.replace(/\s*(Coach|Treneris) Navid$/, ''))].join(''),
+  });
+  return { subject, text: `${text}\n${HELP}`, html };
+}
+export const mailReport = (u, message) => send({ to: u.email, ...reportMail(message), replyTo: COACH_EMAIL });
