@@ -69,6 +69,12 @@ One-time setup:
 4. In Netlify, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy.
 5. On the admin page, click **Connect Google Drive**, choose navid.fahandez@gmail.com, and click **Allow**.
 
+### In-house video analysis: coachnavid.com/admin/inhouse
+
+Players by name only, a video upload without payment, and a chat with Claude per video. The same analysis as an order runs
+first (`ai-run`), then `inhouse-run` does what Navid wrote and makes the video (`makeInhouseVideo`). Numbers are IH0001, …
+Every run keeps its own result, so a change in the analysis can be compared. No emails are sent and nothing is published.
+
 ### Admin page: coachnavid.com/admin
 
 A private dashboard listing every request, with **Confirm / Decline / Cancel** buttons and a one-tap WhatsApp confirmation

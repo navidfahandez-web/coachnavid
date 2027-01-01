@@ -8,12 +8,14 @@
 //   POST /api/ziina/webhook    Ziina: a payment changed
 //   Once paid: email to Navid, confirmation email to the customer.
 //   GET  /api/admin/uploads                  (admin) list
+//   POST /api/admin/uploads    { action: 'inhouse', playerId, plan, seconds, language, notes } (admin) → { uploadId, ref }
+//        In-house video analysis (inhouse.mjs): no payment, no emails. Then session + done as above.
 //   POST /api/admin/uploads    { id, action: 'paid' } (admin) → Navid saw the money in Ziina
 //   POST /api/admin/uploads    { id, action: 'link' } (admin) → same person: this email may open the profile of that phone number
 //   POST /api/admin/uploads    { id, action: 'share' } (admin) → view link + email and WhatsApp message for the student
 import { randomBytes } from 'node:crypto';
 import { json, requireAdmin } from '../lib/auth.mjs';
-import { logActivity, nextUploadRef, readJSON, updateJSON } from '../lib/store.mjs';
+import { logActivity, nextInhouseRef, nextUploadRef, readJSON, updateJSON } from '../lib/store.mjs';
 import { SITE_URL, createFolder, folderUrl, listFolder, rootFolder, shareFolder, startResumableUpload } from '../lib/google.mjs';
 import { EMAIL, mailTo, reportMessage, waTo } from '../lib/deliver.mjs';
 import { mailCoach, mailCustomer } from '../lib/mail.mjs';
@@ -23,6 +25,7 @@ import { currentPlan } from '../../assets/js/config.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
 
 const KEY = 'uploads/list';
+const INHOUSE = 'inhouse/players';
 const PLANS = { quick: 'Shot Improvement', match: 'Match Report', progress: 'Progress Plan' };
 const EYES = { right: 'right', left: 'left', unclear: 'did the test, not clear' };
 // Who the player wants to be compared with (ids as in the pro library)
@@ -33,6 +36,22 @@ const gb = (b) => `${(b / 1024 ** 3).toFixed(b > 1024 ** 3 ? 1 : 2)} GB`;
 
 async function body(req) {
   try { return await req.json(); } catch { return null; }
+}
+// A new upload with its own Drive folder (an order, or an in-house video)
+async function newUpload(b, who, deal) {
+  const ref = deal.ref ?? await nextUploadRef();
+  const folderId = await createFolder(`${ref} · ${who.firstName} ${who.lastName}${deal.inhouse ? '(in-house)' : ` (${who.phone})`}`, await rootFolder());
+  const u = {
+    id: ref, uploadId: randomBytes(18).toString('hex'), ref, folderId, ...who, plan: b.plan, planName: PLANS[b.plan], ...deal,
+    dominantEye: Object.hasOwn(EYES, b.dominantEye) ? b.dominantEye : '',
+    model: Object.hasOwn(MODELS, b.model) ? b.model : 'navid',
+    language: isLanguage(b.language) ? b.language : 'en',
+    notes: clean(b.notes, 400),
+    consentAI: true, consentPromo: b.consentPromo === true, consentAt: new Date().toISOString(),
+    files: [], status: 'started', createdAt: new Date().toISOString(),
+  };
+  await updateJSON(KEY, (list) => { list.push(u); }, []);
+  return u;
 }
 const findUpload = async (uploadId) => (await readJSON(KEY, [])).find((u) => u.uploadId === uploadId);
 
@@ -131,6 +150,24 @@ async function orderView(uploadId) {
   return { ref: u.ref, plan: u.plan, item: u.itemName, amount: u.amount, payment: u.payment, pay, checked: Boolean(pay) && pay !== u.payLink };
 }
 
+// In-house video analysis: Navid uploads a video for one of the in-house players (only a name). No payment, no
+// emails, and it never becomes a published report. What he wrote is the first message of the chat with Claude.
+async function startInhouse(b) {
+  const player = (await readJSON(INHOUSE, [])).find((p) => p.id === b.playerId);
+  if (!player) return json({ error: 'Choose a player first.' }, 400);
+  if (!['quick', 'match'].includes(b.plan)) return json({ error: 'Invalid request' }, 400);
+  try {
+    const seconds = Number(b.seconds) > 0 ? Math.round(Number(b.seconds)) : null;
+    const u = await newUpload(b, { firstName: player.name, lastName: '', phone: '+0' }, { // no real number: it never opens a player profile with orders
+      ref: await nextInhouseRef(), shots: 1, itemName: 'In-house video', amount: null, payLink: '', payment: 'free', site: 'en', inhouse: player.id, seconds,
+    });
+    return json({ uploadId: u.uploadId, ref: u.ref });
+  } catch (err) {
+    console.error(`In-house upload start failed: ${err.message}`);
+    return json({ error: 'Google Drive isn’t ready. Check the Drive connection on the admin page.' }, 503);
+  }
+}
+
 export default async (req) => {
   const { pathname } = new URL(req.url);
 
@@ -140,10 +177,11 @@ export default async (req) => {
     if (denied) return denied;
     if (req.method === 'POST') {
       const b = await body(req);
+      if (b?.action === 'inhouse') return await startInhouse(b);
       const u = (await readJSON(KEY, [])).find((x) => x.id === b?.id);
       if (!u) return json({ error: 'Upload not found.' }, 404);
       if (b.action === 'paid') { // Navid saw the money in Ziina
-        if (u.status === 'uploaded' && u.payment) await setPayment(u.id, 'paid', true);
+        if (u.status === 'uploaded' && u.payment && !u.inhouse) await setPayment(u.id, 'paid', true);
         return json({ ok: true });
       }
       if (b.action === 'link') { // Navid knows this is the same person
@@ -156,7 +194,7 @@ export default async (req) => {
       const text = `Hi ${u.firstName}! 🎥 Your ${u.planName} video analysis is ready. Everything is in your folder: ${folderUrl(u.folderId)}\n\nAny questions, just reply here. Coach Navid`;
       return json({ ok: true, link: folderUrl(u.folderId), whatsapp: waTo(u.phone, text), email: mailTo(u.email, `Coach Navid · ${u.planName} · ${u.ref}`, text) });
     }
-    const list = (await readJSON(KEY, [])).filter((u) => u.status !== 'started' || Date.now() - Date.parse(u.createdAt) < 864e5);
+    const list = (await readJSON(KEY, [])).filter((u) => !u.inhouse).filter((u) => u.status !== 'started' || Date.now() - Date.parse(u.createdAt) < 864e5);
     return json({ uploads: list.reverse().map(({ uploadId, intents, ...u }) => ({ ...u, modelName: MODELS[u.model], languageName: u.language ? languageName(u.language) : '', folderUrl: folderUrl(u.folderId),
       reportMail: u.reportToken && u.email ? reportMessage(u, { lang: u.language, kindName: u.planName, url: `${SITE_URL}/report/${u.reportToken}` }).email : '' })) });
   }
@@ -188,28 +226,16 @@ export default async (req) => {
     const plan = currentPlan(b.plan);
     const shots = b.plan === 'quick' && plan.packs?.[b.shots] ? Number(b.shots) : 1;
     const deal = shots > 1 ? plan.packs[shots] : plan;
-    let folderId, ref;
     try {
-      ref = await nextUploadRef();
-      folderId = await createFolder(`${ref} · ${firstName} ${lastName} (${phone})`, await rootFolder());
+      const u = await newUpload(b, { firstName, lastName, phone, email }, {
+        shots, itemName: `${PLANS[b.plan]}${shots > 1 ? ` (${shots} shots)` : ''}`, amount: deal.price, payLink: deal.link,
+        payment: 'new', site: ['en', 'es', 'lt'].includes(b.site) ? b.site : 'en',
+      });
+      return json({ uploadId: u.uploadId, ref: u.ref });
     } catch (err) {
       console.error(`Upload start failed: ${err.message}`);
       return json({ error: 'Uploads are not available right now. Please send your video to Navid on WhatsApp.', code: 'drive' }, 503);
     }
-    const u = {
-      id: ref, uploadId: randomBytes(18).toString('hex'), ref, folderId,
-      firstName, lastName, phone, email, plan: b.plan, planName: PLANS[b.plan],
-      shots, itemName: `${PLANS[b.plan]}${shots > 1 ? ` (${shots} shots)` : ''}`, amount: deal.price, payLink: deal.link,
-      payment: 'new', site: ['en', 'es', 'lt'].includes(b.site) ? b.site : 'en',
-      dominantEye: Object.hasOwn(EYES, b.dominantEye) ? b.dominantEye : '',
-      model: Object.hasOwn(MODELS, b.model) ? b.model : 'navid',
-      language: isLanguage(b.language) ? b.language : 'en',
-      notes: clean(b.notes, 400),
-      consentAI: true, consentPromo: b.consentPromo === true, consentAt: new Date().toISOString(),
-      files: [], status: 'started', createdAt: new Date().toISOString(),
-    };
-    await updateJSON(KEY, (list) => { list.push(u); }, []);
-    return json({ uploadId: u.uploadId, ref });
   }
 
   const u = await findUpload(String(b.uploadId ?? ''));
@@ -239,9 +265,10 @@ export default async (req) => {
       const fresh = await updateJSON(KEY, (list) => {
         const x = list.find((y) => y.id === u.id);
         if (x.status !== 'started') return null;
-        Object.assign(x, { status: 'uploaded', payment: 'waiting', uploadedAt: new Date().toISOString(), fileCount: files.length, totalBytes: total });
+        Object.assign(x, { status: 'uploaded', ...(x.inhouse ? {} : { payment: 'waiting' }), uploadedAt: new Date().toISOString(), fileCount: files.length, totalBytes: total });
         return { ...x };
       }, []);
+      if (u.inhouse) return json({ ref: u.ref }); // no payment, no order emails
       if (fresh && !fresh.payLink) await setPayment(u.id, 'later'); // nothing to pay online: the order is complete
       else if (fresh) await tell(fresh, { 'email to Navid (not paid yet)': () => mailCoach(fresh, `Not paid yet ${fresh.ref}: ${fresh.itemName}, AED ${fresh.amount}`, `The video is in, but the customer has not paid yet. You get a second email when they do.\n\n${orderText(fresh)}`) });
     }

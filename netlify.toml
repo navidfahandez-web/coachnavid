@@ -135,6 +135,12 @@
   to = "/report-edit.html"
   status = 200
 
+# In-house video analysis: players by name, upload, chat with Claude, video to send (admin)
+[[redirects]]
+  from = "/admin/inhouse"
+  to = "/inhouse.html"
+  status = 200
+
 # Private bookings dashboard
 [[redirects]]
   from = "/admin"

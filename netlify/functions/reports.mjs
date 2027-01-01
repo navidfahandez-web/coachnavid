@@ -300,6 +300,7 @@ export default async (req, context) => {
   }
 
   if (req.method === 'POST' && pathname.endsWith('/publish')) {
+    if (u.inhouse) return json({ error: 'This is an in-house video. Send it from In-house video analysis.' }, 400);
     if (b && Object.keys(b).length) r = sanitize(r, b);
     if (!r.items.some((i) => i.title)) return json({ error: 'Add at least one error/fix before publishing.' }, 400);
     try { await shareFolder(r.folderId); } catch (err) {

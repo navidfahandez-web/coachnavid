@@ -34,8 +34,9 @@ const block = (p) => {
 
 export const picture = (jpg) => ({ inlineData: { mimeType: 'image/jpeg', data: jpg.toString('base64') } });
 // Pictures of a clip, each with its time in front. fps = pictures per second.
-export const pictures = (frames, fps) => frames.flatMap((f, i) => {
-  const t = i / fps;
+// from = where the clip starts in the whole video.
+export const pictures = (frames, fps, from = 0) => frames.flatMap((f, i) => {
+  const t = from + i / fps;
   const m = Math.floor(t / 60);
   return [{ text: `${m}:${(t - m * 60).toFixed(1).padStart(4, '0')}` }, picture(f)];
 });

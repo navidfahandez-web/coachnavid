@@ -270,11 +270,15 @@ export default async (req) => {
       await updateJSON(key, (x) => { for (const [k, v] of Object.entries(before)) { if (v === undefined) delete x[k]; else x[k] = v; } }, {});
       throw Object.assign(new Error('The double-check watched every fix again and none of them matched the video, so this draft was thrown away. Your report wasn’t changed — check that the video shows a real match, or ask for another one.'), { moments, partLog: parts, setting });
     }
-    if (setting === 'training') { // technique clips: break each fix's shot down into its phases
+    if (setting === 'training' && !r.inhouse) { // technique clips: break each fix's shot down into its phases
       await setAi({ status: 'running', step: 'Breaking down each shot (preparation → contact → ending)…', breakdownStatus: 'running' });
       try { await breakdown(key, setAi); await setAi({ breakdownStatus: 'ready', breakdownStep: null }); } catch (err) { await setAi({ breakdownStatus: 'failed', breakdownStep: null, breakdownError: err.message.slice(0, 300) }); }
     }
     await setAi({ status: 'ready', step: null });
+    if (r.inhouse) { // in-house: Claude now does what Navid wrote and makes the video
+      await fetch(`${new URL(req.url).origin}/api/inhouse-run`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() }, body: JSON.stringify({ ref }) });
+      return new Response('done');
+    }
     await logActivity({ kind: 'sent', text: `AI draft ready for ${ref} (${model}) — check it in the report builder.` });
   } catch (err) {
     console.error(`AI draft for ${ref} failed: ${err.message}`);

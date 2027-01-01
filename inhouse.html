@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>In-house video analysis · Coach Navid</title>
+  <meta name="theme-color" content="#121212" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+  <link rel="stylesheet" href="/assets/css/admin.css" />
+  <link rel="stylesheet" href="/assets/css/report.css" />
+  <script type="module" src="/assets/js/inhouse.js"></script>
+</head>
+<body class="admin">
+  <header class="nav">
+    <a class="lockup" href="/admin">
+      <span class="lockup__pb"><img src="/assets/img/padel-beast-logo-sm.png" alt="Padel Beast" width="151" height="200" /></span>
+      <span class="lockup__rule" aria-hidden="true"></span>
+      <span class="lockup__text"><b>In-house video analysis</b><small>Coach Navid · private</small></span>
+    </a>
+    <nav class="nav__links"><a class="pill" href="/admin">← Admin</a></nav>
+  </header>
+
+  <main class="wrap admin__main ih">
+    <p class="form__error" data-error role="alert" hidden></p>
+
+    <!-- 1. players -->
+    <section data-view="players" hidden>
+      <h1 class="adm-h">in-house video analysis</h1>
+      <p class="note">Your own players and tests. Only you see this, and nothing is sent until you send it.</p>
+      <form class="adm-box ih__add" data-add-player>
+        <label class="field">New player <input name="name" maxlength="60" placeholder="Just the name" autocomplete="off" required /></label>
+        <button class="btn btn--lime" type="submit">Add player</button>
+      </form>
+      <div class="ih__players" data-players></div>
+    </section>
+
+    <!-- 2. one player -->
+    <section data-view="player" hidden>
+      <p><a href="/admin/inhouse">← All players</a></p>
+      <h1 class="ap__name" data-player-name></h1>
+      <form class="adm-box ih__form" data-upload>
+        <h3>New video</h3>
+        <label class="field">Video <input name="file" type="file" accept="video/*" required /></label>
+        <label class="field">Tell Claude what you want <textarea name="text" rows="4" maxlength="400" placeholder="e.g. The player in the red shirt. Find the biggest mistake in the bandeja and make a short video about it."></textarea></label>
+        <label class="field">Language of the video <select name="language"></select></label>
+        <div class="upload__progress" data-bar hidden><i></i></div>
+        <p class="note" data-upload-step role="status"></p>
+        <button class="btn btn--lime btn--block" type="submit">Upload and start</button>
+        <p class="note">Uses your Netlify credits: about $1 for a one-minute clip, about $5 to $6 for a one-hour match (estimates).</p>
+      </form>
+      <h2 class="adm-h">videos</h2>
+      <ul class="ih__videos" data-videos></ul>
+    </section>
+
+    <!-- 3. one video: chat and results -->
+    <section data-view="video" hidden>
+      <p><a data-back>← Back</a></p>
+      <h1 class="ap__name" data-video-name></h1>
+      <div class="ih__results" data-results></div>
+      <div class="adm-box">
+        <h3>Chat with Claude</h3>
+        <div class="ih__chat" data-chat></div>
+        <p data-step role="status"></p>
+        <div class="upload__progress" data-work-bar hidden><i></i></div>
+        <p class="form__error" data-work-error role="alert" hidden></p>
+        <form class="ih__form" data-ask>
+          <label class="field">Your message <textarea name="text" rows="3" maxlength="2000" placeholder="e.g. Make it shorter and use only the second mistake."></textarea></label>
+          <div class="bk__actions"><button class="btn btn--lime" type="submit">Send to Claude</button><button class="btn btn--ghost" type="button" data-again>🔁 Analyse again from zero</button></div>
+          <p class="note">“Analyse again” looks at the whole video one more time and costs the same as the first time. Use it to test a change in the analysis: the earlier videos stay here to compare.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

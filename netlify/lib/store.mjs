@@ -118,5 +118,7 @@ export async function updateJSON(key, mutate, fallback = null, attempts = 6) {
 export const readJSON = async (key, fallback = null) => (await store().get(key, { type: 'json' })) ?? fallback;
 
 // Video analysis upload numbers: VA0001, VA0002, …
+export const nextInhouseRef = () => // in-house videos: IH0001, IH0002, …
+  updateJSON('counter/inhouse-ref', (c) => { c.n += 1; return `IH${String(c.n).padStart(4, '0')}`; }, { n: 0 });
 export const nextUploadRef = () =>
   updateJSON('counter/video-ref', (c) => { c.n += 1; return `VA${String(c.n).padStart(4, '0')}`; }, { n: 0 });

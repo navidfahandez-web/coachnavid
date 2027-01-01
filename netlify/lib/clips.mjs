@@ -183,6 +183,63 @@ export async function makeFixClips(videoFileId, items, onStep = async () => {}) 
   }
 }
 
+// In-house video: a question over the first shot, then the moments (normal and / or slow) with a title and one
+// line of text, then the website card. Upright or wide like the player's own video.
+// clips: [{ start, seconds, speed: 'normal'|'slow'|'very_slow'|'normal_then_slow', kind: 'mistake'|'good'|'info', title, note }]
+const SPEEDS = { normal: [1], slow: [2], very_slow: [4], normal_then_slow: [1, 2] };
+const COLORS = { mistake: '#d92d20', good: '#1f9d55', info: '#ff5b1f' };
+export async function makeInhouseVideo(videoFileId, { opening, clips }, size, onStep = async () => {}) {
+  const tall = size.height > size.width;
+  const [W, H] = tall ? [720, 1280] : [1280, 720];
+  const at = tall ? { x: 67, top: 170, bottom: 235, title: 586, note: 533 } : { x: 48, top: 44, bottom: 44, title: 1180, note: 1080 }; // text stays clear of the phone's buttons
+  const text = (html, width, px, weight) => `<div style="width:${width}px;font:${weight} ${px}px/1.25 'Plus Jakarta Sans',Inter,'Noto Sans Arabic','Noto Sans Devanagari',sans-serif">${html}</div>`;
+  const pill = (t, bg, color, width, px, weight) => text(`<span style="display:inline-block;padding:12px 22px;border-radius:22px;background:${bg};color:${color}">${clean2(t)}</span>`, width, px, weight);
+  const fontsCss = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&display=block">';
+  const pieces = [];
+  if (opening) pieces.push({ ...clips[0], factor: 1, top: pill(opening, '#ffffff', '#0d0d0e', at.title, 40, 800), note: '' });
+  for (const [k, c] of clips.entries()) {
+    const speeds = SPEEDS[c.speed] ?? SPEEDS.normal;
+    for (const factor of speeds.length > 1 && opening && !k ? speeds.slice(1) : speeds) pieces.push({ ...c, factor, top: pill(c.title, COLORS[c.kind] ?? COLORS.info, '#ffffff', at.title, 32, 800) }); // the opening already showed the first one at normal speed
+  }
+  const dir = mkdtempSync(path.join(tmpdir(), 'inhouse-'));
+  const proxy = await driveProxy(videoFileId);
+  try {
+    await onStep('Drawing the texts…');
+    const snippets = [`<div style="width:${W}px;height:${H}px;background:#0d0d0e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;font:800 58px 'Plus Jakarta Sans',sans-serif"><span>Coach Navid</span><span style="padding:18px 36px;border-radius:99px;background:#ff5b1f;font-size:36px">coachnavid.com</span></div>`];
+    for (const p of pieces) {
+      p.topAt = snippets.push(p.top) - 1;
+      p.noteAt = p.note ? snippets.push(pill(p.note, 'rgba(13,13,14,.82)', '#ffffff', at.note, 28, 600)) - 1 : null;
+    }
+    const files = (await renderPngs(snippets, { fontsCss })).map((b, i) => { const f = path.join(dir, `t${i}.png`); writeFileSync(f, b); return f; });
+    const enc = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-r', '30', '-an'];
+    const outs = [];
+    for (const [k, p] of pieces.entries()) {
+      await onStep(`Cutting part ${k + 1} of ${pieces.length}…`);
+      const out = path.join(dir, `p${k}.mp4`);
+      const graph = [
+        `[0:v]fps=30,scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,setpts=${p.factor}*(PTS-STARTPTS),fps=30[v]`,
+        `[v][1:v]overlay=${at.x}:${at.top}[a]`,
+        ...(p.noteAt === null ? [] : [`[a][2:v]overlay=${at.x}:main_h-overlay_h-${at.bottom}[b]`]),
+      ];
+      await run(['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-seekable', '1', '-ss', p.start.toFixed(2), '-t', p.seconds.toFixed(2), '-i', proxy.url,
+        '-i', files[p.topAt], ...(p.noteAt === null ? [] : ['-i', files[p.noteAt]]),
+        '-filter_complex', graph.join(';'), '-map', p.noteAt === null ? '[a]' : '[b]', ...enc, out]);
+      outs.push(out);
+    }
+    const end = path.join(dir, 'end.mp4');
+    await run(['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-loop', '1', '-framerate', '30', '-t', '4', '-i', files[0], '-vf', `scale=${W}:${H},setsar=1,format=yuv420p`, ...enc, end]);
+    await onStep('Joining the parts…');
+    const list = path.join(dir, 'list.txt');
+    writeFileSync(list, [...outs, end].map((f) => `file '${f}'`).join('\n'));
+    const out = path.join(dir, 'video.mp4');
+    await run(['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out], 60000);
+    return { mp4: readFileSync(out), seconds: Math.round(pieces.reduce((t, p) => t + p.seconds * p.factor, 4)) };
+  } finally {
+    proxy.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // Lay one voice line per fix onto the clip: line k starts where fix k starts (offsets in seconds).
 // lines: Buffers (mp3/wav/m4a). Returns the MP4 with sound.
 export async function addVoice(clipMp4, lines, offsets, duration) {
