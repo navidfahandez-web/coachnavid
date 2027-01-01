@@ -9,7 +9,7 @@
 import { randomBytes } from 'node:crypto';
 import { isAdmin, json, requireAdmin } from '../lib/auth.mjs';
 import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
-import { folderUrl, listFolder, shareFolder } from '../lib/google.mjs';
+import { listFolder, shareFolder } from '../lib/google.mjs';
 import { SITE_URL } from '../lib/google.mjs';
 import { ensurePlayer as savePlayer, externalKey, linkEmail, owns, playerKey, playerTokenKey } from '../lib/players.mjs';
 import { AREAS, KINDS, SHOTS, areaScore, kindForPlan, maxItems } from '../../shared/report.js';
@@ -191,7 +191,7 @@ export default async (req, context) => {
       dominantEye: mine.find((u) => u.dominantEye)?.dominantEye ?? '', model: mine.find((u) => u.model)?.model ?? '', plan: mine[0]?.plan ?? '', lang: mine[0]?.site ?? '',
       orders: mine.map((u) => ({
         ref: u.ref, item: u.itemName || u.planName, amount: u.amount ?? null, at: u.uploadedAt ?? u.createdAt, state: orderState(u),
-        reportToken: u.reportToken ?? null, folder: !u.reportToken && u.sharedAt ? folderUrl(u.folderId) : null,
+        reportToken: u.reportToken ?? null,
         pay: orderState(u) === 'pay' && u.uploadId && Date.now() - Date.parse(u.createdAt) < 14 * 864e5 ? `/upload?order=${u.uploadId}` : null,
       })),
       reports: reports.map((r) => ({

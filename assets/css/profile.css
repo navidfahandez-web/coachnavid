@@ -55,6 +55,7 @@
 .pf-bar { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 99px; background: rgba(243, 242, 234, .12); }
 .pf-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 99px; }
 .pf-bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 2px var(--bg); }
+.pf-rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 34px; }
 .pf-pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 30px 34px; }
 .pf-pillars h3 { font: 700 21px var(--head); margin: 0 0 4px; display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding-bottom: 8px; }
 .pf-shots summary { cursor: pointer; font: 700 18px var(--head); padding: 13px 0; border-top: 1px solid var(--line-soft); }
