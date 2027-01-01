@@ -1,5 +1,6 @@
 // Background (up to 15 min): AI first draft of a report from the student's video — { ref }.
 // Started from the report builder; progress is kept in report.ai so the builder can show it.
+import { startInhouseRun } from '../lib/inhouse-start.mjs';
 import { getStore } from '@netlify/blobs';
 import { isAdmin } from '../lib/auth.mjs';
 import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
@@ -104,7 +105,7 @@ async function watchVideo(r, ref, videoId, setAi) {
   const short = ms > 0 && ms < 4 * 60e3; // a short clip (training): cut and looked at in more detail
   const partSec = short ? SHORT_PART : PART;
   const total = ms ? Math.ceil(ms / 1000 / partSec) : '?';
-  await setAi({ status: 'running', step: `Cutting the video into ${total} parts and watching each one…`, progress: 0, error: null });
+  await setAi({ status: 'running', step: `Cutting the video into ${ms ? `${total} ` : ''}parts and watching each one…`, progress: 0, error: null });
   // Context: earlier published reports of this player + GlassWall
   const phone = digits(r.student.phone);
   const index = (await readJSON('reports/index', [])).filter((x) => x.status === 'published' && x.phone === phone && x.ref !== ref).slice(-3);
@@ -276,7 +277,7 @@ export default async (req) => {
     }
     await setAi({ status: 'ready', step: null });
     if (r.inhouse) { // in-house: Claude now does what Navid wrote and makes the video
-      await fetch(`${new URL(req.url).origin}/api/inhouse-run`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() }, body: JSON.stringify({ ref }) });
+      await startInhouseRun(ref).catch((err) => console.error(`in-house ${ref}: ${err.message}`)); // if it gets lost, the open page starts it again (inhouse.mjs)
       return new Response('done');
     }
     await logActivity({ kind: 'sent', text: `AI draft ready for ${ref} (${model}) — check it in the report builder.` });

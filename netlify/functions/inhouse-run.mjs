@@ -13,7 +13,12 @@ export default async (req) => {
   const key = `reports/by-ref/${ref}`;
   const set = (x) => updateJSON(key, (r) => { Object.assign(r.inhouse, x); }, {});
   try {
-    await set({ stage: 'edit', step: 'Claude is reading your message…' });
+    const mine = await updateJSON(key, (r) => {
+      if (r.inhouse.status !== 'running' || r.inhouse.stage === 'edit') return false; // another run has it, or it is done
+      Object.assign(r.inhouse, { stage: 'edit', step: 'Claude is reading your message…' });
+      return true;
+    }, {});
+    if (!mine) return new Response('done');
     const r = await readJSON(key);
     const onStep = (step) => set({ step });
     const a = await answer(r, onStep);

@@ -38,13 +38,13 @@ const mmss = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0'
 
 export async function answer(r, onStep) {
   const h = r.inhouse;
-  const last = h.results.at(-1);
+  const last = h.fresh ? null : h.results.at(-1); // a new analysis starts clean, so two versions can be compared fairly
   const text = `You work for padel coach Navid in his private window "In-house video analysis". He uploads a video of a player, writes what he wants, and gets a short video he can send to that player. The analysis below was made from pictures of the video.
 
 ${NAVID_METHOD}
 
 What the video maker can do: clips of this video at normal or slow speed, a title and one line of text per clip, an opening question over the first shot, and the website card at the end (always added). It can't add a voice, music, drawings, arrows, another player next to this one, or blur a face. If Navid asks for that, say it plainly in "reply" and suggest making that video in the chat with Claude.
-Rules for the texts in the video: written in ${languageName(r.lang)}, for the player. Simple words, no long dashes, no promised results, no timestamps, never name a professional player. Say "contact point" and "transition area". Never call a shot good because of one ball only. With nothing else asked: the biggest mistake first, few clips, 20 to 40 seconds in all.
+Rules for the texts in the video: written in ${languageName(r.lang)}, for the player. Simple words, no long dashes, no promised results, no timestamps, never name a professional player. Say "contact point" and "transition area". Never call a shot good because of one ball only. The legs are for balance: say "stay lower" or "squeeze the floor", never that the legs push or lift the ball, even if the analysis says so. With nothing else asked: the biggest mistake first, few clips, 20 to 40 seconds in all.
 Only use moments you know from the list or from the pictures. Never invent what happens.
 
 Player: ${r.student.firstName}. Who it is in the video: ${r.ai?.player ?? 'see the messages'}${h.seconds ? `\nLength of the video: ${mmss(h.seconds)}` : ''}
@@ -56,9 +56,9 @@ Fixes in the analysis (the check looked a second time at each moment):
 ${(r.items ?? []).map((it, i) => (it.title ? `${i + 1}. ${it.time} ${it.title}: ${it.detail} Fix: ${it.fix}${(r.ai?.checks ?? []).find((c) => c.index === i)?.ok === false ? ' [THE CHECK SAYS THIS MOMENT DOES NOT SHOW IT: do not use this moment]' : ''}` : '')).filter(Boolean).join('\n') || '(none)'}
 ${last ? `\nThe last video you made: ${JSON.stringify({ opening: last.opening, clips: last.clips })}\n` : ''}
 Conversation so far:
-${h.chat.slice(-12).map((m) => `${m.from === 'navid' ? 'Navid' : 'You'}: ${m.text}`).join('\n')}
+${(h.fresh ? h.chat.slice(-1) : h.chat.slice(-12)).map((m) => `${m.from === 'navid' ? 'Navid' : 'You'}: ${m.text}`).join('\n')}
 
-Now do this: ${h.ask || 'Make the best short video from the analysis.'}${last && h.stage === 'edit' ? '\nIt is about the last video: change only what Navid asks and keep the rest.' : ''}`;
+Now do this: ${h.ask || 'Make the best short video from the analysis.'}${last ? '\nIt is about the last video: change only what Navid asks and keep the rest.' : ''}`;
   const question = (extra, canLook) => ask({ contents: [{ role: 'user', parts: [{ text }, ...extra] }], generationConfig: { responseSchema: schema(canLook) } }, { effort: 'high', timeoutMs: 240000 });
 
   let { json, model } = await question([], true);

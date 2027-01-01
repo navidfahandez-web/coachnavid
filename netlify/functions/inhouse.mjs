@@ -11,6 +11,7 @@ import { json, requireAdmin } from '../lib/auth.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
 import { downloadRange } from '../lib/google.mjs';
 import { canAnalyze, NO_KEY } from '../lib/claude.mjs';
+import { startInhouseRun } from '../lib/inhouse-start.mjs';
 import { kindForPlan } from '../../shared/report.js';
 
 const PLAYERS = 'inhouse/players';
@@ -42,7 +43,15 @@ export default async (req) => {
     const u = (await uploads()).find((x) => x.ref === ref);
     if (!u) return json({ error: 'Video not found.' }, 404);
     const r = await readJSON(reportKey(ref));
-    const results = r?.inhouse?.results ?? [];
+    // The analysis is ready (or a message is waiting) but the video job never started: start it again
+    const h = r?.inhouse;
+    const waiting = h?.status === 'running' && (h.stage === 'queued' || (h.stage === 'ai' && r.ai?.status === 'ready'));
+    const since = Math.max(Date.parse(h?.kickedAt ?? '') || 0, h?.stage === 'ai' ? Date.parse(r.ai?.checkedAt ?? r.ai?.at ?? '') || 0 : 0);
+    if (waiting && Date.now() - since > 20e3) {
+      await updateJSON(reportKey(ref), (x) => { x.inhouse.kickedAt = new Date().toISOString(); }, {});
+      await startInhouseRun(ref).catch((err) => console.error(`in-house ${ref}: ${err.message}`));
+    }
+    const results = h?.results ?? [];
     if (url.searchParams.has('result')) {
       const x = results.find((y) => y.n === Number(url.searchParams.get('result')));
       const from = Math.max(0, Math.floor(Number(url.searchParams.get('from')) || 0));
@@ -87,13 +96,15 @@ export default async (req) => {
       const h = (x.inhouse ??= { chat: [], results: [] });
       const wish = text || h.wish || u.notes || '';
       h.chat.push({ from: 'navid', at: now, text: b.again ? `🔁 Analyse again from zero${text ? `: ${text}` : ''}` : text || 'Analyse this video.' });
-      Object.assign(h, { status: 'running', stage: full ? 'ai' : 'edit', step: null, error: null, startedAt: now, ask: wish, seconds: u.seconds ?? null, ...(h.wish === undefined || full ? { wish } : {}) });
+      Object.assign(h, { status: 'running', fresh: full, stage: full ? 'ai' : 'queued', step: null, kickedAt: full ? null : now, error: null, startedAt: now, ask: wish, seconds: u.seconds ?? null, ...(h.wish === undefined || full ? { wish } : {}) });
       if (full && text && text !== u.notes) x.studentNotes = [u.notes, text].filter(Boolean).join('\n'); // e.g. “wrong player, it is the one in blue”
       if (full) x.ai = { status: 'running', step: 'Starting…', progress: 0, startedAt: now };
     }, {});
-    await fetch(`${url.origin}/api/${full ? 'ai-run' : 'inhouse-run'}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() }, body: JSON.stringify({ ref: u.ref }),
-    });
+    if (full) {
+      await fetch(`${url.origin}/api/ai-run`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() }, body: JSON.stringify({ ref: u.ref }),
+      });
+    } else await startInhouseRun(u.ref).catch((err) => console.error(`in-house ${u.ref}: ${err.message}`));
     return json({ ok: true });
   }
   return json({ error: 'Unknown action.' }, 400);
