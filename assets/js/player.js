@@ -22,7 +22,7 @@ const T = {
     eye: { right: 'Right eye dominant', left: 'Left eye dominant', unclear: 'Dominant eye not clear' }, model: 'Compared with', plan: 'Progress Plan',
     rule: 'A good shot is a shot you can <em>repeat every time.</em>',
     first: 'First', latest: 'Latest', lesson: 'Lesson with Navid', nextFocus: 'Next focus',
-    gwEntry: 'GlassWall AI analysis',
+    gwEntry: 'GlassWall AI analysis', stats: 'Stats from your last video',
   },
   es: {
     my: 'Mis golpes', myNote: 'Navid puntúa tu golpe en cada informe. Envía el mismo golpe unas semanas después y mira cómo cambia.',
@@ -36,7 +36,7 @@ const T = {
     eye: { right: 'Ojo dominante: derecho', left: 'Ojo dominante: izquierdo', unclear: 'Ojo dominante sin definir' }, model: 'Comparado con', plan: 'Progress Plan',
     rule: 'Un buen golpe es el que puedes <em>repetir siempre.</em>',
     first: 'Primero', latest: 'Último', lesson: 'Clase con Navid', nextFocus: 'Próximo objetivo',
-    gwEntry: 'Análisis de GlassWall AI',
+    gwEntry: 'Análisis de GlassWall AI', stats: 'Datos de tu último video',
   },
   lt: {
     my: 'Mano smūgiai', myNote: 'Navid įvertina jūsų smūgį kiekvienoje ataskaitoje. Po kelių savaičių atsiųskite tą patį smūgį ir pamatysite pokytį.',
@@ -50,7 +50,7 @@ const T = {
     eye: { right: 'Dominuoja dešinė akis', left: 'Dominuoja kairė akis', unclear: 'Dominuojanti akis neaiški' }, model: 'Lyginama su', plan: 'Progress Plan',
     rule: 'Geras smūgis – tai smūgis, kurį galite <em>pakartoti kiekvieną kartą.</em>',
     first: 'Pirmas', latest: 'Naujausias', lesson: 'Treniruotė su Navid', nextFocus: 'Kitas tikslas',
-    gwEntry: 'GlassWall AI analizė',
+    gwEntry: 'GlassWall AI analizė', stats: 'Paskutinio video statistika',
   },
 };
 
@@ -139,6 +139,14 @@ function render(d) {
       }).join('')}</div>
     </section>` : '';
 
+  // what was counted in the newest video that has numbers
+  const counted = d.reports.filter((r) => r.stats?.length).at(-1);
+  const stats = counted ? `
+    <section class="rp__sec">
+      <h2 class="rp__h">${L.stats}</h2>
+      <dl class="rp__stats">${counted.stats.map((x) => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>
+    </section>` : '';
+
   const ext = d.external ?? [];
   const unitText = (m) => (m.unit === '%' ? '%' : m.unit ? ` ${m.unit}` : '');
   const timeline = !(d.reports.length + ext.length + (d.lessons ?? []).length) ? '' : `
@@ -194,7 +202,7 @@ function render(d) {
       ${last ? gauge(last.average, first !== last ? first.average : null, L) : ''}
     </section>
     ${d.reports.length ? '' : `<section class="pf-focus"><h2>${L.welcome}</h2><p>${L.welcomeText}</p></section>`}
-    ${pillars}${myShots(d, lang, L)}${timeline}${orders(d, lang, L)}
+    ${pillars}${myShots(d, lang, L)}${stats}${timeline}${orders(d, lang, L)}
     <p class="pf-rule">${L.rule}</p>`;
 }
 

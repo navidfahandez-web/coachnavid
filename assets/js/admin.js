@@ -383,10 +383,8 @@ async function loadDrive() {
           ${u.profile === 'check' ? `<button class="btn btn--ghost" data-link-upload="${esc(u.id)}" title="This phone number already has a player profile without this email">⚠️ Same person? Open the profile for ${esc(u.email)}</button>` : ''}
           ${u.status === 'uploaded' && u.payment && u.payment !== 'paid' ? `<button class="btn btn--ghost" data-paid-upload="${esc(u.id)}">Payment received</button>` : ''}
           ${u.reportToken ? `<a class="btn btn--ghost" href="/report/${esc(u.reportToken)}" target="_blank" rel="noopener">View report ↗</a>` : ''}
-          ${u.reportMail ? `<a class="btn btn--ghost" href="${esc(u.reportMail)}">Email report ↗</a>` : ''}
           ${u.pdfFileId ? `<a class="btn btn--ghost" href="https://drive.google.com/uc?export=download&id=${esc(u.pdfFileId)}">PDF ↓</a>
             <a class="btn btn--ghost" target="_blank" rel="noopener" href="https://wa.me/${digits(u.phone)}?text=${encodeURIComponent(`Hi ${u.firstName}! 📄 Here is your ${u.planName} report as a PDF: https://drive.google.com/uc?export=download&id=${u.pdfFileId}\n\nCoach Navid`)}">Send PDF on WhatsApp ↗</a>` : ''}
-          ${u.status === 'uploaded' && !u.reportToken ? `<button class="btn btn--ghost" data-share-upload="${esc(u.id)}">${u.sharedAt ? 'Send folder link again' : 'Just share the folder'}</button>` : ''}
         </div>
       </article>`).join('') : '<p class="note">No videos uploaded yet. Students upload at coachnavid.com/upload.</p>';
   } catch (err) {
@@ -418,14 +416,6 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-drive-disconnect]') && confirm('Disconnect Google Drive? Students won’t be able to upload until you connect again.')) {
     await request('/api/admin/google/disconnect', { method: 'POST', headers: { 'x-admin-key': password } }).catch(() => {});
     loadDrive();
-  }
-  const share = e.target.closest('[data-share-upload]');
-  if (share) {
-    try {
-      const r = await request('/api/admin/uploads', { method: 'POST', headers: { 'x-admin-key': password }, body: JSON.stringify({ id: share.dataset.shareUpload, action: 'share' }) });
-      toast(`Folder shared ✅ Not sent yet: ${r.email ? `<a class="btn btn--lime" href="${esc(r.email)}">Send by email ↗</a> · ` : ''}<a href="${esc(r.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp ↗</a>`, 600000);
-      loadDrive();
-    } catch (err) { toast(esc(err.message)); }
   }
 });
 

@@ -16,8 +16,8 @@
 import { randomBytes } from 'node:crypto';
 import { json, requireAdmin } from '../lib/auth.mjs';
 import { logActivity, nextInhouseRef, nextUploadRef, readJSON, updateJSON } from '../lib/store.mjs';
-import { SITE_URL, createFolder, folderUrl, listFolder, rootFolder, shareFolder, startResumableUpload } from '../lib/google.mjs';
-import { EMAIL, mailTo, reportMessage, waTo } from '../lib/deliver.mjs';
+import { SITE_URL, createFolder, folderUrl, listFolder, rootFolder, startResumableUpload } from '../lib/google.mjs';
+import { EMAIL } from '../lib/deliver.mjs';
 import { mailCoach, mailCustomer } from '../lib/mail.mjs';
 import { linkEmail } from '../lib/players.mjs';
 import { createPayment, paymentState, ziinaOn } from '../lib/ziina.mjs';
@@ -188,15 +188,10 @@ export default async (req) => {
         if (u.email) await openProfile(u, true);
         return json({ ok: true });
       }
-      if (b.action !== 'share') return json({ error: 'Unknown action.' }, 400);
-      await shareFolder(u.folderId);
-      await updateJSON(KEY, (list) => { const x = list.find((y) => y.id === u.id); if (x) x.sharedAt = new Date().toISOString(); }, []);
-      const text = `Hi ${u.firstName}! 🎥 Your ${u.planName} video analysis is ready. Everything is in your folder: ${folderUrl(u.folderId)}\n\nAny questions, just reply here. Coach Navid`;
-      return json({ ok: true, link: folderUrl(u.folderId), whatsapp: waTo(u.phone, text), email: mailTo(u.email, `Coach Navid · ${u.planName} · ${u.ref}`, text) });
+      return json({ error: 'Unknown action.' }, 400);
     }
     const list = (await readJSON(KEY, [])).filter((u) => !u.inhouse).filter((u) => u.status !== 'started' || Date.now() - Date.parse(u.createdAt) < 864e5);
-    return json({ uploads: list.reverse().map(({ uploadId, intents, ...u }) => ({ ...u, modelName: MODELS[u.model], languageName: u.language ? languageName(u.language) : '', folderUrl: folderUrl(u.folderId),
-      reportMail: u.reportToken && u.email ? reportMessage(u, { lang: u.language, kindName: u.planName, url: `${SITE_URL}/report/${u.reportToken}` }).email : '' })) });
+    return json({ uploads: list.reverse().map(({ uploadId, intents, ...u }) => ({ ...u, modelName: MODELS[u.model], languageName: u.language ? languageName(u.language) : '', folderUrl: folderUrl(u.folderId) })) });
   }
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);

@@ -1,6 +1,7 @@
 // Report builder: coachnavid.com/admin/report?ref=VA0001
 import { request } from './api.js';
-import { AREAS, KINDS, areaScore, maxItems, SHOTS } from '../../shared/report.js';
+import { uploadFile } from './drive-upload.js';
+import { AREAS, KINDS, MAX_MAIL_VIDEO, SAFE_MAIL_VIDEO, areaScore, maxItems, SHOTS } from '../../shared/report.js';
 import { ALL_DRILLS, MISTAKES, drillsFor, findDrill } from '../../shared/drills.js';
 import { LANGUAGES } from '../../shared/languages.js';
 
@@ -16,6 +17,8 @@ const api = (method, path = '', body) => request(`/api/admin/reports/${encodeURI
 
 let report = null;
 let files = [];
+let page = null; // what the server sent
+let player = {}; // the order: email, notes…
 let dirty = false;
 
 let toastTimer;
@@ -32,7 +35,7 @@ const val = (name) => form().elements[name]?.value ?? '';
 
 // ---------- render ----------
 function fileOptions(kind, selected) {
-  const want = kind === 'video' ? (f) => /^video\//.test(f.mimeType) : (f) => /^(audio|video)\//.test(f.mimeType);
+  const want = kind === 'video' ? (f) => /^video\//.test(f.mimeType) : (f) => /^video\//.test(f.mimeType) && f.name.startsWith(`${ref} – `);
   const list = files.filter(want);
   return `<option value="">${list.length ? '— choose —' : '— no files yet —'}</option>` +
     (selected && !list.some((f) => f.id === selected) ? `<option value="${esc(selected)}" selected>Current video (the folder list didn’t load)</option>` : '') + // never lose the choice on save
@@ -71,7 +74,6 @@ function renderKind() {
   $('[data-scores-box]').hidden = !spec.scores;
   $('[data-weeks-box]').hidden = !spec.weeks;
   $('[data-items-title]').textContent = kind === 'match' ? 'Top 3 fixes' : report.shots > 1 ? `Key errors: 3 for each of the ${report.shots} shots` : '3 key errors';
-  $('[data-media-title]').textContent = kind === 'match' ? 'Voice-over video (≈10 min on their key moments)' : 'Voice note';
 
   const items = Array.from({ length: maxItems(kind, report.shots) }, (_, i) => report.items[i] ?? {});
   $('[data-items]').innerHTML = items.map((it, i) => `
@@ -126,6 +128,11 @@ function renderKind() {
       <label class="field">Week ${i + 1} focus <input data-k="focus" value="${esc(w.focus)}" placeholder="e.g. Bandeja depth" /></label>
       <label class="field">Sessions <textarea data-k="plan" rows="3" placeholder="e.g. 2 × 45 min: Bandeja shadow + feed, then 20 min points where bandejas must land deep.">${esc(w.plan)}</textarea></label>
     </div>`).join('');
+}
+
+function renderStats() {
+  $('[data-stats]').innerHTML = Array.from({ length: 8 }, (_, i) => report.stats?.[i] ?? {}).map((x, i) => `<div class="rb__stat" data-stat>
+    <input maxlength="60" value="${esc(x.label)}" placeholder="${i ? '' : 'In balance at contact'}" aria-label="Stat ${i + 1}" /><input maxlength="40" value="${esc(x.value)}" placeholder="${i ? '' : '5 of 8'}" aria-label="Value of stat ${i + 1}" /></div>`).join('');
 }
 
 function renderFiles() {
@@ -203,7 +210,7 @@ function renderClips() {
   renderVoice();
   $('[data-clips-status]').textContent = c.status === 'running' ? `${c.step || 'Starting…'} — usually 1–3 minutes.`
     : c.status === 'failed' ? `⚠️ ${c.error}`
-    : c.status === 'ready' ? `✅ ${c.seconds} s clip saved in the student’s Drive folder. Record your voice-over on it, upload the result to the folder, then choose it below as the voice-over video.`
+    : c.status === 'ready' ? `✅ ${c.seconds} s clip saved in the student’s Drive folder. You can choose it below as the video for the email.`
     : 'Each fix at normal speed, then again in slow motion with a label — about 20 seconds, silent, ready for your voice-over. Uses the times of the fixes below; adjust “Clip from” if a moment is off.';
   clearTimeout(clipsTimer);
   if (c.status === 'running') clipsTimer = setTimeout(pollClips, 5000);
@@ -304,7 +311,8 @@ function render(data) {
   report = data.report;
   files = data.files;
   aiAvailable = Boolean(data.aiAvailable);
-  const u = data.upload;
+  page = data;
+  const u = player = data.upload;
   $('[data-ref]').textContent = report.ref;
   $('[data-student]').textContent = `${report.student.firstName} ${report.student.lastName}`;
   $('[data-meta]').textContent = `${u.planName} · ${u.email || u.phone} · ${report.status === 'published' ? `published ${new Date(report.publishedAt).toLocaleDateString('en-GB')}` : 'draft'}`;
@@ -323,11 +331,13 @@ function render(data) {
     <p><b>${esc(e.date)}</b>${e.coachName ? ` · ${esc(e.coachName)}` : ''}: ${esc(e.focus.map((f) => `${f.category}: ${f.title}`).join(' · '))}</p>
     ${e.metrics.length ? `<p class="note">${esc(e.metrics.map((m) => `${m.name}: ${m.value}${m.unit === '%' ? '%' : ` ${m.unit}`}`).join(' · '))}</p>` : ''}`).join('');
   $('[data-preview]').href = `/report/${report.token}`;
-  $('[data-publish]').textContent = report.status === 'published' ? 'Update & send again ↗' : 'Publish & send ↗';
+  $('[data-publish]').textContent = report.status === 'published' ? 'Update the report ↗' : 'Publish & send ↗';
   if (!form().elements.lang.options.length) form().elements.lang.append(...Object.entries(LANGUAGES).map(([id, l]) => new Option(l.en, id)));
   for (const k of ['kind', 'lang', 'headline', 'summary', 'strengths', 'closing']) form().elements[k].value = report[k] ?? '';
   renderFiles();
   renderKind();
+  renderStats();
+  renderMail();
   form().hidden = false;
   $('[data-status]').hidden = true;
   renderAi();
@@ -348,6 +358,7 @@ function collect() {
   return {
     kind: val('kind'), lang: val('lang'), headline: val('headline'), summary: val('summary'),
     strengths: val('strengths'), closing: val('closing'), videoFileId: val('videoFileId'), mediaFileId: val('mediaFileId'),
+    stats: [...document.querySelectorAll('[data-stat]')].map((el) => { const [label, value] = el.querySelectorAll('input'); return { label: label.value, value: value.value }; }),
     items, weeks, scores, shotRatings: [...document.querySelectorAll('[data-rate]')].map((x) => ({ shot: x.dataset.rate, score: x.value })),
     showBreakdown: document.querySelector('[data-show-bd]') ? document.querySelector('[data-show-bd]').checked : report.showBreakdown === true,
     voiceLines: document.querySelector('[data-voice-line]') ? [...document.querySelectorAll('[data-voice-line]')].map((t) => t.value.trim()) : undefined,
@@ -406,24 +417,80 @@ form().addEventListener('submit', async (e) => {
   try { await save(); toast('Draft saved ✅'); } catch (err) { toast(esc(err.message)); }
 });
 $('[data-preview]').addEventListener('click', async () => { if (dirty) await save().catch(() => {}); });
-$('[data-reload]').addEventListener('click', async () => {
+
+// ---------- the finished video and the email ----------
+let mailTimer = null;
+function renderMail() {
+  const m = report.mail, box = $('[data-mail-status]');
+  const at = m?.at ? new Date(m.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  box.hidden = !m;
+  box.textContent = !m ? '' : m.status === 'sent' ? `✅ Email sent ${at}${m.video ? ' with the video' : ', without a video'}.` : m.status === 'failed' ? `⚠️ The email was not sent: ${m.error}` : 'Sending the email with the video…';
+  $('[data-send]').hidden = report.status !== 'published' || !player.email;
+  clearTimeout(mailTimer);
+  if (['queued', 'sending'].includes(m?.status) && Date.now() - Date.parse(m.at) < 16 * 60e3) mailTimer = setTimeout(pollMail, 5000);
+}
+async function pollMail() {
+  try { report.mail = (await api('GET')).report.mail; } catch { /* next time */ }
+  renderMail();
+  if (['sent', 'failed'].includes(report.mail?.status)) toast(esc($('[data-mail-status]').textContent), 12000);
+}
+$('[data-video-up]').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > MAX_MAIL_VIDEO) return toast(`This video is ${(file.size / 1e6).toFixed(1)} MB. An email takes 18 MB at most.`, 12000);
+  if (file.size > SAFE_MAIL_VIDEO && !confirm(`This video is ${(file.size / 1e6).toFixed(1)} MB. Some mailboxes refuse more than 14 MB. Use it anyway?`)) return;
+  const bar = $('[data-video-progress]');
   try {
-    report = { ...report, ...collect() };
-    const data = await api('GET');
-    files = data.files;
-    renderFiles();
-    toast(`${files.length} file${files.length === 1 ? '' : 's'} in the folder`);
+    bar.hidden = false;
+    const { url, name } = await api('POST', '/video', { size: file.size, type: file.type });
+    await uploadFile(url, file, (n) => { bar.firstElementChild.style.width = `${Math.min(100, (n / file.size) * 100)}%`; });
+    files = (await api('GET')).files;
+    const mine = files.find((f) => f.name === name);
+    if (!mine) throw new Error('The video is uploaded, but not in the list yet. Open this page again in a minute.');
+    $('[name=mediaFileId]').innerHTML = fileOptions('media', mine.id);
+    await save();
+    toast('Video ready for the email ✅');
+  } catch (err) { toast(esc(err.message), 12000); } finally { bar.hidden = true; }
+});
+// The report Claude wrote in the chat: { ref, lang, headline, summary, strengths, items, shotRatings, stats, closing, … }
+$('[data-import]').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const given = JSON.parse(await file.text());
+    if (String(given.ref ?? '').toUpperCase() !== ref) return toast(`This file is for order ${esc(given.ref || '(no number)')}, this page is ${esc(ref)}.`, 12000);
+    if ((report.headline || report.items?.some((i) => i.title)) && !confirm('This replaces what is in the report now. Continue?')) return;
+    const body = Object.fromEntries(['kind', 'lang', 'headline', 'summary', 'strengths', 'closing', 'items', 'shotRatings', 'stats', 'scores', 'weeks'].filter((k) => k in given).map((k) => [k, given[k]]));
+    $('[data-ratings]').innerHTML = ''; // the ratings of the file, not the ones on screen
+    render({ ...page, files, report: (await api('PUT', '', body)).report });
+    dirty = false;
+    toast('Report filled in ✅ Check it before you publish.');
+  } catch (err) { toast(err instanceof SyntaxError ? 'This is not a report file.' : esc(err.message), 12000); }
+});
+$('[data-send]').addEventListener('click', async () => {
+  const video = val('mediaFileId');
+  if (!confirm(`Send the email to ${player.email} again, ${video ? 'with the video' : 'WITHOUT a video'}?`)) return;
+  try {
+    if (dirty) return toast('You changed something. Press “Update the report” first, then send.', 9000);
+    await api('POST', '/send');
+    report.mail = { status: 'queued', at: new Date().toISOString() };
+    renderMail();
   } catch (err) { toast(esc(err.message)); }
 });
 $('[data-publish]').addEventListener('click', async () => {
-  if (!confirm(`Publish this report? The student’s Drive folder will be shared (view only) so the videos play on the report page.${report.publishedAt ? '' : ' The student gets the email with the link right away.'}`)) return;
+  const first = !report.publishedAt, video = val('mediaFileId');
+  if (!confirm(!first ? 'Update the report page and the PDF? No email is sent.'
+    : !player.email ? 'Publish this report? This order has no email address, so nothing is sent.'
+      : `Publish this report and send the email to ${player.email} now, ${video ? 'with the finished video' : 'WITHOUT a video'}?`)) return;
   try {
     const r = await api('POST', '/publish', collect());
-    report = r.report;
+    report = { ...r.report, mail: r.mailed ? { status: 'queued', at: new Date().toISOString() } : report.mail };
     dirty = false;
-    const send = [r.email && `<a class="btn btn--lime" href="${esc(r.email)}">Send by email ↗</a>`, `<a href="${esc(r.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp ↗</a>`].filter(Boolean).join(' · ');
-    toast(`Published ✅ ${r.mailed ? 'Email sent to the student. Send again: ' : 'Not sent yet: '}${send}${r.profile === 'check' ? ' · ⚠️ This phone number already has a profile with another email: check it on the admin page' : ''}${r.email ? '' : ' (no email address on this upload)'} · <a href="${esc(r.url)}" target="_blank" rel="noopener">Open report ↗</a> · The PDF is being made — in about a minute it’s on the report page and in admin (PDF ↓ / Send PDF on WhatsApp).`, 600000);
-    $('[data-publish]').textContent = 'Update & send again ↗';
+    toast(`${first ? 'Published' : 'Updated'} ✅ ${r.profile === 'check' ? '⚠️ This phone number already has a profile with another email: check it on the admin page · ' : ''}<a href="${esc(r.url)}" target="_blank" rel="noopener">Open report ↗</a> · <a href="${esc(r.whatsapp)}" target="_blank" rel="noopener">Tell them on WhatsApp ↗</a> · The PDF is ready in about a minute`, 600000);
+    $('[data-publish]').textContent = 'Update the report ↗';
+    renderMail();
   } catch (err) { toast(esc(err.message)); }
 });
 addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });

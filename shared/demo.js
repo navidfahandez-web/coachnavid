@@ -91,6 +91,7 @@ export const DEMO_REPORTS = ROWS.map(([date, kind, headline, scores, items], i) 
   scores: scores ? Object.fromEntries(AREA_IDS.map((id, n) => [id, { score: scores[n], note: NOTES[id], shots: demoShots(id, ROWS.slice(0, i + 1).filter((x) => x[1] === 'match').length - 1) }])) : {},
   items: items.map((x) => ({ ...x, shot: QUICK_SHOT[i]?.[0] ?? '' })),
   shotRatings: QUICK_SHOT[i] ? [{ shot: QUICK_SHOT[i][0], score: QUICK_SHOT[i][1] }] : [],
+  stats: kind === 'match' ? [] : [{ label: 'Shots in the video', value: '8' }, { label: 'In balance at contact', value: '5 of 8' }, { label: 'Contact point in front', value: '6 of 8' }],
   weeks: kind === 'match' ? [
     { focus: items[0].title, plan: `2 × 45 min: ${items[0].drillName}, then 15 min of points using it.` },
     { focus: items[1].title, plan: `2 × 45 min: ${items[1].drillName} + 20 min match play.` },
@@ -146,7 +147,7 @@ export function demoPlayer() {
     reports: DEMO_REPORTS.map((r) => ({
       token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
       scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? avg(r.scores) : null,
-      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '', shotRatings: r.shotRatings, items: r.items,
+      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '', shotRatings: r.shotRatings, stats: r.stats, items: r.items,
     })),
   };
 }

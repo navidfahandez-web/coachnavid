@@ -32,6 +32,7 @@ export const button = (label, url) => `
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 24px"><tr>
 <td bgcolor="${ACCENT}" style="border-radius:999px"><a href="${esc(url)}" style="display:inline-block;padding:15px 28px;font:700 16px/1.2 ${FONT};color:${INK};text-decoration:none;border-radius:999px">${esc(label)}</a></td>
 </tr></table>`;
+export const link = (label, url) => p(`<a href="${esc(url)}" style="color:#b8380c;font-weight:700">${esc(label)}</a>`);
 // Label and value, one line each
 export const details = (rows) => `
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 24px;border-top:1px solid ${LINE}">${rows.map(([k, v]) => `<tr>

@@ -69,8 +69,25 @@ const own = {
   en: { whatHappens: 'What happens', phases: 'Your shot, phase by phase', ready: 'Hi {name}! 🎥 Your {kind} video analysis is ready:\n{url}\n\nAny questions, just reply here. Coach Navid' },
   lt: { whatHappens: 'Kas vyksta', phases: 'Smūgis po fazę', ready: 'Labas, {name}! 🎥 Jūsų {kind} video analizė paruošta:\n{url}\n\nKlausimai? Tiesiog atsakykite čia. Treneris Navid' },
 };
+// The numbers from the video, and the line about the video in the "ready" email
+const EXTRA = {
+  en: { stats: 'Your stats', attached: 'Your analysis video is attached to this email. Save it on your phone: it is not on the website.' },
+  es: { stats: 'Tus datos', attached: 'Tu video de análisis va adjunto en este email. Guárdalo en tu móvil: no está en la web.' },
+  ar: { stats: 'إحصائياتك', attached: 'فيديو التحليل مرفق بهذه الرسالة. احفظه على هاتفك، فهو غير موجود على الموقع.' },
+  lt: { stats: 'Jūsų statistika', attached: 'Analizės video pridėtas prie šio laiško. Išsaugokite jį telefone: svetainėje jo nėra.' },
+  fr: { stats: 'Vos statistiques', attached: 'Votre vidéo d’analyse est jointe à cet e-mail. Enregistrez-la sur votre téléphone : elle n’est pas sur le site.' },
+  it: { stats: 'Le tue statistiche', attached: 'Il video della tua analisi è allegato a questa email. Salvalo sul telefono: non è sul sito.' },
+  pt: { stats: 'As suas estatísticas', attached: 'O vídeo da sua análise está anexado a este email. Guarde-o no telemóvel: não está no site.' },
+  de: { stats: 'Deine Statistik', attached: 'Dein Analysevideo hängt an dieser E-Mail. Speichere es auf deinem Handy: Es ist nicht auf der Website.' },
+  nl: { stats: 'Je statistieken', attached: 'Je analysevideo zit als bijlage bij deze e-mail. Bewaar hem op je telefoon: hij staat niet op de website.' },
+  sv: { stats: 'Din statistik', attached: 'Din analysvideo är bifogad i det här mejlet. Spara den i telefonen: den finns inte på webbplatsen.' },
+  pl: { stats: 'Twoje statystyki', attached: 'Wideo z analizą jest w załączniku do tego e-maila. Zapisz je w telefonie: nie ma go na stronie.' },
+  ru: { stats: 'Ваша статистика', attached: 'Видео с анализом прикреплено к этому письму. Сохраните его на телефон: на сайте его нет.' },
+  tr: { stats: 'İstatistiklerin', attached: 'Analiz videon bu e-postanın ekinde. Telefonuna kaydet: web sitesinde yer almıyor.' },
+  hi: { stats: 'आपके आँकड़े', attached: 'आपका विश्लेषण वीडियो इस ईमेल के साथ जुड़ा है। इसे अपने फ़ोन में सेव करें: यह वेबसाइट पर नहीं है।' },
+};
 export function reportLabels(lang) {
-  const en = { ...REPORT_LABELS.en, ...own.en };
+  const en = { ...REPORT_LABELS.en, ...own.en, ...(EXTRA[lang] ?? EXTRA.en) };
   if (ROWS[lang]) return { ...en, ...Object.fromEntries(KEYS.map((k, i) => [k, ROWS[lang][i]])) };
   return lang === 'lt' ? { ...en, ...REPORT_LABELS.lt, ...own.lt } : en;
 }

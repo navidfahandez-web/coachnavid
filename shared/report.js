@@ -173,3 +173,13 @@ export function toSeconds(t) {
   const m = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/.exec(String(t ?? '').trim());
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
 }
+
+// The numbers of a report as [label, value]: the rating of each shot, then what was counted in the video
+export const statRows = (r) => [
+  ...(r.shotRatings ?? []).map((x) => { const s = SHOTS.find((y) => y.id === x.shot); return [s?.[r.lang] ?? s?.en ?? x.shot, `${x.score}/10`]; }),
+  ...(r.stats ?? []).map((x) => [x.label, x.value]),
+];
+
+// The finished video goes to the player as a file in the email. Gmail stops at 18 MB; above 14 MB some mailboxes refuse it.
+export const MAX_MAIL_VIDEO = 18e6;
+export const SAFE_MAIL_VIDEO = 14e6;

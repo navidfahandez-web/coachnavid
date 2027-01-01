@@ -85,6 +85,17 @@ export async function gmailSend(message) {
   if (!res.ok) throw new Error(`Gmail: ${(await res.json().catch(() => ({}))).error?.message || res.status}`);
 }
 
+// The same, for an email with a video: the message goes as it is (Gmail takes 25 MB in total, files grow by a third in an email)
+export async function gmailSendBig(message) {
+  if (!(await mailAllowed())) throw new Error('Gmail is not connected yet: admin page → Connect Google again');
+  const res = await fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'message/rfc822' },
+    body: message,
+  });
+  if (!res.ok) throw new Error(`Gmail: ${(await res.json().catch(() => ({}))).error?.message || res.status}`);
+}
+
 // ---- Drive API ----
 export async function drive(path, init = {}) {
   const res = await fetch(`https://www.googleapis.com/drive/v3/${path}`, {
@@ -149,8 +160,8 @@ export async function startResumableUpload({ name, parent, mimeType, size, origi
 export const listFolder = (id) =>
   drive(`files?q=${encodeURIComponent(`'${id}' in parents and trashed = false`)}&fields=files(id,name,size,mimeType,createdTime)`);
 
-// Anyone with the link can view (used when Navid delivers the analysis).
-export const shareFolder = (id) =>
+// Anyone with the link can view this one file (the PDF of a report).
+export const shareFile = (id) =>
   drive(`files/${id}/permissions?fields=id`, { method: 'POST', body: JSON.stringify({ role: 'reader', type: 'anyone' }) });
 
 // Upload a file in one request (small files: generated docs and PDFs).

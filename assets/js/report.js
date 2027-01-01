@@ -1,5 +1,5 @@
 // Student's video analysis report: coachnavid.com/report/<token>
-import { AREAS, KINDS, SHOTS, itemVideo, toSeconds } from '../../shared/report.js';
+import { AREAS, KINDS, SHOTS, itemVideo, statRows, toSeconds } from '../../shared/report.js';
 import { dirOf, localeOf, reportLabels } from '../../shared/languages.js';
 import { coachMessage, coachWords } from '../../shared/coach-message.js';
 import { demoReport } from '../../shared/demo.js';
@@ -179,6 +179,7 @@ function render(r) {
     ${videos.length ? `<section class="rp__sec rp__noprint"><h2 class="rp__h">${L.video}</h2>${videos.map((id, n) => `<div class="rp__embed"><iframe src="${drive(id)}/preview" allow="autoplay" allowfullscreen loading="${n ? 'lazy' : 'eager'}" title="${esc(L.video)}${videos.length > 1 ? ` ${n + 1}` : ''}"></iframe></div>`).join('')}</section>` : ''}
     ${r.summary ? `<section class="rp__sec"><h2 class="rp__h">${L.summary}</h2>${para(r.summary)}</section>` : ''}
     ${r.strengths ? `<section class="rp__sec rp__good"><h2 class="rp__h">${L.strengths}</h2>${para(r.strengths)}</section>` : ''}
+    ${statRows(r).length ? `<section class="rp__sec"><h2 class="rp__h">${L.stats}</h2><dl class="rp__stats">${statRows(r).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>` : ''}
     ${KINDS[r.kind]?.scores ? scorecard(r, L) : ''}
     ${items(r, L)}
     ${media}

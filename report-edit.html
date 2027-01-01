@@ -33,7 +33,7 @@
         <p class="bk__notes" data-student-notes hidden></p>
         <div class="rb__row">
           <label class="field">Report type
-            <select name="kind"><option value="quick">Shot Improvement — 3 errors, fixes &amp; drills, voice note</option><option value="match">Match Report — scorecard, top 3 fixes, voice-over, 3-week plan</option></select>
+            <select name="kind"><option value="quick">Shot Improvement — 3 errors, fixes &amp; drills</option><option value="match">Match Report — scorecard, top 3 fixes, voice-over, 3-week plan</option></select>
           </label>
           <label class="field">Language
             <select name="lang"></select>
@@ -41,6 +41,16 @@
           <label class="field">Student’s video (for timestamp links)
             <select name="videoFileId" data-files="video"></select>
           </label>
+        </div>
+      </section>
+
+      <section class="adm-box rb__ai">
+        <div class="rb__ai-top">
+          <div>
+            <h3>Report made in the chat</h3>
+            <p class="note">Choose the report file Claude gave you. It fills in everything below. Check it, add the finished video, then publish.</p>
+          </div>
+          <label class="btn btn--lime rb__pick">Choose report file<input type="file" accept=".json,application/json" data-import /></label>
         </div>
       </section>
 
@@ -103,24 +113,33 @@
         <div class="rb__ratings" data-ratings hidden></div>
       </section>
 
+      <section class="adm-box">
+        <h3>Stats from the video</h3>
+        <p class="note">Only what you can really count or see, e.g. “In balance at contact” and “5 of 8”. Shown on the report, the PDF, the profile and the email.</p>
+        <div data-stats></div>
+      </section>
+
       <section class="adm-box" data-weeks-box>
         <h3>3-week practice plan</h3>
         <div data-weeks></div>
       </section>
 
       <section class="adm-box">
-        <h3 data-media-title>Voice note</h3>
-        <p class="note">Record it on your phone, drop it in the student’s Drive folder (<a data-folder target="_blank" rel="noopener">open folder ↗</a>), then press Reload files.</p>
+        <h3>Finished video</h3>
+        <p class="note">The player gets it as a file in the email. It is never on the report page or the profile. 18 MB at most, 14 MB or less is safest. <a data-folder target="_blank" rel="noopener">Open the order folder ↗</a></p>
         <div class="rb__row">
-          <label class="field">File <select name="mediaFileId" data-files="media"></select></label>
-          <button class="btn btn--ghost" type="button" data-reload>Reload files</button>
+          <label class="field">Video for the email <select name="mediaFileId" data-files="media"></select></label>
+          <label class="btn btn--ghost rb__pick">Upload video<input type="file" accept="video/mp4,video/quicktime" data-video-up /></label>
         </div>
+        <div class="upload__progress" data-video-progress hidden><i></i></div>
+        <p class="note" data-mail-status hidden></p>
         <label class="field">Final word <textarea name="closing" rows="3" placeholder="Motivating close + next step (e.g. book a lesson to work on it together)."></textarea></label>
       </section>
 
       <div class="rb__bar">
         <span class="note" data-saved></span>
         <button class="btn btn--ghost" type="submit">Save draft</button>
+        <button class="btn btn--ghost" type="button" data-send hidden>Send the email again</button>
         <a class="btn btn--ghost" data-preview target="_blank" rel="noopener">Preview ↗</a>
         <button class="btn btn--lime" type="button" data-publish>Publish &amp; send ↗</button>
       </div>

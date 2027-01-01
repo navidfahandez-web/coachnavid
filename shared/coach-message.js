@@ -9,7 +9,7 @@ const WORDS = {
     copy: 'Copy message', copied: 'Copied ✓', wa: 'Send on WhatsApp', mail: 'Send by email', subject: 'My padel video analysis',
     note: 'Your coach sees this report only. Your profile, orders and older reports stay private.',
     hi: 'Hi {coach}!', hiNo: 'Hi coach!', open: 'Coach Navid analysed my padel video. This is what I need to work on:',
-    fix: 'Fix', drill: 'Drill', how: 'How', ask: 'Can we work on this in our next training?', url: 'Full analysis with the video:',
+    fix: 'Fix', drill: 'Drill', how: 'How', ask: 'Can we work on this in our next training?', url: 'Full analysis:',
     seen: '{name} shared this analysis with you, their coach.', seenCta: 'Video analysis for your players', print: 'Save as PDF',
   },
   es: {
@@ -18,7 +18,7 @@ const WORDS = {
     copy: 'Copiar mensaje', copied: 'Copiado ✓', wa: 'Enviar por WhatsApp', mail: 'Enviar por email', subject: 'Mi análisis de video de pádel',
     note: 'Tu entrenador solo ve este informe. Tu perfil, tus pedidos y tus informes anteriores siguen siendo privados.',
     hi: '¡Hola, {coach}!', hiNo: '¡Hola, coach!', open: 'Coach Navid ha analizado mi video de pádel. Esto es lo que tengo que trabajar:',
-    fix: 'Corrección', drill: 'Ejercicio', how: 'Cómo', ask: '¿Lo trabajamos en el próximo entrenamiento?', url: 'El análisis completo con el video:',
+    fix: 'Corrección', drill: 'Ejercicio', how: 'Cómo', ask: '¿Lo trabajamos en el próximo entrenamiento?', url: 'El análisis completo:',
     seen: '{name} comparte este análisis contigo, su entrenador.', seenCta: 'Análisis de video para tus jugadores', print: 'Guardar como PDF',
   },
   lt: {
@@ -27,7 +27,7 @@ const WORDS = {
     copy: 'Kopijuoti žinutę', copied: 'Nukopijuota ✓', wa: 'Siųsti per WhatsApp', mail: 'Siųsti el. paštu', subject: 'Mano padelio video analizė',
     note: 'Treneris matys tik šią ataskaitą. Jūsų profilis, užsakymai ir ankstesnės ataskaitos lieka privatūs.',
     hi: 'Sveiki, {coach}!', hiNo: 'Sveiki, treneri!', open: 'Treneris Navid išanalizavo mano padelio video. Štai ką turiu tobulinti:',
-    fix: 'Pataisymas', drill: 'Pratimas', how: 'Kaip', ask: 'Ar galime prie to padirbėti per kitą treniruotę?', url: 'Visa analizė su video:',
+    fix: 'Pataisymas', drill: 'Pratimas', how: 'Kaip', ask: 'Ar galime prie to padirbėti per kitą treniruotę?', url: 'Visa analizė:',
     seen: '{name} dalijasi šia analize su jumis, savo treneriu.', seenCta: 'Video analizė jūsų žaidėjams', print: 'Išsaugoti PDF',
   },
 };

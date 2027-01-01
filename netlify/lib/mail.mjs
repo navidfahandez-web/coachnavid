@@ -1,7 +1,9 @@
 // Emails the website sends by itself, from the Google account connected on the admin page
 // (the same connection as the Drive uploads, with permission to send email).
-import { gmailSend } from './google.mjs';
-import { button, details, lead, mailWords, orderSteps, page, para } from './mail-html.mjs';
+import { gmailSend, gmailSendBig } from './google.mjs';
+import { button, details, lead, link, mailWords, orderSteps, page, para } from './mail-html.mjs';
+import { reportLabels } from '../../shared/languages.js';
+import { coachWords } from '../../shared/coach-message.js';
 
 const COACH_EMAIL = 'navid@thepadelbeast.com';
 const HELP = '+971 56 167 7227';
@@ -15,13 +17,21 @@ const header = (s) => ([...String(s).replace(/\s+/g, ' ').trim()].slice(0, 180).
 const part = (type, body) => [`Content-Type: text/${type}; charset=UTF-8`, 'Content-Transfer-Encoding: base64', '', b64(body.replace(/\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n')];
 
 // With `html`, the email has both versions: the designed one, and plain text for apps that can't show it.
-async function send({ to, subject, text, html, replyTo }) {
+// `file` { name, type, data } goes along as an attachment.
+async function send({ to, subject, text, html, replyTo, file }) {
   if ([to, replyTo].some((a) => /[\s,;<>"]/.test(a))) throw new Error('that email address can’t be used');
-  await gmailSend([
-    `To: ${to}`, ...(replyTo ? [`Reply-To: ${replyTo}`] : []), `Subject: ${header(subject)}`,
-    'MIME-Version: 1.0',
+  const top = [`To: ${to}`, ...(replyTo ? [`Reply-To: ${replyTo}`] : []), `Subject: ${header(subject)}`, 'MIME-Version: 1.0'];
+  const content = [
     ...(html ? [`Content-Type: multipart/alternative; boundary="${SPLIT}"`, '', `--${SPLIT}`, ...part('plain', text), `--${SPLIT}`, ...part('html', html), `--${SPLIT}--`] : part('plain', text)),
-  ].join('\r\n'));
+  ];
+  if (!file) return gmailSend([...top, ...content].join('\r\n'));
+  const name = file.name.replace(/[^\w. -]/g, '');
+  return gmailSendBig(Buffer.from([
+    ...top, `Content-Type: multipart/mixed; boundary="${SPLIT}-file"`, '',
+    `--${SPLIT}-file`, ...content, `--${SPLIT}-file`,
+    `Content-Type: ${file.type}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`, 'Content-Transfer-Encoding: base64', '',
+    file.data.toString('base64').replace(/.{76}/g, '$&\r\n'), `--${SPLIT}-file--`, '',
+  ].join('\r\n'), 'latin1'));
 }
 
 export const mailCoach = (u, subject, text) => send({ to: COACH_EMAIL, subject, text, replyTo: u.email });
@@ -107,14 +117,24 @@ export function profileMail(links, site) {
 }
 export const mailProfile = (to, links, site) => send({ to, ...profileMail(links, site), replyTo: COACH_EMAIL });
 
-// "Your analysis is ready", the first time Navid publishes the report.
-export function reportMail({ subject, text, lang, url }) {
-  const w = mailWords(lang);
+// "Your analysis is ready": the finished video as a file, and links to the report, the profile and the coach message.
+// `rows`: the numbers from the video, [[label, value]].
+export function reportMail({ subject, text, lang, url, profile = '', rows = [], video = false }) {
+  const w = mailWords(lang), L = reportLabels(lang), coach = coachWords(lang).title;
   const [before, after = ''] = text.split(url).map((s) => s.trim());
+  const hello = before.replace(/\s*:$/, '.');
+  const bye = after.replace(/\s*(Coach|Treneris|Тренер|المدرب) (Navid|نافيد)$/, '');
+  const toProfile = WORDS[lang] ? w.profile : L.progressCta.replace(/\s*→$/, '');
   const html = page({
-    lang, title: w.ready, preview: before, help: `WhatsApp: ${HELP}`,
-    body: [para(before.replace(/\s*:$/, '.')), button(w.report, url), para(after.replace(/\s*(Coach|Treneris) Navid$/, ''))].join(''),
+    lang, title: w.ready, preview: video ? L.attached : hello, help: `WhatsApp: ${HELP}`,
+    body: [
+      para(hello), ...(video ? [para(L.attached)] : []), button(w.report, url),
+      ...(rows.length ? [lead(`${L.stats}: `), details(rows)] : []),
+      ...(profile ? [link(toProfile, profile)] : []), link(coach, `${url}#coach`), para(bye),
+    ].join(''),
   });
-  return { subject, text: `${text}\n${HELP}`, html };
+  const plain = [hello, '', ...(video ? [L.attached, ''] : []), `${w.report}: ${url}`, '', ...(rows.length ? [`${L.stats}:`, ...rows.map(([k, v]) => `${k}: ${v}`), ''] : []),
+    ...(profile ? [`${toProfile}: ${profile}`] : []), `${coach}: ${url}#coach`, '', bye, '', 'Coach Navid', HELP].join('\n');
+  return { subject, text: plain, html };
 }
-export const mailReport = (u, message) => send({ to: u.email, ...reportMail(message), replyTo: COACH_EMAIL });
+export const mailReport = (u, message, file) => send({ to: u.email, ...reportMail({ ...message, video: Boolean(file) }), replyTo: COACH_EMAIL, file });

@@ -1,7 +1,9 @@
 // Video analysis reports — one per upload (VA0001…), written by Navid in the admin builder.
 //   GET  /api/admin/reports/:ref          (admin) the report (a fresh draft the first time) + the folder's files
 //   PUT  /api/admin/reports/:ref          (admin) save the draft
-//   POST /api/admin/reports/:ref/publish  (admin) publish: share the folder, return the email and WhatsApp message for the student
+//   POST /api/admin/reports/:ref/publish  (admin) publish: PDF, and the first time the email with the finished video
+//   POST /api/admin/reports/:ref/send     (admin) the same email again
+//   POST /api/admin/reports/:ref/video    (admin) where the browser uploads the finished video
 //   GET  /api/report/:token               the student's report (drafts only with the admin key, for preview)
 //                                         a second link (coachToken) shows the same report for the student's coach, without profile or history
 //   GET  /api/player/:token               a player's progress: every published report, scores over time
@@ -9,13 +11,12 @@
 import { randomBytes } from 'node:crypto';
 import { isAdmin, json, requireAdmin } from '../lib/auth.mjs';
 import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
-import { listFolder, shareFolder } from '../lib/google.mjs';
+import { listFolder, startResumableUpload } from '../lib/google.mjs';
 import { SITE_URL } from '../lib/google.mjs';
 import { ensurePlayer as savePlayer, externalKey, linkEmail, owns, playerKey, playerTokenKey } from '../lib/players.mjs';
-import { AREAS, KINDS, SHOTS, areaScore, kindForPlan, maxItems } from '../../shared/report.js';
+import { AREAS, KINDS, MAX_MAIL_VIDEO, SHOTS, areaScore, kindForPlan, maxItems } from '../../shared/report.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
 import { reportMessage } from '../lib/deliver.mjs';
-import { mailReport } from '../lib/mail.mjs';
 import { canAnalyze, NO_KEY } from '../lib/claude.mjs';
 
 const UPLOADS = 'uploads/list';
@@ -74,7 +75,7 @@ function blankReport(u) {
     student: { firstName: u.firstName, lastName: u.lastName, phone: u.phone },
     folderId: u.folderId, studentNotes: u.notes ?? '',
     headline: '', summary: '', strengths: '', closing: '',
-    items: [], shotRatings: [], scores: {}, weeks: [], videoFileId: null, mediaFileId: null,
+    items: [], shotRatings: [], stats: [], scores: {}, weeks: [], videoFileId: null, mediaFileId: null,
     createdAt: new Date().toISOString(), updatedAt: null, publishedAt: null,
   };
 }
@@ -83,7 +84,7 @@ function blankReport(u) {
 // A field left out of the save keeps its stored value (a partial save must never wipe the draft).
 function sanitize(r, given) {
   const b = { ...given };
-  for (const k of ['kind', 'lang', 'headline', 'summary', 'strengths', 'closing', 'items', 'shotRatings', 'weeks', 'videoFileId', 'mediaFileId']) if (!(k in b)) b[k] = r[k];
+  for (const k of ['kind', 'lang', 'headline', 'summary', 'strengths', 'closing', 'items', 'shotRatings', 'stats', 'weeks', 'videoFileId', 'mediaFileId']) if (!(k in b)) b[k] = r[k];
   const keepScores = !('scores' in b);
   const kind = KINDS[b.kind] ? b.kind : r.kind;
   const spec = KINDS[kind];
@@ -93,6 +94,7 @@ function sanitize(r, given) {
   const rated = new Set();
   const shotRatings = (Array.isArray(b.shotRatings) ? b.shotRatings : []).map((x) => ({ shot: shotId(x?.shot), score: Math.round(Number(x?.score)) }))
     .filter((x) => x.shot && x.score >= 1 && x.score <= 10 && !rated.has(x.shot) && rated.add(x.shot)).slice(0, 6);
+  const stats = (Array.isArray(b.stats) ? b.stats : []).map((x) => ({ label: line(x?.label, 60), value: line(x?.value, 40) })).filter((x) => x.label && x.value).slice(0, 8);
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, limit).map((i) => ({
     shot: shotId(i?.shot), videoFileId: fileId(i?.videoFileId),
     time: line(i?.time, 12), confirmed: i?.confirmed === true || i?.confirmed === 'true', clipStart: line(i?.clipStart, 12), clipLen: Number(i?.clipLen) > 0 ? Math.min(8, Number(i.clipLen)) : null, title: line(i?.title), detail: str(i?.detail, 600),
@@ -117,7 +119,7 @@ function sanitize(r, given) {
   return {
     ...r, kind, lang: isLanguage(b.lang) ? b.lang : 'en',
     headline: line(b.headline, 140), summary: str(b.summary, 1500), strengths: str(b.strengths, 800), closing: str(b.closing, 800),
-    items, shotRatings, scores: keepScores ? r.scores ?? {} : scores, weeks, videoFileId: fileId(b.videoFileId), mediaFileId: fileId(b.mediaFileId),
+    items, shotRatings, stats, scores: keepScores ? r.scores ?? {} : scores, weeks, videoFileId: fileId(b.videoFileId), mediaFileId: fileId(b.mediaFileId),
     // one voice-over line per fix (spoken in Navid's Higgsfield voice, then laid on the fix clip)
     // Navid's choice: show the AI's shot breakdown (marked pictures) on the student's report
     showBreakdown: 'showBreakdown' in b ? b.showBreakdown === true : r.showBreakdown === true,
@@ -127,9 +129,25 @@ function sanitize(r, given) {
 }
 
 const saveReport = async (r) => {
-  await updateJSON(reportKey(r.ref), (x) => { const keep = x.coachToken; Object.keys(x).forEach((k) => delete x[k]); Object.assign(x, r, keep ? { coachToken: keep } : {}); }, {});
+  await updateJSON(reportKey(r.ref), (x) => { const { coachToken: coach, mail } = x; Object.keys(x).forEach((k) => delete x[k]); Object.assign(x, r, coach ? { coachToken: coach } : {}, mail ? { mail } : {}); }, {});
   await updateJSON(tokenKey(r.token), (x) => { x.ref = r.ref; }, {});
 };
+
+// Puts the email in the queue and starts it in the background (the video makes it slow). false: one is already on its way.
+async function queueMail(req, ref) {
+  const ok = await updateJSON(reportKey(ref), (x) => {
+    if (['queued', 'sending'].includes(x.mail?.status) && Date.now() - Date.parse(x.mail.at) < 16 * 60e3) return false;
+    x.mail = { status: 'queued', at: new Date().toISOString() };
+    return true;
+  }, {});
+  if (!ok) return false;
+  await fetch(`${new URL(req.url).origin}/api/deliver-run`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() },
+    body: JSON.stringify({ ref }),
+  }).catch((err) => updateJSON(reportKey(ref), (x) => { x.mail = { status: 'failed', error: err.message, at: new Date().toISOString() }; }, {}));
+  return true;
+}
 
 // What the student's page needs (no phone number, no folder id).
 async function publicView(r) {
@@ -145,7 +163,9 @@ async function publicView(r) {
     const e = await readJSON(reportKey(x.ref));
     if (e) history.push({ token: e.token, kind: e.kind, headline: e.headline, publishedAt: e.publishedAt, scores: e.scores });
   }
-  const { student, folderId, studentNotes, ai, clips, ...rest } = r; // ai notes and raw clips are for Navid only
+  const { student, folderId, studentNotes, ai, clips, mail, ...rest } = r; // ai notes and raw clips are for Navid only
+  // The video is only in the email. Reports from before that keep the video on the page: those players never got a file.
+  if (r.videoByMail || !r.publishedAt) Object.assign(rest, { videoFileId: null, mediaFileId: null, items: r.items.map((i) => ({ ...i, videoFileId: null })) });
   // the shot breakdown pictures, only when Navid ticked "show on the student's report"
   const breakdown = r.showBreakdown && ai?.breakdown?.length ? ai.breakdown.map((s) => ({
     index: s.index, time: s.time, title: s.title,
@@ -198,7 +218,7 @@ export default async (req, context) => {
         token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
         scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? scoreAverage(r.scores) : null,
         fixes: r.items.filter((i) => i.title).map((i) => i.title), fixText: r.items.find((i) => i.title)?.fix ?? '',
-        shotRatings: r.shotRatings ?? [], items: r.items.filter((i) => i.title).map(({ shot, title, fix, drillName, drillHow }) => ({ shot: shot ?? '', title, fix, drillName, drillHow })), pdfFileId: r.pdfFileId ?? null,
+        shotRatings: r.shotRatings ?? [], stats: r.stats ?? [], items: r.items.filter((i) => i.title).map(({ shot, title, fix, drillName, drillHow }) => ({ shot: shot ?? '', title, fix, drillName, drillHow })), pdfFileId: r.pdfFileId ?? null,
       })),
       external: await readJSON(externalKey(pointer.phone), []),
       lessons: (await readJSON(`lessons/${pointer.phone}`, [])).filter((l) => l.status === 'ready')
@@ -299,15 +319,27 @@ export default async (req, context) => {
     return json({ report: await readJSON(reportKey(ref)) });
   }
 
+  if (req.method === 'POST' && pathname.endsWith('/video')) { // the finished video, straight from the browser to the order's Drive folder
+    const size = Number(b.size);
+    if (!/^video\//.test(String(b.type ?? ''))) return json({ error: 'Please choose a video file.' }, 400);
+    if (!(size > 0) || size > MAX_MAIL_VIDEO) return json({ error: 'The video can be 18 MB at most, so that it fits in an email.' }, 400);
+    const name = `${ref} – analysis ${new Date().toISOString().slice(0, 16).replace('T', ' ')}.${b.type === 'video/quicktime' ? 'mov' : 'mp4'}`; // the AI draft skips files that start with the order number
+    return json({ name, url: await startResumableUpload({ name, parent: r.folderId, mimeType: b.type, size, origin: req.headers.get('origin') || new URL(req.url).origin }) });
+  }
+
+  if (req.method === 'POST' && pathname.endsWith('/send')) { // the email again (a correction, a new video, or it failed)
+    if (r.status !== 'published') return json({ error: 'Publish the report first.' }, 400);
+    if (!u.email) return json({ error: 'This order has no email address.' }, 400);
+    if (!(await queueMail(req, ref))) return json({ error: 'The email is already on its way.' }, 409);
+    return json({ ok: true });
+  }
+
   if (req.method === 'POST' && pathname.endsWith('/publish')) {
     if (u.inhouse) return json({ error: 'This is an in-house video. Send it from In-house video analysis.' }, 400);
     if (b && Object.keys(b).length) r = sanitize(r, b);
     if (!r.items.some((i) => i.title)) return json({ error: 'Add at least one error/fix before publishing.' }, 400);
-    try { await shareFolder(r.folderId); } catch (err) {
-      return json({ error: `Couldn’t share the Drive folder: ${err.message}` }, 502);
-    }
     const first = !r.publishedAt;
-    r = { ...r, status: 'published', publishedAt: r.publishedAt ?? new Date().toISOString() };
+    r = { ...r, status: 'published', ...(first ? { videoByMail: true } : {}), publishedAt: r.publishedAt ?? new Date().toISOString() };
     await saveReport(r);
     const player = await ensurePlayer(r, u);
     await updateJSON(INDEX, (list) => {
@@ -327,13 +359,8 @@ export default async (req, context) => {
       body: JSON.stringify({ ref: r.ref }),
     }).catch((err) => logActivity({ kind: 'failed', text: `Report ${r.ref}: PDF not started — ${err.message}` }));
     const send = reportMessage(u, { lang: r.lang, kindName: KINDS[r.kind].name, url: reportUrl(r.token) });
-    // The first time the student gets it by email straight away; after a correction Navid decides
-    let mailed = false;
-    if (first && u.email) {
-      try { await mailReport(u, send); mailed = true; await logActivity({ kind: 'sent', text: `Report ${r.ref}: email to the student sent.` }); } catch (err) {
-        await logActivity({ kind: 'failed', text: `Report ${r.ref}: email to the student not sent — ${err.message}` });
-      }
-    }
+    // The first time the student gets the email straight away; after a correction Navid presses "Send the email again"
+    const mailed = first && Boolean(u.email) && await queueMail(req, r.ref);
     return json({ ok: true, report: r, pdfPending: true, url: reportUrl(r.token), whatsapp: send.whatsapp, email: send.email, mailed, profile: u.email && !player ? 'check' : 'linked' });
   }
 
@@ -341,5 +368,5 @@ export default async (req, context) => {
 };
 
 export const config = {
-  path: ['/api/admin/reports/:ref', '/api/admin/reports/:ref/publish', '/api/admin/reports/:ref/ai', '/api/admin/reports/:ref/check', '/api/admin/reports/:ref/clips', '/api/admin/reports/:ref/voice', '/api/report/:token', '/api/player/:token', '/api/admin/players'],
+  path: ['/api/admin/reports/:ref', '/api/admin/reports/:ref/publish', '/api/admin/reports/:ref/send', '/api/admin/reports/:ref/video', '/api/admin/reports/:ref/ai', '/api/admin/reports/:ref/check', '/api/admin/reports/:ref/clips', '/api/admin/reports/:ref/voice', '/api/report/:token', '/api/player/:token', '/api/admin/players'],
 };

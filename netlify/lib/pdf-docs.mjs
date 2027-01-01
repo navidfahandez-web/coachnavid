@@ -1,6 +1,6 @@
 // The two Coach Navid PDFs, built with pdf-design: lesson summaries and video-analysis reports.
 // Pure functions (no server imports) so they can be previewed in a browser.
-import { AREAS, KINDS, SHOTS } from '../../shared/report.js';
+import { AREAS, KINDS, SHOTS, statRows } from '../../shared/report.js';
 import { isLanguage, reportLabels } from '../../shared/languages.js';
 import { block, doc, esc, longDate } from './pdf-design.mjs';
 
@@ -93,6 +93,7 @@ export function reportDoc(r, history = []) {
   const date = longDate(r.publishedAt || new Date().toISOString(), r.lang);
   const prev = [...history].reverse().find((x) => x.kind === 'match');
   const items = r.items.filter((i) => i.title);
+  const stats = statRows(r);
 
   const bars = kind.scores ? `<div class="bars">${AREAS.map((a) => {
     const s = r.scores?.[a.id];
@@ -121,6 +122,7 @@ export function reportDoc(r, history = []) {
         title: t.summary, sub: t.summarySub, pills: [kind.name, r.ref],
         body: block.text(r.summary) + (r.strengths ? block.key(t.strengths, r.strengths) : ''),
       },
+      stats.length ? { title: reportLabels(r.lang).stats, sub: '', body: block.list(stats.map(([k, v]) => ({ html: `${esc(k)}: <b>${esc(v)}</b>` }))) } : null,
       kind.scores ? { title: t.scorecard, sub: t.scorecardSub, body: bars } : null,
       ...items.map((i, n) => ({
         title: i.title, sub: `${t.fix} ${n + 1}`,
