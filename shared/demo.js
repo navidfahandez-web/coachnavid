@@ -3,6 +3,7 @@
 // Clearly labelled as an example; not a real student.
 import { loyaltyState } from './loyalty.js';
 import { findDrill } from './drills.js';
+import { forPlayer } from './soon.js';
 
 const drill = (name) => findDrill(name) ?? { name, how: '' };
 const item = (time, title, detail, fix, drillName) => ({ time, title, detail, fix, drillName, drillHow: drill(drillName).how, drillOk: Boolean(drill(drillName).how) && !drill(drillName).draft }); // the example shows no draft drills
@@ -55,8 +56,8 @@ const ROWS = [
     item('31:40', 'Waiting for the mistake', 'Good patience — now add the attack when the ball is high.', 'High ball at the net = víbora or smash, no waiting.', 'Smash decision drill'),
   ]],
   ['2026-11-07', 'match', 'Ready for competition', [7, 8, 7, 7, 7, 8], [
-    item('5:48', 'Second serve too safe', 'The second serve sits up and gets attacked.', 'Same routine, aim the glass, add slice.', 'Same serve, same routine'),
     item('20:15', 'Por 3 attempts too early', 'You try por 3 from balls that are not short enough.', 'Only por 3 inside the service box.', 'Smash decision drill'),
+    item('5:48', 'Second serve too safe', 'The second serve sits up and gets attacked.', 'Same routine, aim the glass, add slice.', 'Same serve, same routine'),
     item('44:02', 'Talk more on big points', 'Communication dips at 30–30 and deuce.', 'Call every ball on big points — louder, not quieter.', 'Call every ball'),
   ]],
 ];
@@ -149,7 +150,7 @@ export function demoPlayer() {
     reports: DEMO_REPORTS.map((r) => ({
       token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
       scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? avg(r.scores) : null,
-      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '', strengths: r.strengths, shotRatings: r.shotRatings, stats: r.stats, items: r.items,
+      fixes: r.items.map((x) => x.title), fixText: r.items[0]?.fix ?? '', strengths: r.strengths, shotRatings: r.shotRatings, stats: r.stats, items: forPlayer(r).items,
     })),
   };
 }
