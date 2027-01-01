@@ -1,7 +1,8 @@
 // POST /api/bookings      → student requests a lesson (held as "pending")
 // GET  /api/bookings/:id  → student's page polls the status of their request
 import { findById, logActivity, newIds, nextLessonRef, updateDay } from '../lib/store.mjs';
-import { notifyCoach } from '../lib/whatsapp.mjs';
+import { mailCoachNote } from '../lib/mail.mjs';
+import { describeSlot } from '../lib/whatsapp.mjs';
 import { blockedDates } from '../lib/settings.mjs';
 import { isBlocking, isValidDate, unavailableReason } from '../../shared/rules.js';
 import { DEFAULT_LOCATION, locationById } from '../../shared/schedule.js';
@@ -67,12 +68,18 @@ export default async (req, context) => {
   }
 
   try {
-    await notifyCoach(booking);
-    await logActivity({ kind: 'sent', text: `Request ${booking.code} sent to Navid’s WhatsApp (accepted by Meta).` });
+    const who = `${booking.firstName} ${booking.lastName}`;
+    await mailCoachNote(`New lesson request ${booking.code}: ${who}`, [
+      `🎾 New lesson request ${booking.code}`, '',
+      `Student: ${who}`, `Phone: ${booking.phone}`, `When: ${describeSlot(booking)}`,
+      ...(booking.notes ? [`Wants to work on: ${booking.notes}`] : []), '',
+      'Confirm or decline it here: https://coachnavid.com/admin',
+    ].join('\n'));
+    await logActivity({ kind: 'sent', text: `Request ${booking.code} sent to Navid’s email.` });
   } catch (err) {
-    await logActivity({ kind: 'failed', text: `Request ${booking.code}: Meta refused the alert — ${err.message}` });
+    await logActivity({ kind: 'failed', text: `Request ${booking.code}: the email to Navid was not sent — ${err.message}` });
     // Keep the request anyway: it's on the admin page, so Navid can still answer it.
-    console.error(`WhatsApp notify failed: ${err.message}`);
+    console.error(`Lesson request email failed: ${err.message}`);
     await updateDay(date, (bookings) => {
       const b = bookings.find((x) => x.id === booking.id);
       if (b) Object.assign(b, { notifyFailed: true, notifyError: String(err.message).slice(0, 300) });

@@ -1,8 +1,9 @@
 // Runs every hour (Netlify scheduled function). Finds confirmed lessons that start
 // within the next 24h and haven't had a reminder yet, marks them as due, and sends
-// Navid one WhatsApp with a one-tap link per student (he sends it from WhatsApp Business).
+// Navid one email with a one-tap WhatsApp link per student (Navid sends it from WhatsApp Business).
 import { logActivity, upcoming, updateDay } from '../lib/store.mjs';
-import { alertCoach, describeSlot, reminderLink } from '../lib/whatsapp.mjs';
+import { mailCoachNote } from '../lib/mail.mjs';
+import { describeSlot, reminderLink } from '../lib/whatsapp.mjs';
 import { lessonStartMs, RULES } from '../../shared/rules.js';
 
 export default async () => {
@@ -26,12 +27,12 @@ export default async () => {
   const lines = due.map((b) => `• ${b.firstName} ${b.lastName} — ${describeSlot(b)} (${b.code})\n  Send reminder: ${reminderLink(b)}`);
   try {
     const who = due.map((b) => `${b.firstName} ${b.lastName} (${b.code})`).join(', ');
-    await alertCoach(`${due.length} lesson reminder${due.length === 1 ? '' : 's'} to send: ${who}`,
+    await mailCoachNote(`${due.length} lesson reminder${due.length === 1 ? '' : 's'} to send: ${who}`,
       `⏰ Lesson reminders to send\n\n${lines.join('\n\n')}\n\nAlso on coachnavid.com/admin`);
-    await logActivity({ kind: 'sent', text: `Reminder digest sent to Navid for ${due.map((b) => b.code).join(', ')}.` });
+    await logActivity({ kind: 'sent', text: `Reminder email sent to Navid for ${due.map((b) => b.code).join(', ')}.` });
   } catch (err) {
     console.error(`Reminder digest failed: ${err.message}`);
-    await logActivity({ kind: 'failed', text: `Couldn’t send the reminder digest — ${err.message}. The reminders are still on the admin page.` });
+    await logActivity({ kind: 'failed', text: `Couldn’t send the reminder email — ${err.message}. The reminders are still on the admin page.` });
   }
   return new Response(`reminders due: ${due.length}`);
 };

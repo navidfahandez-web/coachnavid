@@ -13,13 +13,15 @@ const header = (s) => ([...String(s).replace(/\s+/g, ' ').trim()].slice(0, 180).
 async function send({ to, subject, text, replyTo }) {
   if ([to, replyTo].some((a) => /[\s,;<>"]/.test(a))) throw new Error('that email address can’t be used');
   await gmailSend([
-    `To: ${to}`, `Reply-To: ${replyTo}`, `Subject: ${header(subject)}`,
+    `To: ${to}`, ...(replyTo ? [`Reply-To: ${replyTo}`] : []), `Subject: ${header(subject)}`,
     'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
     b64(text.replace(/\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n'),
   ].join('\r\n'));
 }
 
 export const mailCoach = (u, subject, text) => send({ to: COACH_EMAIL, subject, text, replyTo: u.email });
+// Lessons: no email address is asked for there, so there is nobody to reply to.
+export const mailCoachNote = (subject, text) => send({ to: COACH_EMAIL, subject, text });
 
 // Order confirmation for the customer. `state`: paid (Ziina confirmed it), claimed (they say they paid,
 // Navid checks it) or later (Navid sends the payment details).
