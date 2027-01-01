@@ -9,8 +9,8 @@ import { getStore } from '@netlify/blobs';
 import { isAdmin } from '../lib/auth.mjs';
 import { readJSON } from '../lib/store.mjs';
 import { uploadSimple } from '../lib/google.mjs';
-import { cutMoments, grabFrames, makeReel, REEL } from '../lib/clips.mjs';
-import { ask } from '../lib/video-ai.mjs';
+import { clipFrames, cutMoments, grabFrames, makeReel, REEL } from '../lib/clips.mjs';
+import { ask, jpegSize, picture, pictures } from '../lib/claude.mjs';
 import { toSeconds } from '../../shared/report.js';
 
 const reels = () => getStore({ name: 'compare-clips', consistency: 'strong' });
@@ -19,18 +19,18 @@ const S = (d) => ({ type: 'STRING', description: d });
 
 async function captions(r, a, b) {
   const [ca, cb] = await cutMoments(r.videoFileId, [a, b].map((m) => ({ start: toSeconds(m.t) - REEL.BEFORE, length: REEL.REAL })));
+  const fps = 5;
+  const [fa, fb] = await Promise.all([ca, cb].map((c) => clipFrames(c, { fps, size: 960 })));
   const { json } = await ask({
     contents: [{ role: 'user', parts: [
-      { inlineData: { mimeType: 'video/mp4', data: ca.toString('base64') } },
-      { inlineData: { mimeType: 'video/mp4', data: cb.toString('base64') } },
-      { text: `Two clips from the same padel match (club court camera). Clip A = "${a.label}", clip B = "${b.label}". The shot is hit about ${REEL.BEFORE} seconds into each clip; the player is ${r.ai?.player || 'the student'}.
+      { text: 'Clip A:' }, ...pictures(fa, fps), { text: 'Clip B:' }, ...pictures(fb, fps),
+      { text: `Two clips, as still pictures in order (${fps} per second, each with its time in front), from the same padel match (club court camera). Clip A = "${a.label}", clip B = "${b.label}". The shot is hit about ${REEL.BEFORE} seconds into each clip; the player is ${r.ai?.player || 'the student'}.
 For an Instagram reel in the style "same shot, side by side", compare the student's shot in 4–5 phases. Name the phases for THIS padel shot.
 This is PADEL, not tennis: a padel serve is underhand — the player bounces the ball and hits it at or below waist height. There is no ball toss and no overhead serve. Use padel words (glass, transition area, bandeja, víbora, chiquita, lob).
 Each caption MAX 6 words, concrete, what you really see (if a phase isn't clear, say what you can, e.g. "too far to see grip"). Also a short hook title (max 8 words).
 Follow Coach Navid's method: decision before technique, timing (incl. hiding the shot), contact point, transitions (forced or wanted), earning or removing time.` },
     ] }],
     generationConfig: {
-      responseMimeType: 'application/json', temperature: 0.3,
       responseSchema: { type: 'OBJECT', required: ['title', 'phases'], properties: {
         title: S('Hook title, max 8 words'),
         phases: { type: 'ARRAY', items: { type: 'OBJECT', required: ['name', 'a', 'b'], properties: { name: S('Phase name, 1–3 words'), a: S('Clip A, max 6 words'), b: S('Clip B, max 6 words') } } },
@@ -44,21 +44,25 @@ Follow Coach Navid's method: decision before technique, timing (incl. hiding the
 async function findPlayer(r, a, b) {
   const times = [a, b].flatMap((m) => REEL.BOX_AT.map((x) => toSeconds(m.t) - REEL.BEFORE + x));
   const frames = await grabFrames(r.videoFileId, times);
-  const box = { type: 'ARRAY', items: { type: 'INTEGER' }, description: '[ymin, xmin, ymax, xmax], 0–1000' };
+  const sizes = frames.map(jpegSize);
+  const box = { type: 'ARRAY', items: { type: 'INTEGER' }, description: '[xmin, ymin, xmax, ymax] in pixels of that frame' };
   const { json } = await ask({
     contents: [{ role: 'user', parts: [
-      ...frames.map((f) => ({ inlineData: { mimeType: 'image/jpeg', data: f.toString('base64') } })),
-      { text: `Six frames from a fixed padel court camera. Frames 1–3 = moment A ("${a.label}"), frames 4–6 = moment B ("${b.label}"); in each moment the frames are ${REEL.BOX_AT[1] - REEL.BOX_AT[0]} s and ${REEL.BOX_AT[2] - REEL.BOX_AT[1]} s apart, and the shot is hit in the middle frame (2 and 5).
+      ...frames.map(picture),
+      { text: `Six frames (${sizes[0].width}×${sizes[0].height} pixels) from a fixed padel court camera. Frames 1–3 = moment A ("${a.label}"), frames 4–6 = moment B ("${b.label}"); in each moment the frames are ${REEL.BOX_AT[1] - REEL.BOX_AT[0]} s and ${REEL.BOX_AT[2] - REEL.BOX_AT[1]} s apart, and the shot is hit in the middle frame (2 and 5).
 The student: ${r.ai?.player || 'the player hitting that shot'}.
-For each frame give the bounding box of the student (whole body and racket), as box_2d [ymin, xmin, ymax, xmax] normalised to 0–1000. Follow the SAME player through the three frames of a moment. If the student is not visible in a frame, give [0,0,0,0].` },
+For each frame give the bounding box of the student (whole body and racket), as [xmin, ymin, xmax, ymax] in pixels. Follow the SAME player through the three frames of a moment. If the student is not visible in a frame, give [0,0,0,0].` },
     ] }],
     generationConfig: {
-      responseMimeType: 'application/json', temperature: 0.1,
       responseSchema: { type: 'OBJECT', required: ['a', 'b'], properties: { a: { type: 'ARRAY', items: box }, b: { type: 'ARRAY', items: box } } },
     },
   });
-  const fix = (list) => REEL.BOX_AT.map((_, i) => { const v = list?.[i]; return Array.isArray(v) && v.length === 4 && v[2] > v[0] ? v.map(Number) : null; });
-  return { boxes: { a: fix(json.a), b: fix(json.b) }, frames: { a: frames[1], b: frames[4] } };
+  // saved as [ymin, xmin, ymax, xmax] in 0–1000, as the crop in clips.mjs reads it
+  const fix = (list, from) => REEL.BOX_AT.map((_, i) => {
+    const v = list?.[i]; const { width: w, height: h } = sizes[from + i];
+    return Array.isArray(v) && v.length === 4 && v[2] > v[0] && v[3] > v[1] ? [v[1] / h, v[0] / w, v[3] / h, v[2] / w].map((n) => Math.round(Math.min(1, Math.max(0, n)) * 1000)) : null;
+  });
+  return { boxes: { a: fix(json.a, 0), b: fix(json.b, REEL.BOX_AT.length) }, frames: { a: frames[1], b: frames[4] } };
 }
 
 export default async (req) => {

@@ -5,13 +5,12 @@
 import { isAdmin } from '../lib/auth.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
 import { CANDIDATES, GOALS, NAVID_METHOD, POINTS, SETTINGS, SHOT_LEVELS, isBillingError as isBilling, technique } from '../lib/learn.mjs';
-import { ask } from '../lib/video-ai.mjs';
+import { ask } from '../lib/claude.mjs';
 import { AREAS, LEVELS, SHOTS, levelsText } from '../../shared/report.js';
 
 const BATCH = 40;
 const MERGE_BATCH = 60;
 const S = (description) => ({ type: 'STRING', ...(description ? { description } : {}) });
-const FAST = ['gemini-3.8-flash', 'gemini-3.1-pro-preview'];
 const STATUS = 'learn/levels-status';
 
 const line = (c) => (c.type === 'fitness'
@@ -61,10 +60,9 @@ For each numbered coaching point, give the id of the shot it is really about (ke
 
 ${todo.map((c, i) => `${i}. (now: ${c.shot}) ${line(c)}`).join('\n')}` }] }],
           generationConfig: {
-            responseMimeType: 'application/json', temperature: 0.1,
             responseSchema: { type: 'ARRAY', items: { type: 'OBJECT', required: ['i', 'shot'], properties: { i: { type: 'INTEGER' }, shot: { type: 'STRING', enum: [...SHOTS.map((x) => x.id), 'general'] } } } },
           },
-        }, FAST, false, 90000); // a slow reply must not freeze the job
+        }, { effort: 'low', timeoutMs: 90000 }); // a slow reply must not freeze the job
         const to = new Map((json ?? []).filter((r) => todo[r.i]).map((r) => [todo[r.i].id, r.shot]));
         await updateJSON(CANDIDATES, (list) => { for (const c of list) if (todo.some((t) => t.id === c.id)) { if (to.get(c.id) && to.get(c.id) !== c.shot) { c.shotBefore = c.shot; c.shot = to.get(c.id); } c.reshot = true; } }, [], 12);
         moved += todo.length;
@@ -103,10 +101,9 @@ For each numbered coaching point:
 
 ${todo.map((c, i) => `${i}. ${line(c)}`).join('\n')}` }] }],
             generationConfig: {
-              responseMimeType: 'application/json', temperature: 0.1,
               responseSchema: { type: 'ARRAY', items: { type: 'OBJECT', required: ['i', 't'], properties: { i: { type: 'INTEGER' }, t: { type: 'STRING', enum: T.values } } } },
             },
-          }, FAST, false, 90000); // a slow reply must not freeze the job
+          }, { effort: 'low', timeoutMs: 90000 }); // a slow reply must not freeze the job
           for (const r of json ?? []) if (todo[r.i]) tag.set(todo[r.i].id, r.t);
           return todo;
         }));
@@ -148,13 +145,12 @@ ${points.length ? points.map((p) => `${p.id}: ${p.fix}`).join('\n') : '(none yet
 NEW items:
 ${todo.map((c, i) => `${i}. ${line(c)}`).join('\n')}` }] }],
             generationConfig: {
-              responseMimeType: 'application/json', temperature: 0.1,
               responseSchema: { type: 'OBJECT', required: ['join', 'new_points'], properties: {
                 join: { type: 'ARRAY', description: 'New items that join an existing point', items: { type: 'OBJECT', required: ['i', 'point'], properties: { i: { type: 'INTEGER' }, point: { type: 'STRING', description: 'id of the existing point' } } } },
                 new_points: { type: 'ARRAY', items: { type: 'OBJECT', required: ['members', 'fix', 'mistake', 'why'], properties: { members: { type: 'ARRAY', items: { type: 'INTEGER' } }, fix: S(''), mistake: S(''), why: S('') } } },
               } },
             },
-          }, FAST, false, 120000);
+          }, { effort: 'low', timeoutMs: 120000 });
           const ids = new Set(points.map((p) => p.id));
           const to = new Map();
           for (const r of json?.join ?? []) if (todo[r.i] && ids.has(r.point)) to.set(todo[r.i].id, r.point);
@@ -211,10 +207,9 @@ ${NAVID_METHOD}`}
 
 ${ps.map((p) => `${p.id}: ${p.fix} [${size.get(p.id)} tips]`).join('\n')}` }] }],
             generationConfig: {
-              responseMimeType: 'application/json', temperature: 0.1,
               responseSchema: { type: 'ARRAY', items: { type: 'OBJECT', required: ['ids', 'fix', 'mistake', 'why'], properties: { ids: { type: 'ARRAY', items: { type: 'STRING' } }, fix: S(''), mistake: S(''), why: S('') } } },
             },
-          }, FAST, false, 150000);
+          }, { effort: 'low', timeoutMs: 150000 });
           const valid = new Set(ps.map((p) => p.id));
           const seen = new Set();
           const moves = new Map(); // merged point → kept point
@@ -265,10 +260,9 @@ ${shotRules}
 
 ${todo.map((c, i) => `${i}. ${line(c)}`).join('\n')}` }] }],
             generationConfig: {
-              responseMimeType: 'application/json', temperature: 0.1,
               responseSchema: { type: 'ARRAY', items: { type: 'OBJECT', required: ['i', 'levels'], properties: { i: { type: 'INTEGER' }, levels: { type: 'ARRAY', items: { type: 'INTEGER' } } } } },
             },
-          }, FAST, false, 90000); // a slow reply must not freeze the job
+          }, { effort: 'low', timeoutMs: 90000 }); // a slow reply must not freeze the job
           for (const r of json ?? []) {
             const c = todo[r.i];
             const lv = [...new Set((r.levels ?? []).map(Math.round).filter((n) => n >= 1 && n <= 10))].sort((a, b) => a - b);
@@ -306,7 +300,6 @@ ${NAVID_METHOD}
 
 ${pts.map((c) => `- ${line(c)}`).join('\n')}` }] }],
         generationConfig: {
-          responseMimeType: 'application/json', temperature: 0.3,
           responseSchema: { type: 'ARRAY', items: { type: 'OBJECT', required: ['area', 'goal'], properties: { area: { type: 'STRING', enum: AREAS.map((a) => a.id) }, goal: { type: 'STRING' } } } },
         },
       });

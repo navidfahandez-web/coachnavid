@@ -7,7 +7,7 @@ import { DAYS, INJURY_AREAS, PADEL_MOVES, PARTS, bandOf } from '../../shared/fit
 import { LEVELS } from '../../shared/report.js';
 import { CANDIDATES } from './learn.mjs'; // read the coaching guide's exercises (session 2 owns that file)
 import { readJSON, updateJSON } from './store.mjs';
-import { ask } from './video-ai.mjs';
+import { ask } from './claude.mjs';
 
 export const LIBRARY = 'fitness/library'; // [{ id, name, goal, where[], equipment, how, dose, caution, body_part, padel_links[], levels[], members[], moments[], status, edited }]
 export const PLANS = 'fitness/plans'; // { [bandId]: { band, status, overview, weeks:[{ week, focus, sessions:[{ day, focus, parts:[{ part, minutes, items:[{ ex, dose, cue }] }] }] }], at, model, note } }
@@ -37,8 +37,6 @@ export async function saveVideo(id, url, job = '') {
 }
 export const videoUrl = (e) => (e?.video ? `/api/fitness/video/${encodeURIComponent(e.id)}?v=${e.video.v}` : null);
 
-const FAST = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.1-pro-preview'];
-const BEST = ['gemini-3.1-pro-preview', 'gemini-3.8-flash', 'gemini-3.5-flash'];
 const S = (description) => ({ type: 'STRING', description });
 
 export const setStatus = (mutate) => updateJSON(STATUS, (s) => { s.plans ??= {}; mutate(s); }, { plans: {} });
@@ -74,8 +72,8 @@ export async function mergeLibrary() {
   const lines = names.map((k, i) => { const cs = byName.get(k); return `${i}. ${cs[0].exercise} [${mode(cs.map((c) => c.goal))[0]}, ${mode(cs.map((c) => c.equipment))[0] ?? ''}]`; });
   const { json, model } = await ask({
     contents: [{ role: 'user', parts: [{ text: `These are exercise names collected from padel/tennis fitness videos, with [goal, equipment]. Many are the SAME exercise written differently (plural, word order, "med ball" vs "medicine ball", small cue differences). Group them: one group per distinct exercise. Keep exercises apart when the movement or the main equipment is really different (e.g. bodyweight squat vs barbell back squat, band row vs dumbbell row, lateral bound vs lateral shuffle). Every number must appear in exactly one group; an exercise with no duplicate is a group of one.\n\n${lines.join('\n')}` }] }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: MERGE_SCHEMA, temperature: 0.1, maxOutputTokens: 60000 },
-  }, FAST);
+    generationConfig: { responseSchema: MERGE_SCHEMA },
+  }, { effort: 'low', maxTokens: 60000, timeoutMs: 600000 });
 
   const used = new Set();
   const groups = [];
@@ -213,8 +211,8 @@ Exercises (id | name | goal | where | equipment | usual dose | helps):
 ${lines.join('\n')}`;
   const { json, model } = await ask({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: PLAN_SCHEMA, temperature: 0.4, maxOutputTokens: 30000 },
-  }, BEST);
+    generationConfig: { responseSchema: PLAN_SCHEMA },
+  }, { effort: 'high', maxTokens: 60000, timeoutMs: 600000 });
   const ids = new Set(pool.map((e) => e.id));
   const order = PARTS.map((p) => p.id);
   const weeks = (json.weeks ?? []).slice(0, 4).map((w, wi) => ({

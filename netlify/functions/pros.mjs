@@ -1,7 +1,5 @@
 // Pro library API (admin). GET → players, clips, technique profiles, videos, jobs, status.
 // POST { action } →
-//   add-video { url, player }   check it can be embedded, then index + verify + profile it
-//   verify { player, refine? }  check unchecked shots (refine: also re-time already-checked ones)
 //   profile { player }          (re)write the technique profile
 //   mark { id, ok }             Navid's own yes/no on a clip (no = hidden everywhere)
 //   trim { source, duration }   set a video's real length and remove moments after its end
@@ -9,8 +7,9 @@
 //   repair                      make duplicate clip ids unique + reset clips with a mixed-up check (no AI)
 //   run                         restart the job runner
 import { requireAdmin, json } from '../lib/auth.mjs';
+import { NO_YOUTUBE } from '../lib/claude.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
-import { PROS, JOBS, STATUS, VIDEOS, PLAYERS, profileKey, playerByName, youtubeId, embedInfo, addJobs, kick, sec, repairClips } from '../lib/pros.mjs';
+import { PROS, JOBS, STATUS, VIDEOS, PLAYERS, profileKey, playerByName, addJobs, kick, sec, repairClips } from '../lib/pros.mjs';
 
 export default async (req) => {
   const denied = await requireAdmin(req);
@@ -28,18 +27,7 @@ export default async (req) => {
   const body = await req.json().catch(() => ({}));
   const player = playerByName(body.player)?.name ?? (typeof body.player === 'string' ? body.player.trim().slice(0, 40) : '');
 
-  if (body.action === 'add-video') {
-    const source = youtubeId(body.url);
-    if (!source) return json({ error: 'That doesn’t look like a YouTube link.' }, 400);
-    if (!player) return json({ error: 'Pick the player first.' }, 400);
-    const info = await embedInfo(source);
-    await updateJSON(VIDEOS, (all) => { all[source] = { ...all[source], ...info }; }, {});
-    if (info.embeddable === false) return json({ error: info.missing ? 'YouTube can’t find that video.' : 'The owner of this video doesn’t allow it to be played on other sites, so it can’t go in the library. Try another video.' }, 400);
-    await addJobs([{ type: 'index', player, source }, { type: 'verify', player }, { type: 'profile', player }]);
-    await kick(origin);
-    return json({ ok: true, title: info.title });
-  }
-  if (body.action === 'verify' && player) { await addJobs([{ type: 'verify', player, refine: Boolean(body.refine) }, { type: 'profile', player }], Boolean(body.first)); await kick(origin); return json({ ok: true }); }
+  if (body.action === 'add-video' || body.action === 'verify') return json({ error: NO_YOUTUBE }, 400);
   if (body.action === 'profile' && player) { await addJobs([{ type: 'profile', player }], true); await kick(origin); return json({ ok: true }); }
   if (body.action === 'run') { await kick(origin); return json({ ok: true }); }
   if (body.action === 'clear-jobs') { await updateJSON(JOBS, (q) => { q.length = 0; }, []); await updateJSON(STATUS, (x) => { x.runner = null; x.step = null; x.error = null; }, {}); return json({ ok: true }); }

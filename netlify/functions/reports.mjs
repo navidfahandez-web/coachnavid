@@ -16,7 +16,7 @@ import { AREAS, KINDS, SHOTS, areaScore, kindForPlan, maxItems } from '../../sha
 import { isLanguage, languageName } from '../../shared/languages.js';
 import { reportMessage } from '../lib/deliver.mjs';
 import { mailReport } from '../lib/mail.mjs';
-import { canAnalyze } from '../lib/video-ai.mjs';
+import { canAnalyze, NO_KEY } from '../lib/claude.mjs';
 
 const UPLOADS = 'uploads/list';
 const INDEX = 'reports/index'; // [{ ref, token, phone, kind, status, publishedAt }]
@@ -277,7 +277,7 @@ export default async (req, context) => {
   }
 
   if (req.method === 'POST' && pathname.endsWith('/check')) { // re-check the fix moments after Navid changed times
-    if (!canAnalyze()) return json({ error: 'Needs GEMINI_VIDEO_KEY in Netlify.' }, 503);
+    if (!canAnalyze()) return json({ error: NO_KEY }, 503);
     await updateJSON(reportKey(ref), (x) => { x.ai = { ...(x.ai ?? {}), status: 'running', step: 'Double-checking each moment…', startedAt: new Date().toISOString(), error: null }; }, {});
     await fetch(`${new URL(req.url).origin}/api/ai-run`, {
       method: 'POST',
@@ -288,7 +288,7 @@ export default async (req, context) => {
   }
 
   if (req.method === 'POST' && pathname.endsWith('/ai')) { // AI first draft from the student's video
-    if (!canAnalyze()) return json({ error: 'AI video analysis needs GEMINI_VIDEO_KEY in Netlify (see README).', code: 'no-key' }, 503);
+    if (!canAnalyze()) return json({ error: NO_KEY, code: 'no-key' }, 503);
     if (r.ai?.status === 'running' && Date.now() - Date.parse(r.ai.startedAt) < 16 * 60e3) return json({ report: r });
     await updateJSON(reportKey(ref), (x) => { x.ai = { status: 'running', step: 'Starting…', progress: 0, startedAt: new Date().toISOString() }; }, {});
     await fetch(`${new URL(req.url).origin}/api/ai-run`, {

@@ -132,7 +132,10 @@ async function loadPlayer() {
     <a class="btn btn--ghost" href="/admin/glasswall?phone=${encodeURIComponent(player.phone)}">＋ GlassWall</a>
     <a class="btn btn--ghost" href="https://wa.me/${digits(player.phone)}" target="_blank" rel="noopener">WhatsApp ↗</a>`;
   $('[data-ai-info]').textContent = !r.ai.summarize ? '⚠️ Add ANTHROPIC_API_KEY in Netlify to create summaries.'
-    : !r.ai.transcribe ? '⚠️ Voice notes need speech-to-text (Netlify AI Gateway or OPENAI_API_KEY) — typed notes work already.' : '';
+    : !r.ai.transcribe ? 'On your phone, tap the notes box, then the microphone on the keyboard, and just talk. Claude turns the text into the summary.' : '';
+  // recording only when speech-to-text is set up: Claude reads text, it can't hear sound
+  document.querySelectorAll('[data-audio-only]').forEach((x) => { x.hidden = !r.ai.transcribe; });
+  $('[data-notes-label]').textContent = r.ai.transcribe ? 'Extra notes (optional)' : 'Your notes';
   if (!$('[data-new-lesson]').elements.lang.dataset.set) {
     $('[data-new-lesson]').elements.lang.value = digits(player.phone).startsWith('370') ? 'lt' : 'en';
     $('[data-new-lesson]').elements.lang.dataset.set = '1';

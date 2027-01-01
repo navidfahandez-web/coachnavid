@@ -5,7 +5,7 @@ import { isAdmin } from '../lib/auth.mjs';
 import { logActivity, readJSON, updateJSON } from '../lib/store.mjs';
 import { listFolder } from '../lib/google.mjs';
 import { externalKey } from '../lib/players.mjs';
-import { allRejected, analyzeVideo, draftToReport, markFrames, PART, shotPhases, verifyMoment } from '../lib/video-ai.mjs';
+import { allRejected, analyzeVideo, draftToReport, markFrames, PART, SHORT_PART, shotPhases, verifyMoment } from '../lib/video-ai.mjs';
 import { analyserGuide } from '../lib/learn.mjs';
 import { cutMoments, cutParts, cutShot, grabFrames } from '../lib/clips.mjs';
 import { markedFrameHtml, renderJpegs } from '../lib/pdf-render.mjs';
@@ -99,9 +99,11 @@ function packTexts(pack) {
 const digits = (p) => String(p ?? '').replace(/\D/g, '');
 
 // The AI watches one video and writes its draft (nothing is saved here but the progress)
-async function watchVideo(r, ref, videoId, setAi, watch) {
+async function watchVideo(r, ref, videoId, setAi) {
   const ms = Number((await drive(`files/${videoId}?fields=videoMediaMetadata`)).videoMediaMetadata?.durationMillis) || 0;
-  const total = ms ? Math.ceil(ms / 1000 / PART) : '?';
+  const short = ms > 0 && ms < 4 * 60e3; // a short clip (training): cut and looked at in more detail
+  const partSec = short ? SHORT_PART : PART;
+  const total = ms ? Math.ceil(ms / 1000 / partSec) : '?';
   await setAi({ status: 'running', step: `Cutting the video into ${total} parts and watching each one…`, progress: 0, error: null });
   // Context: earlier published reports of this player + GlassWall
   const phone = digits(r.student.phone);
@@ -115,19 +117,18 @@ async function watchVideo(r, ref, videoId, setAi, watch) {
 
   // Safety: a video whose internal clock is broken comes out much longer than it really is (the AI
   // would then get repeated frames and wrong times) — stop before spending AI credits on it.
-  const short = ms > 0 && ms < 4 * 60e3; // a short clip (training): cut and watched in more detail
-  const cut = (onPart) => cutParts(videoId, PART, async (k, buf) => {
-    if (ms && k * PART > ms / 1000 + 30) throw new Error(`The video’s timing looks broken (part ${k + 1} starts after the real end at ${Math.round(ms / 60000)} min), so the AI’s times would be wrong. Your report wasn’t changed — tell Claude which video this is.`);
+  const cut = (onPart) => cutParts(videoId, partSec, async (k, buf) => {
+    if (ms && k * partSec > ms / 1000 + 30) throw new Error(`The video’s timing looks broken (part ${k + 1} starts after the real end at ${Math.round(ms / 60000)} min), so the AI’s times would be wrong. Your report wasn’t changed — tell Claude which video this is.`);
     return onPart(k, buf);
   }, { short });
   // Navid's approved material: merged points strongest first, his notes, approved level goals, his principles
   const { guide, guideNotes, goals, method } = await analyserGuide();
-  return analyzeVideo(cut, r, { history, glasswall, guide, guideNotes, goals, method, watch, fps: short ? 5 : undefined },
+  return analyzeVideo(cut, r, { history, glasswall, guide, guideNotes, goals, method, partSec },
     (done) => setAi({ step: done === total ? 'Writing the draft from the moments…' : `Watched part ${done} of ${total}…` }));
 }
 
 // One video of a pack: its draft goes into its own 3 boxes. A video that fails leaves its boxes as they were.
-async function packPart(r, ref, key, part, setAi, watch, over) {
+async function packPart(r, ref, key, part, setAi, over) {
   const now = () => new Date().toISOString();
   if (part === 0) {
     const videos = await packVideos(r, ref);
@@ -150,7 +151,7 @@ async function packPart(r, ref, key, part, setAi, watch, over) {
   };
   await updateJSON(key, (x) => { x.ai.pack[part].status = 'running'; x.ai.startedAt = now(); }, {});
   try {
-    const { draft, model, moments, setting, parts } = await watchVideo(r, ref, video.id, say, watch);
+    const { draft, model, moments, setting, parts } = await watchVideo(r, ref, video.id, say);
     if (over()) return;
     let before; // these 3 boxes as they were, put back if the double-check rejects every fix
     await updateJSON(key, (x) => {
@@ -161,7 +162,7 @@ async function packPart(r, ref, key, part, setAi, watch, over) {
       Object.assign(x, { items, videoFileId: pack[0].id, updatedAt: now() });
       x.ai.moments = [...x.ai.moments, ...moments.map((m) => ({ ...m, id: `${part + 1}-${m.id}`, video: video.id, n: part + 1 }))];
       x.ai.parts = [...x.ai.parts, ...parts.map((p) => ({ ...p, n: part + 1 }))];
-      Object.assign(x.ai, { model, watchedBy: watch === 'pro' ? 'pro' : 'flash' });
+      Object.assign(x.ai, { model });
       mark(x, { status: 'ready', setting, player: draft.player_identified, notes: draft.confidence_notes, moves: d.movementIssues,
         text: { headline: d.headline, summary: d.summary, strengths: d.strengths, closing: d.closing } });
     }, {});
@@ -184,13 +185,13 @@ async function packPart(r, ref, key, part, setAi, watch, over) {
 }
 
 // After each video: start the next one, or finish the draft
-async function packNext(req, ref, key, part, setAi, watch) {
+async function packNext(req, ref, key, part, setAi) {
   const { pack } = (await readJSON(key)).ai;
   if (part + 1 < pack.length) {
     await setAi({ status: 'running', startedAt: new Date().toISOString(), step: `Video ${part + 2} of ${pack.length}: starting…` });
     const res = await fetch(`${new URL(req.url).origin}/api/ai-run`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (process.env.ADMIN_PASSWORD ?? '').trim() },
-      body: JSON.stringify({ ref, watch, part: part + 1 }),
+      body: JSON.stringify({ ref, part: part + 1 }),
     });
     if (!res.ok) throw new Error(`Video ${part + 2} could not be started (${res.status}). The boxes of the videos before it are filled in.`);
     return;
@@ -203,7 +204,7 @@ async function packNext(req, ref, key, part, setAi, watch) {
 
 export default async (req) => {
   if (!isAdmin(req)) return new Response('Forbidden', { status: 403 });
-  const { ref, checkOnly, watch, breakdownOnly, part = 0 } = await req.json();
+  const { ref, checkOnly, breakdownOnly, part = 0 } = await req.json();
   const key = `reports/by-ref/${ref}`;
   let lastStep = 'starting';
   const setAi = (ai) => { if (ai.step) lastStep = ai.step; return updateJSON(key, (x) => { x.ai = { ...(x.ai ?? {}), ...ai }; }, {}); };
@@ -214,7 +215,7 @@ export default async (req) => {
     if (inPack) { // this video took too long: go on with the next one
       late = true;
       updateJSON(key, (x) => Object.assign(x.ai.pack[part], x.ai.pack[part].status === 'ready' ? { notes: `${x.ai.pack[part].notes ?? ''} Out of time: not every moment was double-checked.`.trim() } : { status: 'failed', error: 'The AI took too long.' }), {})
-        .then(() => packNext(req, ref, key, part, setAi, watch)).catch((err) => setAi({ status: 'failed', error: err.message }).catch(() => {}));
+        .then(() => packNext(req, ref, key, part, setAi)).catch((err) => setAi({ status: 'failed', error: err.message }).catch(() => {}));
       return;
     }
     console.error(`AI draft for ${ref}: out of time (${lastStep})`);
@@ -239,8 +240,8 @@ export default async (req) => {
 
     if (r.kind === 'quick' && r.shots > 1) {
       inPack = true;
-      await packPart(r, ref, key, part, setAi, watch, () => late);
-      if (!late) { clearTimeout(watchdog); await packNext(req, ref, key, part, setAi, watch); }
+      await packPart(r, ref, key, part, setAi, () => late);
+      if (!late) { clearTimeout(watchdog); await packNext(req, ref, key, part, setAi); }
       return new Response('done');
     }
 
@@ -252,14 +253,14 @@ export default async (req) => {
     }
     if (!videoId) throw new Error('No video in the student’s folder yet.');
 
-    const { draft, model, moments, setting, parts, duration } = await watchVideo(r, ref, videoId, setAi, watch);
+    const { draft, model, moments, setting, parts, duration } = await watchVideo(r, ref, videoId, setAi);
     let before; // the report as it was, put back if the double-check rejects every fix
     await updateJSON(key, (x) => {
       const filled = draftToReport(x, draft);
       before = Object.fromEntries(Object.keys(filled).filter((k) => k !== 'ai').map((k) => [k, x[k]]));
       Object.assign(x, filled, {
         videoFileId: x.videoFileId || videoId,
-        ai: { status: 'ready', at: new Date().toISOString(), model, watchedBy: watch === 'pro' ? 'pro' : 'flash', setting, player: draft.player_identified, notes: draft.confidence_notes, moments, parts, duration, checked: false },
+        ai: { status: 'ready', at: new Date().toISOString(), model, setting, player: draft.player_identified, notes: draft.confidence_notes, moments, parts, duration, checked: false },
         updatedAt: new Date().toISOString(),
       });
     }, {});

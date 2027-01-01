@@ -169,28 +169,24 @@ in the URL. The live site never falls back to fake bookings. To run the real fun
 
 ## Lesson voice notes (admin → Players)
 
-From your phone open **coachnavid.com/admin/player**, pick a player, tap 🎙️ and talk about the lesson.
-The site turns the recording into text (OpenAI speech-to-text), Claude (`claude-opus-5-5`) writes the lesson
-summary in the player's language — comparing it with their earlier lessons, reports and GlassWall data —
-and a PDF is saved in the player's Drive folder. **Send PDF on WhatsApp** opens a chat with the link ready.
+From your phone open **coachnavid.com/admin/player**, pick a player, type or dictate your notes
+(the phone keyboard's microphone) and Claude (`claude-opus-5-5`) writes the lesson
+summary. Claude can't hear sound: the record button only shows when `OPENAI_API_KEY` is set (speech-to-text).
 
-No keys needed: Netlify's **AI Gateway** gives the functions access to Claude and OpenAI and bills it in
-Netlify credits (a few cents per lesson). To use your own accounts instead, set `ANTHROPIC_API_KEY` and/or
-`OPENAI_API_KEY` in Netlify → Environment variables. With your own Anthropic key, summaries also use Claude's
-server-side refusal fallback (`fallbacks: "default"`); the gateway doesn't forward beta headers, so it's off there.
+## AI (Claude)
 
-## AI first draft of video reports (report builder → 🤖 Make AI draft)
+Every AI job goes through `netlify/lib/claude.mjs` (`claude-opus-5-6`). No key needed: Netlify's **AI Gateway** gives the
+functions access to Claude and bills it in Netlify credits. To use your own account instead, set `ANTHROPIC_API_KEY` in
+Netlify → Environment variables; then Claude's server-side refusal fallback (`fallbacks: "default"`) is on too.
 
-The student's video is streamed from their Drive folder to Google **Gemini** (it watches video natively, up to
-about an hour per match), with Navid's framework: the 7 areas / 43 shots, the drill library, the plan type, the
-student's note ("red shirt, revés side"), earlier reports and GlassWall data. Gemini fills the report builder:
-scores per area and shot, the top 3 errors with timestamps, fixes, drills and (Match Report) the 3-week plan,
-plus "who it analysed" and "not sure about" notes for Navid only. Navid checks everything, then publishes.
-The copy at Google is deleted when the draft is done.
+Claude sees pictures and text, not video. For **🤖 Make AI draft** in the report builder the server cuts the student's
+video into parts and turns them into pictures (match: 1 per second, short clip: 5 per second), and Claude goes through
+them with Navid's framework: areas and shots, drill library, plan type, the student's note, earlier reports and GlassWall
+data. It fills the report builder, plus "who it analysed" and "not sure about" notes for Navid only. Navid checks
+everything, then publishes. Very fast moments can fall between two pictures.
 
-Setup: aistudio.google.com → **Get API key** (use a Google Cloud project **with billing enabled** — on the free
-tier Google may use the videos to improve its models) → Netlify env **`GEMINI_VIDEO_KEY`** → redeploy.
-Cost: roughly a few cents for a clip, up to ~$1 for a full match (Gemini pricing).
+Claude can't watch YouTube: the coaching guide (`/admin/learn`) and the pro library (`/admin/pros`) keep what was
+collected before, but no new videos can be added.
 
 ## Player profiles
 

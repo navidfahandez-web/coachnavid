@@ -224,8 +224,22 @@ export async function cutMoments(videoFileId, moments) {
   }
 }
 
+// Still pictures of a small clip (MP4 Buffer) for Claude: fps per second, longest side `size` → JPEG Buffers.
+// Picture n shows the clip at n / fps seconds.
+export async function clipFrames(mp4, { fps, size }) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'look-'));
+  try {
+    const f = path.join(dir, 'clip.mp4');
+    writeFileSync(f, mp4);
+    await run(['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-i', f, '-map', '0:v:0', '-vf', `fps=${fps}:start_time=0,scale=${size}:${size}:force_original_aspect_ratio=decrease:force_divisible_by=2`, '-q:v', '5', path.join(dir, 'f%04d.jpg')]);
+    return readdirSync(dir).filter((x) => x.endsWith('.jpg')).sort().map((x) => readFileSync(path.join(dir, x)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // The whole video as small low-res parts for the AI (one file per `partSec` seconds, 2 frames/s,
-// 480p, no sound). Gemini can't jump into the middle of some phone videos, so each part is its
+// 480p, no sound). Jumping into the middle of some phone videos doesn't work, so each part is its
 // own file with its own 0:00. onPart(k, Buffer) is called as soon as part k is finished, so the
 // AI can start on it while the next parts are still being cut.
 // { short: true } = a short clip (training): every frame is decoded, 5 frames/s at 720p, so a fast

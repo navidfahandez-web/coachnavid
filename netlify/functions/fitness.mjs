@@ -12,7 +12,7 @@ import { json, requireAdmin } from '../lib/auth.mjs';
 import { LIBRARY, LINKS, PLANS, STATUS, media, newToken, saveVideo, setStatus, studentPlan, syncMembers } from '../lib/fitness.mjs';
 import { CANDIDATES } from '../lib/learn.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
-import { canAnalyze } from '../lib/video-ai.mjs';
+import { canAnalyze, NO_KEY } from '../lib/claude.mjs';
 import { BANDS, MOVES, SAFETY_NOTE, exercisesForMove } from '../../shared/fitness.js';
 
 const startJob = (req, body) => fetch(`${new URL(req.url).origin}/api/fitness-run`, {
@@ -69,7 +69,7 @@ export default async (req) => {
   const busy = (s) => s?.state === 'running' && Date.now() - Date.parse(s.at) < STALE;
 
   if (pathname.endsWith('/merge')) {
-    if (!canAnalyze()) return json({ error: 'Needs GEMINI_VIDEO_KEY in Netlify.' }, 503);
+    if (!canAnalyze()) return json({ error: NO_KEY }, 503);
     const st = await readJSON(STATUS, { plans: {} });
     if (busy(st.merge)) return json({ ok: true, note: 'Already running.' });
     await setStatus((s) => { s.merge = { state: 'running', at: new Date().toISOString() }; });
@@ -78,7 +78,7 @@ export default async (req) => {
   }
 
   if (pathname.endsWith('/plan')) {
-    if (!canAnalyze()) return json({ error: 'Needs GEMINI_VIDEO_KEY in Netlify.' }, 503);
+    if (!canAnalyze()) return json({ error: NO_KEY }, 503);
     if (!BANDS.some((x) => x.id === b.band)) return json({ error: 'band?' }, 400);
     const st = await readJSON(STATUS, { plans: {} });
     if (busy(st.plans?.[b.band])) return json({ ok: true, note: 'Already running.' });

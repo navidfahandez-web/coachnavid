@@ -57,7 +57,7 @@
             <select name="lang"><option value="en">English</option><option value="lt">Lietuvių</option></select>
           </label>
         </div>
-        <div class="ap__rec">
+        <div class="ap__rec" data-audio-only hidden>
           <button class="ap__mic" type="button" data-rec aria-label="Record voice note">🎙️</button>
           <div>
             <b data-rec-label>Tap to record</b>
@@ -65,10 +65,10 @@
           </div>
         </div>
         <audio data-playback controls hidden></audio>
-        <label class="field">…or upload a voice note (e.g. from WhatsApp or Voice Memos)
+        <label class="field" data-audio-only hidden>…or upload a voice note (e.g. from WhatsApp or Voice Memos)
           <input name="audio" type="file" accept="audio/*" />
         </label>
-        <label class="field">Extra notes (optional) <textarea name="notes" rows="3" placeholder="Anything you want to add in writing"></textarea></label>
+        <label class="field"><span data-notes-label>Your notes</span> <textarea name="notes" rows="6" placeholder="What you worked on, how each shot went, what to practise"></textarea></label>
         <p class="form__error" data-new-error hidden></p>
         <button class="btn btn--lime btn--block" type="submit">Create lesson summary</button>
         <p class="note" data-ai-info></p>

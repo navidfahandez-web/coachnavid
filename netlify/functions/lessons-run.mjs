@@ -41,7 +41,7 @@ export default async (req) => {
       if (lesson.hasAudio && !lesson.transcript) {
         const audio = await audioStore().get(id, { type: 'arrayBuffer' });
         if (!audio) throw new Error('The recording is missing — please record it again.');
-        if (!canTranscribe()) throw new Error('Voice notes need speech-to-text (Netlify AI Gateway or OPENAI_API_KEY).');
+        if (!canTranscribe()) throw new Error('Claude can’t listen to recordings. Write or dictate your notes as text in a new lesson.');
         const transcript = await transcribe(Buffer.from(audio), lesson.mimeType);
         lesson = await updateLesson(phone, id, { transcript });
         try { // keep the original recording in the player's Drive folder

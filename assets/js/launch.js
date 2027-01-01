@@ -104,7 +104,6 @@ function checklist() {
   const items = [
     ...KEY_SHOTS.map((s) => [noted(s), `Your note on the ${s.en.toLowerCase()}`]),
     ...LV.map((n) => [keptAt(n) >= ENOUGH, `Level ${n} (${LEVELS.find((x) => x.n === n)?.label}): at least ${ENOUGH} goals kept (${keptAt(n)} so far)`]),
-    [Boolean(data.settings?.videosPaused), 'Learning from YouTube videos stays paused, so the AI credits go to student reports'],
   ];
   const done = items.filter(([ok]) => ok).length;
   $('[data-check]').innerHTML = `<li class="ln__total">${done} of ${items.length} done${done === items.length ? ' — ready for launch 🎉' : ''}</li>${items.map(([ok, t]) => `<li class="${ok ? 'is-ok' : ''}">${ok ? '✅' : '⬜'} ${esc(t)}</li>`).join('')}`;

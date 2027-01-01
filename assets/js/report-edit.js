@@ -228,7 +228,7 @@ function renderAi() {
   btn.textContent = ai.status === 'running' ? 'Working…' : ai.status === 'ready' ? 'Make a new AI draft' : 'Make AI draft';
   bar.hidden = ai.status !== 'running';
   bar.querySelector('i').style.width = `${ai.progress ?? 0}%`;
-  // Claude prepares the draft from Navid's laptop once the order is paid (no Gemini)
+  // Claude prepares the draft from Navid's laptop once the order is paid
   const filled = Boolean(report.headline || report.items?.some((i) => i.title));
   $('[data-ai-status]').textContent = ai.status === 'running' ? `${ai.step ?? 'Working…'}`
     : filled ? '✅ The draft is filled in below. Check every moment and fix, give your rating, then publish.'

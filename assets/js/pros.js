@@ -36,11 +36,11 @@ const good = (c) => c.verified === true && data.videos?.[c.source]?.embeddable !
 function renderStatus() {
   const s = data.status ?? {};
   const box = $('[data-status-box]');
-  const jobs = data.jobs ?? [];
+  const jobs = (data.jobs ?? []).filter((j) => j.type === 'profile'); // old video jobs can't run any more
   box.hidden = !(s.step || s.error || jobs.length || s.log?.length);
   box.innerHTML = `${s.error ? `<p class="pl-err">${esc(s.error)}</p>` : ''}
     ${s.step ? `<p><b>Working:</b> ${esc(s.step)}</p>` : jobs.length ? '<p><b>Waiting to start…</b></p>' : '<p><b>Nothing running.</b></p>'}
-    ${jobs.length ? `<p class="note">Still to do: ${jobs.map((j) => esc(`${j.player} ${j.type === 'index' ? `watch video${j.next ? ` (at ${Math.round(j.next / 60)} min)` : ''}` : j.type === 'verify' ? 'check shots' : 'write profile'}`)).join(' · ')}</p>` : ''}
+    ${jobs.length ? `<p class="note">Still to do: ${jobs.map((j) => esc(`${j.player} write profile`)).join(' · ')}</p>` : ''}
     <details><summary>Log</summary><ul class="pl-log">${(s.log ?? []).slice().reverse().map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>
     <p class="pl-row">${jobs.length && !s.step ? '<button class="btn btn--ghost" type="button" data-act="run">▶ Start</button>' : ''}${jobs.length ? '<button class="btn btn--ghost" type="button" data-act="clear-jobs">Stop &amp; clear the list</button>' : ''}</p>`;
 }
@@ -138,14 +138,7 @@ function renderPlayer(p) {
       ${shots.length ? `<p class="pl-jump">${shots.map((s) => `<a href="#${encodeURIComponent(p.id)}/${s}" data-jump="${s}">${esc(shotName(s))} (${byShot[s].length})</a>`).join('')}</p>` : ''}
       ${missing.length ? `<p class="note"><b>No clips yet:</b> ${missing.map(shotName).map(esc).join(' · ')}</p>` : ''}
       <details class="pl-sources"><summary>Videos used (${new Set(list.map((c) => c.source)).size})</summary><ul>${[...new Set(list.map((c) => c.source))].map((src) => { const v = data.videos?.[src] ?? {}; const n = list.filter((c) => c.source === src); return `<li><a href="https://www.youtube.com/watch?v=${esc(src)}" target="_blank" rel="noopener">${esc(v.title || n[0]?.sourceTitle || src)}</a> — ${n.filter(good).length} checked of ${n.length}${v.blocked ? ' · <b>blocked</b>' : ` <button type="button" class="pl-mini" data-block="${esc(src)}">Don't trust this video</button>`}</li>`; }).join('')}</ul></details>
-      <form class="pl-add" data-add>
-        <label class="field">Add a YouTube video of ${esc(p.name)} <input name="url" placeholder="https://www.youtube.com/watch?v=…" required /></label>
-        <button class="btn btn--lime" type="submit">Watch &amp; add shots</button>
-      </form>
-      <p class="note">Costs roughly 10–25 US cents of AI Studio credit per 10-minute video (finding + checking every shot).</p>
       <p class="pl-row">
-        ${todo ? `<button class="btn btn--ghost" type="button" data-act="verify">Check the ${todo} new shots</button>` : ''}
-        ${ok.some((c) => !c.blind && c.navid !== 'ok') ? `<button class="btn btn--ghost" type="button" data-act="verify" data-refine="1">Second check + exact timing for ${ok.filter((c) => !c.blind && c.navid !== 'ok').length} clips</button>` : ''}
         ${ok.length ? '<button class="btn btn--ghost" type="button" data-act="profile">Rewrite the technique profile</button>' : ''}
       </p>
     </section>
@@ -157,13 +150,6 @@ function renderPlayer(p) {
       <div data-now></div>
     </section>
     ${shots.map(shotBlock).join('')}`;
-  $('[data-add]').onsubmit = async (e) => {
-    e.preventDefault();
-    const btn = $('button', e.target);
-    btn.disabled = true;
-    try { const r = await api('POST', { action: 'add-video', url: e.target.url.value, player: p.name }); alert(`Added “${r.title}”. The AI is watching it now — check back in 10–20 minutes.`); e.target.reset(); await load(); } catch (err) { alert(err.message); }
-    btn.disabled = false;
-  };
 }
 
 // ---------- events ----------

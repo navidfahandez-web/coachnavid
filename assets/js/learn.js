@@ -134,12 +134,8 @@ function render() {
         ${actions(c)}
       </article>`).join('')}`;
   }).join('');
-  const noCredits = !data.settings?.videosPaused && data.sources.some((s) => s.status === 'waiting'); // paused: nothing waits on credits
-  $('[data-credits]').hidden = !noCredits;
-  const running = data.sources.filter((s) => s.status === 'running').length;
   const watched = data.sources.filter((s) => s.status === 'ready').length;
-  $('[data-status]').textContent += ` · ${watched} videos watched${running ? `, ${running} being watched now` : ''}${data.queued ? `, ${data.queued} in the queue` : ''}`;
-  $('[data-paused]').checked = Boolean(data.settings?.videosPaused);
+  $('[data-status]').textContent += ` · ${watched} videos watched`;
   $('[data-sources]').innerHTML = data.sources.map((s) => `<li>${esc(s.title || s.videoId)} — ${s.status === 'ready' ? `${s.found} points` : esc(s.status)}${s.error ? ` (${esc(s.error)})` : ''}</li>`).join('');
 }
 
@@ -238,15 +234,4 @@ $('[data-list]').addEventListener('click', async (e) => {
   } catch (err) { card.classList.remove('is-done'); alert(err.message); }
 });
 
-$('[data-paused]').addEventListener('change', async (e) => {
-  try { data.settings = (await api('/api/admin/learn/settings', { videosPaused: e.target.checked })).settings; render(); } catch (err) { alert(err.message); }
-});
-
-$('[data-learn]').addEventListener('click', async () => {
-  const videos = $('[data-links]').value.split(/\s+/).filter((u) => /youtu/.test(u)).map((url) => ({ url, title: '' }));
-  if (!videos.length) return;
-  try { await api('/api/admin/learn', { videos }); $('[data-links]').value = ''; setTimeout(load, 1500); } catch (err) { alert(err.message); }
-});
-
 load();
-setInterval(() => { if (document.activeElement?.tagName !== 'TEXTAREA' && data.sources.some((s) => s.status === 'running')) load(); }, 30000);
