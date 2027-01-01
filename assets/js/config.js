@@ -40,7 +40,12 @@ export const LOYALTY = { active: true };
 
 // Ziina links for the discount prices, one per amount. An empty one: the payment page is made with the Ziina key
 // when that is set, else the order says that Navid sends the payment details.
-export const DEAL_LINKS = { 49: '', 74: '', 134: '', 186: '' };
+export const DEAL_LINKS = {
+  49: 'https://pay.ziina.com/thepadelbeast/bstqmrTQer',
+  74: 'https://pay.ziina.com/thepadelbeast/ZKbFEQRA3a',
+  134: 'https://pay.ziina.com/thepadelbeast/PWFHGUTFJ',
+  186: 'https://pay.ziina.com/thepadelbeast/j_D8x-s0Ch',
+};
 export function rewardDeal(percent) {
   const full = currentPlan('quick').price;
   const price = Math.floor(full * (1 - percent / 100));
