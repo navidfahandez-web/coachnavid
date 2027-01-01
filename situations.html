@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Match Situations recorder · Coach Navid</title>
+  <meta name="theme-color" content="#121212" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+  <link rel="stylesheet" href="/assets/css/admin.css" />
+  <style>
+    .ms__stage { position: relative; margin: 14px 0; border-radius: 14px; overflow: hidden; background: #000; }
+    .ms__stage canvas { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; touch-action: none; }
+    .ms__live { position: absolute; top: 10px; right: 10px; padding: 5px 12px; border-radius: 99px; background: #e5213b; color: #fff; font-weight: 700; font-size: 14px; }
+    .ms__count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 800; background: rgba(0,0,0,.45); }
+    .ms__row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .ms__row button { min-height: 46px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+    .ms__row button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .ms__row button:disabled { opacity: .4; }
+    .ms__row .ms__main { flex: 1 1 140px; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 17px; min-height: 54px; }
+    .ms__row .ms__stop { background: #fff; border-color: #fff; color: #111; }
+    .ms__names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ms__meter { height: 8px; border-radius: 9px; background: var(--line-soft); overflow: hidden; }
+    .ms__meter i { display: block; height: 100%; width: 0; background: #22e55b; }
+    [data-result] video { width: 100%; max-height: 70vh; border-radius: 14px; background: #000; }
+    [hidden] { display: none !important; }
+  </style>
+  <script type="module" src="/assets/js/situations.js"></script>
+</head>
+<body class="admin">
+  <header class="nav">
+    <a class="lockup" href="/admin">
+      <span class="lockup__pb"><img src="/assets/img/padel-beast-logo-sm.png" alt="Padel Beast" width="151" height="200" /></span>
+      <span class="lockup__rule" aria-hidden="true"></span>
+      <span class="lockup__text"><b>Match Situations recorder</b><small>Coach Navid · private</small></span>
+    </a>
+    <nav class="nav__links"><a class="pill" href="/admin">← Admin</a></nav>
+  </header>
+
+  <main class="wrap admin__main">
+    <p class="form__error" data-error role="alert" hidden></p>
+    <p data-login hidden>Please <a href="/admin">open your admin page</a> and log in first.</p>
+
+    <section data-setup hidden>
+      <h1 class="adm-h">match situations</h1>
+      <div class="adm-box">
+        <label class="field">The points (one video per point) <input type="file" accept="video/*" multiple data-files /></label>
+        <h3>Who is who</h3>
+        <div class="ms__names" data-names></div>
+        <p class="note">The videos stay on this device. Nothing is uploaded or sent.</p>
+      </div>
+    </section>
+
+    <section data-work hidden>
+      <div class="ms__row" data-points role="group" aria-label="Points"></div>
+      <div class="ms__stage">
+        <canvas width="1280" height="720" data-canvas></canvas>
+        <span class="ms__live" data-live hidden></span>
+        <div class="ms__count" data-count hidden></div>
+      </div>
+      <p class="note" data-hint role="status"></p>
+      <div class="ms__row">
+        <button type="button" class="ms__main" data-rec>● Record</button>
+        <button type="button" class="ms__main" data-play>▶ Play</button>
+        <button type="button" class="ms__main ms__stop" data-finish hidden>■ Finish</button>
+      </div>
+      <div class="ms__row">
+        <button type="button" data-back>↺ 3 s back</button>
+        <button type="button" data-slow aria-pressed="false">Slow motion</button>
+      </div>
+      <div class="ms__row" data-colours role="group" aria-label="Colour">
+        <button type="button" data-colour="#ff2347" aria-pressed="true">🔴 Mistake</button>
+        <button type="button" data-colour="#22e55b" aria-pressed="false">🟢 Solution</button>
+      </div>
+      <div class="ms__row" data-tools role="group" aria-label="Draw"></div>
+      <div class="ms__row"><button type="button" data-undo>Undo</button><button type="button" data-clear>Clear drawing</button></div>
+      <div class="adm-box">
+        <p class="note">Your microphone</p>
+        <div class="ms__meter"><i data-meter></i></div>
+        <label class="check"><input type="checkbox" data-sound checked /> Keep the game sound, low, under your voice</label>
+      </div>
+    </section>
+
+    <section class="adm-box" data-result hidden>
+      <h3 data-result-title></h3>
+      <video controls playsinline></video>
+      <p class="note" data-result-note></p>
+      <div class="bk__actions">
+        <button class="btn btn--lime" type="button" data-send hidden>📲 Save or send</button>
+        <a class="btn btn--ghost" data-save>Download ↓</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

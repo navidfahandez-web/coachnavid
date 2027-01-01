@@ -141,6 +141,12 @@
   to = "/inhouse.html"
   status = 200
 
+# Match Situations recorder: stop the point, draw and talk, all on the device (admin)
+[[redirects]]
+  from = "/admin/situations"
+  to = "/situations.html"
+  status = 200
+
 # Private bookings dashboard
 [[redirects]]
   from = "/admin"
