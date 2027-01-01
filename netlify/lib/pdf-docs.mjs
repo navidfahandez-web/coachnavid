@@ -3,6 +3,7 @@
 import { AREAS, KINDS, SHOTS, statRows } from '../../shared/report.js';
 import { isLanguage, reportLabels } from '../../shared/languages.js';
 import { machineOf, machinePlan, machineWords } from '../../shared/machine.js';
+import { DRILLS_ON, drillsSoon, forPlayer } from '../../shared/soon.js';
 import { block, doc, esc, longDate } from './pdf-design.mjs';
 
 const T = {
@@ -96,7 +97,8 @@ function machineBlock(r, i) {
   return block.label(w.title) + block.text(w.place) + block.list(m.balls.map((b) => ({ html: `<b>${esc(b.name)}</b>: ${esc(b.land)}<br>${esc(b.settings)}` }))) + block.text([m.plan, w.check, r.machine === 'tenniix' ? w.tenniix : '', w.safe].filter(Boolean).join(' '));
 }
 
-export function reportDoc(r, history = []) {
+export function reportDoc(full, history = []) {
+  const r = forPlayer(full);
   const t = tr(r.lang);
   const kind = KINDS[r.kind];
   const date = longDate(r.publishedAt || new Date().toISOString(), r.lang);
@@ -145,7 +147,7 @@ export function reportDoc(r, history = []) {
         title: t.plan, sub: t.planSub,
         body: block.cards(r.weeks.map((w, n) => ({ tag: `${t.week} ${n + 1}`, title: w.focus, text: w.plan }))),
       } : null,
-      { title: t.final, sub: t.finalSub, body: block.key('Coach Navid', r.closing) },
+      { title: t.final, sub: t.finalSub, body: block.key('Coach Navid', r.closing) + (DRILLS_ON ? '' : block.label(drillsSoon(r.lang).title) + block.text(drillsSoon(r.lang).text)) },
     ],
   });
 }

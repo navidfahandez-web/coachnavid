@@ -16,6 +16,7 @@ import { SITE_URL } from '../lib/google.mjs';
 import { ensurePlayer as savePlayer, externalKey, linkEmail, owns, playerKey, playerTokenKey } from '../lib/players.mjs';
 import { AREAS, KINDS, MAX_MAIL_VIDEO, SHOTS, areaScore, kindForPlan, maxItems } from '../../shared/report.js';
 import { hasMachine, machineOf } from '../../shared/machine.js';
+import { forPlayer } from '../../shared/soon.js';
 import { loyaltyState } from '../../shared/loyalty.js';
 import { LOYALTY } from '../../assets/js/config.js';
 import { isLanguage, languageName } from '../../shared/languages.js';
@@ -153,7 +154,8 @@ async function queueMail(req, ref) {
 }
 
 // What the student's page needs (no phone number, no folder id).
-async function publicView(r) {
+async function publicView(full) {
+  const r = forPlayer(full);
   const uploads = await readJSON(UPLOADS, []);
   const upload = (ref) => uploads.find((u) => u.ref === ref);
   const player = await readJSON(playerKey(digits(r.student.phone)));
@@ -222,7 +224,7 @@ export default async (req, context) => {
         token: r.token, ref: r.ref, kind: r.kind, lang: r.lang, headline: r.headline, publishedAt: r.publishedAt,
         scores: r.kind === 'match' ? r.scores : null, average: r.kind === 'match' ? scoreAverage(r.scores) : null,
         fixes: r.items.filter((i) => i.title).map((i) => i.title), fixText: r.items.find((i) => i.title)?.fix ?? '',
-        strengths: r.strengths ?? '', shotRatings: r.shotRatings ?? [], stats: r.stats ?? [], items: r.items.filter((i) => i.title).map(({ shot, title, detail, fix, drillName, drillHow }) => ({ shot: shot ?? '', title, detail: detail ?? '', fix, drillName, drillHow })), pdfFileId: r.pdfFileId ?? null,
+        strengths: r.strengths ?? '', shotRatings: r.shotRatings ?? [], stats: r.stats ?? [], items: forPlayer(r).items.filter((i) => i.title).map(({ shot, title, detail, fix, drillName, drillHow }) => ({ shot: shot ?? '', title, detail: detail ?? '', fix, drillName, drillHow })), pdfFileId: r.pdfFileId ?? null,
       })),
       external: await readJSON(externalKey(pointer.phone), []),
       lessons: (await readJSON(`lessons/${pointer.phone}`, [])).filter((l) => l.status === 'ready')

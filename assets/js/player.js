@@ -3,6 +3,7 @@ import { AREAS, KINDS } from '../../shared/report.js';
 import { SHOT_GROUPS, isShot, shotName } from '../../shared/shots.js';
 import { rewardAt } from '../../shared/loyalty.js';
 import { demoPlayer } from '../../shared/demo.js';
+import { DRILLS_ON, drillsSoon } from '../../shared/soon.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -152,7 +153,7 @@ function lastOrder(d, lang, L, shots) {
     <div class="lo__grid">
       ${box('is-bad', L.big, main?.title, main?.detail)}
       ${box('is-fix', L.fix, '', main?.fix)}
-      ${box('', L.drill, main?.drillName, main?.drillHow)}
+      ${DRILLS_ON ? box('', L.drill, main?.drillName, main?.drillHow) : box('', drillsSoon(lang).title, '', drillsSoon(lang).text)}
       ${box('is-good', L.good, '', r.strengths)}
     </div>
     ${more.length ? `<p class="lo__more"><b>${L.also}:</b> ${more.map((i) => esc(i.title)).join(' · ')}</p>` : ''}

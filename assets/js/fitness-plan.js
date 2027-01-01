@@ -78,7 +78,7 @@ main.addEventListener('change', (e) => {
     const out = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(out.error || 'Not found');
     if (!out.ready) {
-      main.innerHTML = `<section class="adm-box"><h1 class="fx-h1">Hi ${esc(out.name)}!</h1><p>Coach Navid is finishing your fitness plan. Come back to this link soon.</p></section>`;
+      main.innerHTML = `<section class="adm-box"><h1 class="fx-h1">Hi ${esc(out.name)}!</h1><p>Your fitness exercises are coming soon. Keep this link.</p></section>`;
       return;
     }
     plan = out;

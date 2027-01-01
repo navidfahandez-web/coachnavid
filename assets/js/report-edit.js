@@ -2,6 +2,7 @@
 import { request } from './api.js';
 import { uploadFile } from './drive-upload.js';
 import { AREAS, KINDS, MAX_MAIL_VIDEO, SAFE_MAIL_VIDEO, areaScore, maxItems, SHOTS } from '../../shared/report.js';
+import { DRILLS_ON } from '../../shared/soon.js';
 import { MACHINES, MACHINE_ON, MACHINE_DRILLS, hasMachine, machineOf } from '../../shared/machine.js';
 import { ALL_DRILLS, MISTAKES, drillsFor, findDrill } from '../../shared/drills.js';
 import { LANGUAGES } from '../../shared/languages.js';
@@ -92,6 +93,7 @@ function renderKind() {
       </div>
       <label class="field">What happens <textarea data-k="detail" rows="2" placeholder="What you see in the clip and why it costs points.">${esc(it.detail)}</textarea></label>
       <label class="field">The fix <textarea data-k="fix" rows="2" placeholder="Your cue — how to do it right.">${esc(it.fix)}</textarea></label>
+      ${DRILLS_ON ? '' : '<p class="note">🔒 Drills are only for you. The player sees “Drills and fitness exercises: coming soon”.</p>'}
       <div class="rb__row">
         <label class="field">Drill <select data-drill>${drillOptions(it.drillName, it.shot)}</select></label>
         <label class="field">Drill name <input data-k="drillName" value="${esc(it.drillName)}" /></label>

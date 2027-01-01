@@ -87,7 +87,7 @@ export const DEMO_REPORTS = ROWS.map(([date, kind, headline, scores, items], i) 
   headline, publishedAt: `${date}T10:00:00Z`,
   summary: kind === 'match'
     ? 'This is an example report. A full match, watched point by point: what wins you points, what costs you points, and the three things that will make the biggest difference right now.'
-    : 'This is an example report. One clip, one shot, three clear corrections — with a drill for each.',
+    : 'This is an example report. One clip, one shot, three clear corrections.',
   strengths: 'Quick hands at the net, great energy, and you clearly listen — the fixes from the last report are already showing.',
   scores: scores ? Object.fromEntries(AREA_IDS.map((id, n) => [id, { score: scores[n], note: NOTES[id], shots: demoShots(id, ROWS.slice(0, i + 1).filter((x) => x[1] === 'match').length - 1) }])) : {},
   items: items.map((x) => ({ ...x, shot: QUICK_SHOT[i]?.[0] ?? '' })),
