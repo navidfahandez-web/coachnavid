@@ -4,7 +4,7 @@ import { dirOf, localeOf, reportLabels } from '../../shared/languages.js';
 import { machineOf, machinePlan, machineWords } from '../../shared/machine.js';
 import { coachMessage, coachWords } from '../../shared/coach-message.js';
 import { demoReport } from '../../shared/demo.js';
-import { DRILLS_ON, drillsSoon, forPlayer } from '../../shared/soon.js';
+import { FITNESS_ON, fitnessSoon, forPlayer, showsDrill } from '../../shared/soon.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -75,7 +75,7 @@ function items(r, L) {
           </div>
         </li>`;
       }).join('')}</ol>
-      ${DRILLS_ON ? '' : `<div class="rp__drill"${soonLang(r.lang)}><b>${drillsSoon(r.lang).title}</b><p>${drillsSoon(r.lang).text}</p></div>`}
+      ${FITNESS_ON ? '' : `<div class="rp__drill"${soonLang(r.lang)}><b>${fitnessSoon(r.lang).title}</b><p>${fitnessSoon(r.lang).text}</p></div>`}
     </section>`;
 }
 
@@ -123,7 +123,7 @@ function coachBox(r) {
       <p class="note">${w.intro}</p>
       <div class="cm">
         ${w.own ? '' : `<label class="field cm__who">${w.who} <small class="field__opt">${w.whoHint}</small><input data-cm-who maxlength="40" autocomplete="off" /></label>`}
-        <div class="cm__size" role="group" aria-label="${w.message}"${DRILLS_ON ? '' : ' hidden'}><button type="button" class="pill" data-cm-size="short" aria-pressed="true">${w.short}</button><button type="button" class="pill" data-cm-size="full" aria-pressed="false">${w.full}</button></div>
+        <div class="cm__size" role="group" aria-label="${w.message}"${r.items.some(showsDrill) ? '' : ' hidden'}><button type="button" class="pill" data-cm-size="short" aria-pressed="true">${w.short}</button><button type="button" class="pill" data-cm-size="full" aria-pressed="false">${w.full}</button></div>
         <label class="field cm__text">${w.message}<textarea data-cm-text rows="14" dir="auto"></textarea></label>
         <div class="rp__share">
           <button class="btn btn--lime" type="button" data-cm-copy>${w.copy}</button>

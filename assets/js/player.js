@@ -3,7 +3,7 @@ import { AREAS, KINDS } from '../../shared/report.js';
 import { SHOT_GROUPS, isShot, shotName } from '../../shared/shots.js';
 import { rewardAt } from '../../shared/loyalty.js';
 import { demoPlayer } from '../../shared/demo.js';
-import { DRILLS_ON, drillsSoon } from '../../shared/soon.js';
+import { FITNESS_ON, fitnessSoon } from '../../shared/soon.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -153,10 +153,11 @@ function lastOrder(d, lang, L, shots) {
     <div class="lo__grid">
       ${box('is-bad', L.big, main?.title, main?.detail)}
       ${box('is-fix', L.fix, '', main?.fix)}
-      ${DRILLS_ON ? box('', L.drill, main?.drillName, main?.drillHow) : box('', drillsSoon(lang).title, '', drillsSoon(lang).text)}
+      ${box('', L.drill, main?.drillName, main?.drillHow)}
       ${box('is-good', L.good, '', r.strengths)}
     </div>
     ${more.length ? `<p class="lo__more"><b>${L.also}:</b> ${more.map((i) => esc(i.title)).join(' · ')}</p>` : ''}
+    ${FITNESS_ON ? '' : `<p class="lo__more"><b>${fitnessSoon(lang).title}:</b> ${fitnessSoon(lang).text}</p>`}
     ${rated.length > 1 ? `<ul class="pf-chips">${rated.map((x) => `<li>${esc(title(x.shot, lang))} <b>${fmt(x.score)}/10</b></li>`).join('')}</ul>` : ''}
     ${r.stats?.length ? `<h3 class="lo__h">${L.numbers}</h3><dl class="lo__stats">${r.stats.map((x) => `<div><dd>${esc(x.value)}</dd><dt>${esc(x.label)}</dt></div>`).join('')}</dl>` : ''}
     <div class="lo__links"><a class="btn btn--lime" href="/report/${esc(r.token)}">${L.openReport} →</a>${r.pdfFileId ? `<a class="btn btn--ghost" href="https://drive.google.com/uc?export=download&id=${encodeURIComponent(r.pdfFileId)}">PDF ↓</a>` : ''}</div>

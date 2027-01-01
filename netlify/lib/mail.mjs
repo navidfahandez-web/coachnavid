@@ -122,8 +122,8 @@ export function profileMail(links, site) {
 export const mailProfile = (to, links, site) => send({ to, ...profileMail(links, site), replyTo: COACH_EMAIL });
 
 // "Your analysis is ready": the finished video as a file, and links to the report, the profile and the coach message.
-// `rows`: the numbers from the video, [[label, value]].
-export function reportMail({ subject, text, lang, url, profile = '', rows = [], video = false }) {
+// `rows`: the numbers from the video, [[label, value]]. `drills`: only the ones Navid ticked for the player, [{ name, how }].
+export function reportMail({ subject, text, lang, url, profile = '', rows = [], drills = [], video = false }) {
   const w = mailWords(lang), L = reportLabels(lang), coach = coachWords(lang).title;
   const [before, after = ''] = text.split(url).map((s) => s.trim());
   const hello = before.replace(/\s*:$/, '.');
@@ -134,10 +134,12 @@ export function reportMail({ subject, text, lang, url, profile = '', rows = [], 
     body: [
       para(hello), ...(video ? [para(L.attached)] : []), button(w.report, url),
       ...(rows.length ? [lead(`${L.stats}: `), details(rows)] : []),
+      ...drills.flatMap((d) => [lead(`${L.drill}: ${d.name}`), ...(d.how ? [para(d.how)] : [])]),
       ...(profile ? [link(toProfile, profile)] : []), link(coach, `${url}#coach`), para(bye),
     ].join(''),
   });
   const plain = [hello, '', ...(video ? [L.attached, ''] : []), `${w.report}: ${url}`, '', ...(rows.length ? [`${L.stats}:`, ...rows.map(([k, v]) => `${k}: ${v}`), ''] : []),
+    ...drills.flatMap((d) => [`${L.drill}: ${d.name}`, ...(d.how ? [d.how] : []), '']),
     ...(profile ? [`${toProfile}: ${profile}`] : []), `${coach}: ${url}#coach`, '', bye, '', 'Coach Navid', HELP].join('\n');
   return { subject, text: plain, html };
 }

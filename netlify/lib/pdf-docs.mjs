@@ -3,7 +3,7 @@
 import { AREAS, KINDS, SHOTS, statRows } from '../../shared/report.js';
 import { isLanguage, reportLabels } from '../../shared/languages.js';
 import { machineOf, machinePlan, machineWords } from '../../shared/machine.js';
-import { DRILLS_ON, drillsSoon, forPlayer } from '../../shared/soon.js';
+import { FITNESS_ON, fitnessSoon, forPlayer } from '../../shared/soon.js';
 import { block, doc, esc, longDate } from './pdf-design.mjs';
 
 const T = {
@@ -147,7 +147,7 @@ export function reportDoc(full, history = []) {
         title: t.plan, sub: t.planSub,
         body: block.cards(r.weeks.map((w, n) => ({ tag: `${t.week} ${n + 1}`, title: w.focus, text: w.plan }))),
       } : null,
-      { title: t.final, sub: t.finalSub, body: block.key('Coach Navid', r.closing) + (DRILLS_ON ? '' : block.label(drillsSoon(r.lang).title) + block.text(drillsSoon(r.lang).text)) },
+      { title: t.final, sub: t.finalSub, body: block.key('Coach Navid', r.closing) + (FITNESS_ON ? '' : block.label(fitnessSoon(r.lang).title) + block.text(fitnessSoon(r.lang).text)) },
     ],
   });
 }

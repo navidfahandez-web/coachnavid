@@ -13,7 +13,7 @@ import { LIBRARY, LINKS, PLANS, STATUS, media, newToken, saveVideo, setStatus, s
 import { CANDIDATES } from '../lib/learn.mjs';
 import { readJSON, updateJSON } from '../lib/store.mjs';
 import { canAnalyze, NO_KEY } from '../lib/claude.mjs';
-import { DRILLS_ON } from '../../shared/soon.js';
+import { FITNESS_ON } from '../../shared/soon.js';
 import { BANDS, MOVES, SAFETY_NOTE, exercisesForMove } from '../../shared/fitness.js';
 
 const startJob = (req, body) => fetch(`${new URL(req.url).origin}/api/fitness-run`, {
@@ -47,7 +47,7 @@ export default async (req) => {
     const link = (await readJSON(LINKS, {}))[token];
     if (!link) return json({ error: 'Not found' }, 404);
     const plan = (await readJSON(PLANS, {}))[link.band];
-    if (!DRILLS_ON || !plan || plan.status !== 'approved') return json({ name: link.name, ready: false, safety: SAFETY_NOTE });
+    if (!FITNESS_ON || !plan || plan.status !== 'approved') return json({ name: link.name, ready: false, safety: SAFETY_NOTE });
     return json({ name: link.name, ready: true, safety: SAFETY_NOTE, ...studentPlan(plan, await readJSON(LIBRARY, [])) });
   }
 

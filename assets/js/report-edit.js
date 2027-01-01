@@ -2,7 +2,7 @@
 import { request } from './api.js';
 import { uploadFile } from './drive-upload.js';
 import { AREAS, KINDS, MAX_MAIL_VIDEO, SAFE_MAIL_VIDEO, areaScore, maxItems, SHOTS } from '../../shared/report.js';
-import { DRILLS_ON } from '../../shared/soon.js';
+import { showsDrill } from '../../shared/soon.js';
 import { MACHINES, MACHINE_ON, MACHINE_DRILLS, hasMachine, machineOf } from '../../shared/machine.js';
 import { ALL_DRILLS, MISTAKES, drillsFor, findDrill } from '../../shared/drills.js';
 import { LANGUAGES } from '../../shared/languages.js';
@@ -93,12 +93,12 @@ function renderKind() {
       </div>
       <label class="field">What happens <textarea data-k="detail" rows="2" placeholder="What you see in the clip and why it costs points.">${esc(it.detail)}</textarea></label>
       <label class="field">The fix <textarea data-k="fix" rows="2" placeholder="Your cue — how to do it right.">${esc(it.fix)}</textarea></label>
-      ${DRILLS_ON ? '' : '<p class="note">🔒 Drills are only for you. The player sees “Drills and fitness exercises: coming soon”.</p>'}
       <div class="rb__row">
         <label class="field">Drill <select data-drill>${drillOptions(it.drillName, it.shot)}</select></label>
         <label class="field">Drill name <input data-k="drillName" value="${esc(it.drillName)}" /></label>
       </div>
       <label class="field">How to do the drill <textarea data-k="drillHow" rows="2">${esc(it.drillHow)}</textarea></label>
+      <label class="check rb__ok"><input type="checkbox" data-k="drillOk" ${it.drillOk ? 'checked' : ''} /> Show this drill to the player</label>
       <label class="field" ${MACHINE_ON ? '' : 'hidden'}>Ball machine version <select data-k="machine"><option value="">None: this drill needs a partner</option>${MACHINE_DRILLS.map((n) => `<option value="${esc(n)}" ${n === machineOf(it) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <p><button type="button" class="pill" data-compare-pro="${i}" title="Opens this moment next to a pro's shot, both in slow motion">🎾 Compare with a pro ↗</button></p>
     </fieldset>`).join('');
@@ -380,8 +380,11 @@ async function save() {
 }
 
 // ---------- events ----------
+const tickDrill = (box, on) => { box.querySelector('[data-k=drillOk]').checked = on; };
 form().addEventListener('input', (e) => {
   dirty = true;
+  // Navid writes or changes a drill himself: that is his choice, so it is ticked. Emptied: nothing to show.
+  if (e.target.matches('[data-k=drillName], [data-k=drillHow]')) { const box = e.target.closest('[data-item]'); tickDrill(box, Boolean(box.querySelector('[data-k=drillName]').value.trim() || box.querySelector('[data-k=drillHow]').value.trim())); }
   $('[data-saved]').textContent = 'Unsaved changes';
   const area = e.target.closest('[data-area]');
   if (area && e.target.matches('[data-shot-score]')) { // show the live shot average as the area's placeholder
@@ -404,7 +407,7 @@ form().addEventListener('change', (e) => {
   if (e.target.matches('[data-drill]')) {
     const d = findDrill(e.target.value);
     const box = e.target.closest('[data-item]');
-    if (d) { box.querySelector('[data-k=drillName]').value = d.name; box.querySelector('[data-k=drillHow]').value = d.how; box.querySelector('[data-k=machine]').value = hasMachine(d.name) ? d.name : ''; }
+    if (d) { box.querySelector('[data-k=drillName]').value = d.name; box.querySelector('[data-k=drillHow]').value = d.how; box.querySelector('[data-k=machine]').value = hasMachine(d.name) ? d.name : ''; tickDrill(box, true); }
   }
 });
 form().addEventListener('click', (e) => {
@@ -416,6 +419,7 @@ form().addEventListener('click', (e) => {
   if (box.querySelector('[data-k=fix]').value.trim() && !confirm('This replaces the error, the fix and the drill of this box. Continue?')) return;
   set('title', mistake); set('fix', cue); set('drillName', drill); set('drillHow', findDrill(drill)?.how ?? ''); set('machine', hasMachine(drill) ? drill : '');
   box.querySelector('[data-drill]').value = drill;
+  tickDrill(box, false); // filled in by the button, not chosen: Navid ticks it
   dirty = true;
   $('[data-saved]').textContent = 'Unsaved changes';
 });
@@ -470,6 +474,7 @@ $('[data-import]').addEventListener('change', async (e) => {
     if (String(given.ref ?? '').toUpperCase() !== ref) return toast(`This file is for order ${esc(given.ref || '(no number)')}, this page is ${esc(ref)}.`, 12000);
     if ((report.headline || report.items?.some((i) => i.title)) && !confirm('This replaces what is in the report now. Continue?')) return;
     const body = Object.fromEntries(['kind', 'lang', 'headline', 'summary', 'strengths', 'closing', 'items', 'shotRatings', 'stats', 'scores', 'weeks'].filter((k) => k in given).map((k) => [k, given[k]]));
+    if (Array.isArray(body.items)) body.items = body.items.map((i) => ({ ...i, drillOk: false })); // Navid ticks the drills himself
     $('[data-ratings]').innerHTML = ''; // the ratings of the file, not the ones on screen
     render({ ...page, files, report: (await api('PUT', '', body)).report });
     dirty = false;
@@ -488,6 +493,8 @@ $('[data-send]').addEventListener('click', async () => {
 });
 $('[data-publish]').addEventListener('click', async () => {
   const first = !report.publishedAt, video = val('mediaFileId');
+  const hidden = collect().items.map((i, n) => (i.title && (i.drillName || i.drillHow) && !showsDrill(i) ? n + 1 : 0)).filter(Boolean);
+  if (hidden.length && !confirm(`The drill of number ${hidden.join(', ')} is not ticked, so the player does not see it. Continue?`)) return;
   if (!confirm(!first ? 'Update the report page and the PDF? No email is sent.'
     : !player.email ? 'Publish this report? This order has no email address, so nothing is sent.'
       : `Publish this report and send the email to ${player.email} now, ${video ? 'with the finished video' : 'WITHOUT a video'}?`)) return;

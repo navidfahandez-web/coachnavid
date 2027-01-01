@@ -6,6 +6,7 @@ import { SITE_URL, downloadRange, drive } from '../lib/google.mjs';
 import { owns, readPlayer } from '../lib/players.mjs';
 import { reportMessage } from '../lib/deliver.mjs';
 import { mailReport } from '../lib/mail.mjs';
+import { showsDrill } from '../../shared/soon.js';
 import { KINDS, MAX_MAIL_VIDEO, statRows } from '../../shared/report.js';
 
 export default async (req) => {
@@ -32,7 +33,7 @@ export default async (req) => {
     }
     const player = await readPlayer(r.student.phone);
     const message = reportMessage(u, { lang: r.lang, kindName: KINDS[r.kind].name, url: `${SITE_URL}/report/${r.token}` });
-    await mailReport(u, { ...message, rows: statRows(r), profile: player && owns(player, u) ? `${SITE_URL}/player/${player.token}` : '' }, file);
+    await mailReport(u, { ...message, rows: statRows(r), drills: r.items.filter((i) => i.title && showsDrill(i)).map((i) => ({ name: i.drillName, how: i.drillHow })), profile: player && owns(player, u) ? `${SITE_URL}/player/${player.token}` : '' }, file);
     await done({ status: 'sent', video: Boolean(file) });
     await logActivity({ kind: 'sent', text: `Report ${ref}: email to the student sent${file ? ' with the video' : ', without a video'}.` });
   } catch (err) {

@@ -102,7 +102,7 @@ function sanitize(r, given) {
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, limit).map((i) => ({
     shot: shotId(i?.shot), videoFileId: fileId(i?.videoFileId),
     time: line(i?.time, 12), confirmed: i?.confirmed === true || i?.confirmed === 'true', clipStart: line(i?.clipStart, 12), clipLen: Number(i?.clipLen) > 0 ? Math.min(8, Number(i.clipLen)) : null, title: line(i?.title), detail: str(i?.detail, 600),
-    fix: str(i?.fix, 600), drillName: line(i?.drillName, 80), drillHow: str(i?.drillHow, 600), machine: hasMachine(machineOf(i)) ? machineOf(i) : '',
+    fix: str(i?.fix, 600), drillName: line(i?.drillName, 80), drillHow: str(i?.drillHow, 600), drillOk: i?.drillOk === true || i?.drillOk === 'true', machine: hasMachine(machineOf(i)) ? machineOf(i) : '',
   }));
   const scores = {};
   if (spec.scores) {
